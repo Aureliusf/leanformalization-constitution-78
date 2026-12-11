@@ -12,8 +12,12 @@ The Nix shell provides `elan`; `elan` installs the Lean version pinned in
 `lean-toolchain`.
 
 ```sh
-nix-shell --run 'lake build'
+nix-shell --run 'lake build'   # local
+scripts/boat                     # on a Boat sandbox
+scripts/boat lake env lean X.lean  # any command, remotely
 ```
+
+CI runs on Boat (`runs-on: boat`).
 
 ## Layout
 
@@ -21,4 +25,5 @@ nix-shell --run 'lake build'
 |---|---|
 | `CE78/Reforma.lean` | Título X: reform procedures (arts. 167–168) |
 | `source/BOE-A-1978-31229.xml` | Consolidated text from the BOE open data API |
-| `SCOPE.md` | Layers, phases, open decisions |
+| `scripts/boat` | Remote builds on Boat sandboxes |
+| `SCOPE.md` | Goal, architecture, phases |

@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Run Lake on a Boat sandbox started from a snapshot that already has the
+# pinned Lean toolchain. The sandbox is deleted when the command ends.
+#
+#   scripts/boat                  # lake build
+#   scripts/boat lake exe ce78 …  # any command, run from the repo root
+#   scripts/boat snapshot         # (re)build the toolchain snapshot
+#
+# Env: BOAT_TYPE=small|default|large (default: default)
+set -euo pipefail
+
+root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+cd "$root"
+toolchain=$(cat lean-toolchain)
+version=${toolchain##*:}
+snapshot="ce78-lean-$(tr '.' '-' <<<"$version" | tr '[:upper:]' '[:lower:]')"
+type=${BOAT_TYPE:-default}
+path_setup='export PATH=$HOME/.elan/bin:$PATH'
+
+make_snapshot() {
+  local id
+  id=$(boat new --type small --name "$snapshot" --json | grep -o '"bx_[a-z0-9]*"' | head -1 | tr -d '"')
+  [ -n "$id" ] || { echo "boat new failed" >&2; exit 1; }
+  trap 'boat delete "$id" --yes >/dev/null' EXIT
+  boat exec "$id" --timeout 600 \
+    "curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain $toolchain && echo '$path_setup' >> ~/.bashrc"
+  boat snapshot "$id" "$snapshot"
+}
+
+if [ "${1:-}" = snapshot ]; then
+  make_snapshot
+  exit 0
+fi
+
+if ! boat snapshots --json 2>/dev/null | grep -q "\"$snapshot\""; then
+  echo "snapshot $snapshot missing, creating it" >&2
+  make_snapshot
+fi
+
+cmd=${*:-lake build}
+exec boat run --from "$snapshot" --type "$type" --push . --timeout 3600 "$path_setup; $cmd"
