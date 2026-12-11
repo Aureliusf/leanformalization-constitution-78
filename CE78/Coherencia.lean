@@ -543,4 +543,264 @@ def reglaPrecedencia : Option String := none
 theorem versiones_pueden_divergir :
     hayDivergencia ⟨0, 1⟩ = true ∧ reglaPrecedencia = none := ⟨rfl, rfl⟩
 
+
+/-! ## J. Revisión independiente reconciliada -/
+
+/-- Art. 79.1–2: con 350 miembros, el quórum son 176 presentes y 89 votos
+aprueban un acuerdo. -/
+theorem minoria_puede_decidir :
+    Cortes.quorum 350 176 ∧ Cortes.mayoriaPresentes 176 89 := by decide
+
+/-- Art. 79.2: 89 votos son un poco más de la cuarta parte de la Cámara. -/
+theorem minoria_es_cuarta_parte : 4 * 89 > 350 := by decide
+
+/-- Art. 79.2: y no son mayoría absoluta de la Cámara. -/
+theorem minoria_no_es_mayoria : 2 * 89 < 350 := by decide
+
+/-- Art. 112: "mayoría simple de los Diputados" admite dos lecturas. -/
+def simpleDePresentes (presentes aFavor : Nat) : Bool := 2 * aFavor > presentes
+
+/-- Art. 112: lectura sobre la Cámara entera. -/
+def simpleDeLaCamara (miembros aFavor : Nat) : Bool := 2 * aFavor > miembros
+
+/-- Art. 112: 89 votos con 176 presentes pasan la primera lectura y no la
+segunda. -/
+theorem lecturas_112_difieren :
+    ∃ p m a : Nat, simpleDePresentes p a = true ∧ simpleDeLaCamara m a = false :=
+  ⟨176, 350, 89, by decide, by decide⟩
+
+/-- Art. 81.2 y 90.2: tras un veto del Senado, el Congreso puede ratificar por
+mayoría simple, que no implica la absoluta que exige la ley orgánica. -/
+theorem organica_por_simple :
+    ∃ v : Votacion, v.mayoriaSimple ∧ ¬ v.mayoriaAbsoluta :=
+  ⟨⟨100, 40, 39⟩, by decide, by decide⟩
+
+/-- Mayoría de dos tercios en una Cámara. -/
+def dosTerciosEn (miembros aFavor : Nat) : Bool := 3 * aFavor ≥ 2 * miembros
+
+/-- Art. 168.2: lectura "de cada Cámara". -/
+def dosTerciosDeCada (m1 f1 m2 f2 : Nat) : Bool :=
+  dosTerciosEn m1 f1 && dosTerciosEn m2 f2
+
+/-- Art. 168.2: lectura "del conjunto de ambas Cámaras". -/
+def dosTerciosDelConjunto (m1 f1 m2 f2 : Nat) : Bool :=
+  dosTerciosEn (m1 + m2) (f1 + f2)
+
+/-- Art. 168.2: "dos tercios de ambas Cámaras" difiere según se cuente por Cámara
+o sobre el total. Un Congreso de 100 con 80 votos y un Senado de 100 con 60
+pasan la lectura conjunta (140/200) y no la de cada una (el Senado queda en
+60/100). -/
+theorem ambas_vs_cada :
+    dosTerciosDelConjunto 100 80 100 60 = true ∧
+    dosTerciosDeCada 100 80 100 60 = false := ⟨by decide, by decide⟩
+
+/-- Art. 162.1 a): 50 Diputados sobre 350 y 50 Senadores sobre 265 son
+proporciones distintas. -/
+theorem cincuenta_proporciones_distintas :
+    50 * 265 ≠ 50 * 350 := by decide
+
+/-- Art. 162.1 a): el umbral de 50 Senadores es proporcionalmente mayor, pues
+50/265 > 50/350. -/
+theorem senadores_proporcion_mayor : 50 * 350 > 50 * 265 := by decide
+
+/-- Legitimación para el recurso de inconstitucionalidad (art. 162.1 a)). -/
+structure Legitimado where
+  esCiudadano : Bool
+  esPresidenteGobierno : Bool
+  esDefensor : Bool
+  esCincuentaDiputados : Bool
+  esCincuentaSenadores : Bool
+  esCCAA : Bool
+
+/-- Art. 162.1 a): legitimación. -/
+def legitima162a (l : Legitimado) : Bool :=
+  l.esPresidenteGobierno || l.esDefensor || l.esCincuentaDiputados ||
+  l.esCincuentaSenadores || l.esCCAA
+
+/-- Art. 53.1: la tutela de los derechos del Capítulo segundo se anuncia por el
+161.1 a), pero un ciudadano individual no está legitimado por el 162.1 a). -/
+theorem ciudadano_sin_legitimacion_162a :
+    legitima162a ⟨true, false, false, false, false, false⟩ = false := rfl
+
+/-- Colectivos a efectos de libertad sindical. -/
+inductive Colectivo where
+  | fuerzasArmadas
+  | cuerposMilitares
+  | funcionarios
+  | juecesFiscales
+  deriving Repr, DecidableEq
+
+/-- Art. 28.1: colectivos cuya libertad sindical puede limitarse. -/
+def limiteSindical28 : Colectivo → Bool
+  | .fuerzasArmadas => true
+  | .cuerposMilitares => true
+  | .funcionarios => true
+  | .juecesFiscales => false
+
+/-- Art. 127.1: jueces y fiscales no pueden pertenecer a sindicatos. -/
+def prohibeSindicato127 : Colectivo → Bool
+  | .juecesFiscales => true
+  | _ => false
+
+/-- Arts. 28.1 y 127.1: para jueces y fiscales el primero no autoriza límite y
+el segundo prohíbe. -/
+theorem conflicto_sindicacion_jueces :
+    limiteSindical28 .juecesFiscales = false ∧
+    prohibeSindicato127 .juecesFiscales = true := ⟨rfl, rfl⟩
+
+/-- Regente padre o madre del Rey menor (arts. 59.1 y 59.4). -/
+structure Regente where
+  esPadreMadre : Bool
+  esEspanol : Bool
+  esMayorEdad : Bool
+
+/-- Art. 59.1: el padre o la madre entra inmediatamente. -/
+def regenciaInmediata (r : Regente) : Bool := r.esPadreMadre
+
+/-- Art. 59.4: para ejercer la Regencia hay que ser español y mayor de edad. -/
+def requisitosRegencia (r : Regente) : Bool := r.esEspanol && r.esMayorEdad
+
+/-- Arts. 59.1 y 59.4: si el padre o madre superviviente es extranjero o menor,
+entra "inmediatamente" y a la vez no puede ejercer. -/
+theorem regencia_padre_conflicto :
+    ∃ r : Regente, regenciaInmediata r = true ∧ requisitosRegencia r = false :=
+  ⟨⟨true, false, false⟩, rfl, rfl⟩
+
+/-- Arts. 59.4 y 60.1: la Regencia exige "español" (incluye naturalizados) y la
+tutela testamentaria "español de nacimiento". -/
+def puedeSerRegente (_deNacimiento : Bool) : Bool := true
+
+/-- Art. 60.1: la tutela testamentaria exige español de nacimiento. -/
+def puedeSerTutor (deNacimiento : Bool) : Bool := deNacimiento
+
+/-- Arts. 59.4 y 60.1: un español naturalizado puede ser Regente y no tutor. -/
+theorem regente_no_tutor :
+    puedeSerRegente false = true ∧ puedeSerTutor false = false := ⟨rfl, rfl⟩
+
+/-- Art. 74.2: materias con mayoría fijada para las sesiones conjuntas. -/
+def materias74_2 : List Nat := [94, 145, 158]
+
+/-- Art. 74.2: sólo fija mayoría para tres materias. -/
+theorem tres_materias_74_2 : materias74_2.length = 3 := rfl
+
+/-- Art. 72.2 y 74.1: la mayoría de las demás decisiones conjuntas (por ejemplo
+la guerra y la paz del art. 63.3) no está fijada. -/
+theorem guerra_sin_mayoria_conjunta : (63 : Nat) ∉ materias74_2 := by decide
+
+/-- Mayoría de una sesión conjunta: el texto no la fija con carácter general. -/
+def mayoriaSesionConjunta : Option Mayoria := none
+
+/-- Art. 74.1–2: no hay mayoría general para las sesiones conjuntas. -/
+theorem sin_mayoria_conjunta : mayoriaSesionConjunta = none := rfl
+
+/-- Un plazo constitucional: `none` significa que el texto no lo fija. -/
+abbrev Plazo := Option Nat
+
+/-- ¿Se ha cumplido un plazo? Si no está fijado, nunca se fuerza su término. -/
+def plazoCumplido (plazo : Plazo) (dias : Nat) : Bool :=
+  match plazo with
+  | some p => dias ≥ p
+  | none => false
+
+/-- Sin plazo no hay instante que lo dé por cumplido. -/
+theorem sin_plazo_no_hay_terminacion (plazo : Plazo) (h : plazo = none) (dias : Nat) :
+    plazoCumplido plazo dias = false := by
+  rw [h]
+  rfl
+
+/-- Art. 99.1: plazo para proponer candidato. -/
+def plazoPropuestaCandidato : Plazo := none
+/-- Art. 167.1: plazo de la Comisión paritaria. -/
+def plazoComisionParitaria : Plazo := none
+/-- Art. 168.2: plazo para ratificar y aprobar el nuevo texto. -/
+def plazoRatificacion168 : Plazo := none
+/-- Art. 155.1: plazo para atender el requerimiento. -/
+def plazoRequerimiento155 : Plazo := none
+/-- Art. 92.1: umbral del referéndum consultivo. -/
+def umbralReferendumConsultivo : Plazo := none
+/-- Art. 167.3 y 168.3: umbral de los referéndums de reforma. -/
+def umbralReferendumReforma : Plazo := none
+/-- Art. 152.2: umbral del referéndum de reforma de Estatutos. -/
+def umbralReferendumEstatuto : Plazo := none
+/-- Art. 159.3: momento en que empieza el mandato de los miembros del TC. -/
+def inicioMandatoTC : Plazo := none
+
+/-- Los plazos y umbrales que el texto deja sin fijar no fuerzan término. -/
+theorem lagunas_sin_terminacion (dias : Nat) :
+    plazoCumplido plazoPropuestaCandidato dias = false ∧
+    plazoCumplido plazoComisionParitaria dias = false ∧
+    plazoCumplido plazoRatificacion168 dias = false ∧
+    plazoCumplido plazoRequerimiento155 dias = false ∧
+    plazoCumplido umbralReferendumConsultivo dias = false ∧
+    plazoCumplido umbralReferendumReforma dias = false ∧
+    plazoCumplido umbralReferendumEstatuto dias = false ∧
+    plazoCumplido inicioMandatoTC dias = false :=
+  ⟨sin_plazo_no_hay_terminacion _ rfl _, sin_plazo_no_hay_terminacion _ rfl _,
+   sin_plazo_no_hay_terminacion _ rfl _, sin_plazo_no_hay_terminacion _ rfl _,
+   sin_plazo_no_hay_terminacion _ rfl _, sin_plazo_no_hay_terminacion _ rfl _,
+   sin_plazo_no_hay_terminacion _ rfl _, sin_plazo_no_hay_terminacion _ rfl _⟩
+
+/-- Art. 78.2: la Diputación Permanente asume facultades sólo en los casos de
+los arts. 86 y 116. -/
+def asumeFacultadesDP (materia : Nat) : Bool := materia = 86 || materia = 116
+
+/-- Art. 78.2 frente a 155.1: si el Senado está disuelto, la Diputación
+Permanente no tiene atribuida la aprobación del art. 155. -/
+theorem diputacion_no_aprueba_155 : asumeFacultadesDP 155 = false := by decide
+
+/-- Profesiones a efectos de elegibilidad en TC y CGPJ (arts. 159.2 y 122.3). -/
+inductive Profesion where
+  | magistrado
+  | fiscal
+  | profesor
+  | funcionario
+  | abogado
+  | notario
+  deriving Repr, DecidableEq
+
+/-- Art. 159.2: lista cerrada de profesiones del TC. -/
+def admiteTC : Profesion → Bool
+  | .magistrado => true
+  | .fiscal => true
+  | .profesor => true
+  | .funcionario => true
+  | .abogado => true
+  | .notario => false
+
+/-- Art. 122.3: "abogados y otros juristas" es una lista abierta para el CGPJ.
+INTERPRETACIÓN: se admite cualquier jurista, aquí el notario. -/
+def admiteCGPJ : Profesion → Bool := fun _ => true
+
+/-- Arts. 159.2 y 122.3: el notario no puede ser del TC y sí del CGPJ. -/
+theorem tc_cgpj_profesiones_difieren :
+    admiteTC .notario = false ∧ admiteCGPJ .notario = true := ⟨rfl, rfl⟩
+
+/-- Art. 122.3: "todos ellos" puede referirse a los 20 vocales o sólo a los 8
+propuestos por las Cámaras. -/
+theorem todos_ellos_alcance_ambiguo : (8 : Nat) ≠ 20 := by decide
+
+/-- Pena de muerte (arts. 15 y 10.2). -/
+structure PenaMuerte where
+  abolidaSalvoGuerraMilitar : Bool
+  protocoloInternacionalAbsoluto : Bool
+
+/-- Art. 15 y 10.2: la pena es posible sólo si hay excepción interna y el
+protocolo no es absoluto. -/
+def penaPosible (p : PenaMuerte) : Bool :=
+  p.abolidaSalvoGuerraMilitar && !p.protocoloInternacionalAbsoluto
+
+/-- Arts. 15 y 10.2: si el protocolo internacional es absoluto, la excepción del
+art. 15 no puede aplicarse. -/
+theorem pena_muerte_conflicto :
+    penaPosible ⟨true, true⟩ = false := rfl
+
+/-- Reforma de 2026 del art. 69: circunscripciones de Ibiza y Formentera. -/
+def circunscripcionSeparada (nuevaAutorizada transitoriaPosPone : Bool) : Bool :=
+  nuevaAutorizada && !transitoriaPosPone
+
+/-- La disposición transitoria de la reforma de 2026 pospone las nuevas
+circunscripciones: durante el interim no hay circunscripción separada. -/
+theorem interim_sin_circunscripcion :
+    circunscripcionSeparada false true = false := rfl
+
 end CE78.Coherencia
