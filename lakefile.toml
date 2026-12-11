@@ -1,0 +1,6 @@
+name = "CE78"
+version = "0.1.0"
+defaultTargets = ["CE78"]
+
+[[lean_lib]]
+name = "CE78"
