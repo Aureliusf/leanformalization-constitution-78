@@ -321,4 +321,226 @@ def senadoresRepresentanCCAA : Bool := false
 designada por las Comunidades. -/
 theorem senado_no_representa_solo_ccaa : senadoresRepresentanCCAA = false := rfl
 
+
+/-! ## I. Incongruencias mínimas entre preceptos -/
+
+/-- Cargos que el art. 67.1 regula. -/
+inductive Cargo where
+  | diputado
+  | senador
+  | asambleaCCAA
+  deriving Repr, DecidableEq
+
+/-- Art. 67.1: acumulaciones prohibidas. Prohíbe Congreso + Senado y asamblea
+de CCAA + Diputado, pero no menciona asamblea de CCAA + Senador. -/
+def acumulacionProhibida : Cargo → Cargo → Bool
+  | .diputado, .senador => true
+  | .senador, .diputado => true
+  | .asambleaCCAA, .diputado => true
+  | .diputado, .asambleaCCAA => true
+  | _, _ => false
+
+/-- Art. 67.1: Diputado y Senador a la vez está prohibido. -/
+theorem diputado_senador_prohibido :
+    acumulacionProhibida .diputado .senador = true := rfl
+
+/-- Art. 67.1: asamblea de CCAA y Diputado está prohibido. -/
+theorem asamblea_diputado_prohibido :
+    acumulacionProhibida .asambleaCCAA .diputado = true := rfl
+
+/-- Art. 67.1: asamblea de CCAA y Senador no está prohibido por el texto. -/
+theorem asamblea_senador_no_prohibido :
+    acumulacionProhibida .asambleaCCAA .senador = false := rfl
+
+/-- Art. 151.1: la iniciativa se ratifica por mayoría absoluta de los electores
+de cada provincia. -/
+def ratifica151_1 (electores afirmativos : Nat) : Bool := 2 * afirmativos > electores
+
+/-- Art. 151.2, párrafos 4.º y 5.º: el proyecto se aprueba por mayoría de los
+votos válidamente emitidos en cada provincia. -/
+def aprueba151_2 (validos afirmativos : Nat) : Bool := 2 * afirmativos > validos
+
+/-- Art. 151: los dos umbrales no coinciden. Con 100 electores y 80 votos
+válidos, 41 afirmativos aprueban el proyecto (151.2) pero no ratifican la
+iniciativa (151.1). -/
+theorem umbrales_151_difieren :
+    ∃ electores validos afirmativos : Nat,
+      aprueba151_2 validos afirmativos = true ∧
+      ratifica151_1 electores afirmativos = false :=
+  ⟨100, 80, 41, by decide, by decide⟩
+
+/-- Sujetos de un recurso de amparo. -/
+structure Sujeto where
+  esCiudadano : Bool
+  esPersonaJuridica : Bool
+  esDefensor : Bool
+  esFiscal : Bool
+
+/-- Art. 53.2: "cualquier ciudadano". -/
+def legitima53 (s : Sujeto) : Bool := s.esCiudadano
+
+/-- Art. 162.1 b): toda persona natural o jurídica con interés legítimo, el
+Defensor del Pueblo y el Ministerio Fiscal. -/
+def legitima162 (s : Sujeto) : Bool :=
+  s.esCiudadano || s.esPersonaJuridica || s.esDefensor || s.esFiscal
+
+/-- Arts. 53.2 y 162.1 b): una persona jurídica está legitimada por 162 pero no
+es "ciudadano" en 53.2. -/
+theorem legitimacion_53_162_difiere :
+    ∃ s : Sujeto, legitima162 s = true ∧ legitima53 s = false :=
+  ⟨⟨false, true, false, false⟩, rfl, rfl⟩
+
+/-- Art. 168.1: lectura estricta, sólo la Sección 1.ª del Capítulo segundo
+(arts. 15 a 29). -/
+def seccionPrimera168 (art : Nat) : Bool := enRangos [(15, 29)] art
+
+/-- Art. 168.1: lectura amplia, todo el Capítulo segundo (arts. 15 a 38). -/
+def capituloSegundo168 (art : Nat) : Bool := enRangos [(15, 38)] art
+
+/-- Art. 168.1: las dos lecturas difieren, por ejemplo en el art. 30. -/
+theorem lecturas_168_difieren :
+    ∃ art : Nat, seccionPrimera168 art = false ∧ capituloSegundo168 art = true :=
+  ⟨30, by decide, by decide⟩
+
+/-- Tratado internacional a efectos de los arts. 93 y 95. -/
+structure Tratado where
+  atribuyeCompetencias : Bool
+  contrarioAConstitucion : Bool
+
+/-- Art. 93: ley orgánica para tratados que atribuyan ejercicio de
+competencias. -/
+def exigeLeyOrganica (t : Tratado) : Bool := t.atribuyeCompetencias
+
+/-- Art. 95.1: revisión constitucional previa para tratados contrarios a la
+Constitución. -/
+def exigeRevision (t : Tratado) : Bool := t.contrarioAConstitucion
+
+/-- Arts. 93 y 95: un tratado puede caer en los dos supuestos y el texto no fija
+prioridad. -/
+theorem tratado_doble_cauce :
+    ∃ t : Tratado, exigeLeyOrganica t = true ∧ exigeRevision t = true :=
+  ⟨⟨true, true⟩, rfl, rfl⟩
+
+/-- Mandatos del Tribunal Constitucional (arts. 159.3 y 160). -/
+structure MandatoTC where
+  miembro : Nat
+  presidente : Nat
+  restante : Nat
+
+/-- Arts. 159.3 y 160: el mandato del Presidente (3 años) puede exceder lo que
+resta del mandato como miembro del TC (9 años), y el texto no dice qué ocurre.
+-/
+theorem presidencia_puede_exceder_mandato :
+    ∃ t : MandatoTC, t.presidente = 3 ∧ t.restante < t.presidente :=
+  ⟨⟨9, 3, 1⟩, rfl, by decide⟩
+
+/-- Enmienda presupuestaria (art. 134). -/
+structure EnmiendaPresupuesto where
+  aumentaGasto : Bool
+  disminuyeIngresos : Bool
+  afectaServicioDeuda : Bool
+
+/-- Art. 134.1: las Cortes examinan, enmiendan y aprueban los Presupuestos. -/
+def cortesPuedeEnmendar (_ : EnmiendaPresupuesto) : Bool := true
+
+/-- Art. 134.6: las enmiendas que aumenten créditos o disminuyan ingresos
+requieren conformidad del Gobierno. -/
+def requiereConformidadGobierno (e : EnmiendaPresupuesto) : Bool :=
+  e.aumentaGasto || e.disminuyeIngresos
+
+/-- Art. 135.3: los créditos del servicio de la deuda no son enmendables. -/
+def noEnmendable (e : EnmiendaPresupuesto) : Bool := e.afectaServicioDeuda
+
+/-- Art. 134.1 frente a 134.6: hay enmiendas que las Cortes pueden tramitar y a
+la vez exigen conformidad del Gobierno. -/
+theorem enmienda_gasto_doble_cauce :
+    ∃ e : EnmiendaPresupuesto,
+      cortesPuedeEnmendar e = true ∧ requiereConformidadGobierno e = true :=
+  ⟨⟨true, false, false⟩, rfl, rfl⟩
+
+/-- Art. 134.1 frente a 135.3: hay enmiendas que las Cortes pueden tramitar y a
+la vez son inenmendables. -/
+theorem enmienda_deuda_excluida :
+    ∃ e : EnmiendaPresupuesto,
+      cortesPuedeEnmendar e = true ∧ noEnmendable e = true :=
+  ⟨⟨false, false, true⟩, rfl, rfl⟩
+
+/-- Representación del Estado en una Comunidad (arts. 152.1 y 154). -/
+structure RepresentacionEstado where
+  presidenteCCAA : Bool
+  delegadoGobierno : Bool
+
+/-- Art. 152.1: el Presidente de la Comunidad tiene la representación ordinaria
+del Estado en ella. -/
+def representacionOrdinaria (r : RepresentacionEstado) : Bool := r.presidenteCCAA
+
+/-- Art. 154: el Delegado del Gobierno dirige la Administración del Estado en
+el territorio de la Comunidad. -/
+def direccionAdministracionEstado (r : RepresentacionEstado) : Bool := r.delegadoGobierno
+
+/-- Arts. 152.1 y 154: dos autoridades representan al Estado en la misma
+Comunidad, sin regla de prioridad en el texto. -/
+theorem dos_representantes_del_estado :
+    ∃ r : RepresentacionEstado,
+      representacionOrdinaria r = true ∧ direccionAdministracionEstado r = true :=
+  ⟨⟨true, true⟩, rfl, rfl⟩
+
+/-- Art. 117.5: la jurisdicción militar se ejerce en el estado de sitio. -/
+def jurisdiccionMilitarPermitida (estadoSitio : Bool) : Bool := estadoSitio
+
+/-- Art. 117.6: se prohíben los Tribunales de excepción. -/
+def tribunalesDeExcepcionProhibidos : Bool := true
+
+/-- Art. 117.5–6: si el tribunal militar del estado de sitio se considera
+tribunal de excepción, ambas reglas se refieren a él.
+INTERPRETACIÓN: `esTribunalDeExcepcion` recoge esa lectura, que el texto no
+resuelve. -/
+def esTribunalDeExcepcion (tribunalMilitarEnSitio : Bool) : Bool := tribunalMilitarEnSitio
+
+/-- Art. 117.5–6: el tribunal militar de sitio está permitido y a la vez
+prohibido si se le llama tribunal de excepción. -/
+theorem tension_sitio_militar :
+    jurisdiccionMilitarPermitida true = true ∧
+    tribunalesDeExcepcionProhibidos = true ∧
+    esTribunalDeExcepcion (jurisdiccionMilitarPermitida true) = true :=
+  ⟨rfl, rfl, rfl⟩
+
+/-- Administraciones con potestad tributaria (arts. 133 y 157.1 b)). -/
+inductive Administracion where
+  | estado
+  | ccaa
+  | local
+  deriving Repr, DecidableEq
+
+/-- Art. 133.1: el Estado tiene la potestad originaria. Art. 133.2: las CCAA y
+entes locales pueden establecer tributos.
+INTERPRETACIÓN: la potestad originaria no excluye las derivadas. -/
+def puedeEstablecerTributos : Administracion → Bool
+  | .estado => true
+  | .ccaa => true
+  | .local => true
+
+/-- Arts. 133.1 y 133.2: Estado y CCAA pueden gravar la misma materia si no se
+coordina. -/
+theorem doble_gravamen_posible :
+    puedeEstablecerTributos .estado = true ∧
+    puedeEstablecerTributos .ccaa = true := ⟨rfl, rfl⟩
+
+/-- Versiones lingüísticas de la Constitución (disposición final y art. 3). -/
+structure Versiones where
+  castellano : Nat
+  otraLengua : Nat
+
+/-- Las versiones difieren si sus textos no coinciden. -/
+def hayDivergencia (v : Versiones) : Bool := v.castellano != v.otraLengua
+
+/-- Ninguna regla constitucional fija qué versión prevalece en caso de
+divergencia. -/
+def reglaPrecedencia : Option String := none
+
+/-- Disposición final: hay versiones distintas y ninguna regla de precedencia.
+-/
+theorem versiones_pueden_divergir :
+    hayDivergencia ⟨0, 1⟩ = true ∧ reglaPrecedencia = none := ⟨rfl, rfl⟩
+
 end CE78.Coherencia

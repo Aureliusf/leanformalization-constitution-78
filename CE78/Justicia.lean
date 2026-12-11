@@ -46,8 +46,14 @@ theorem vocales_suma : vigente.jueces + vigente.congreso + vigente.senado =
 /-- Art. 122.3: el mandato es de cinco años. -/
 theorem mandato_cinco : vigente.mandato = 5 := rfl
 
-/-- Art. 122.3: los juristas deben llevar más de quince años de ejercicio. -/
-theorem quince_anios : vigente.aniosEjercicioJuristas = 15 := rfl
+/-- Art. 122.3: "más de quince años" es estricto. -/
+def aniosEjercicioSuficientes (anios : Nat) : Bool := anios > 15
+
+/-- Art. 122.3: quince años no bastan. -/
+theorem quince_anios_no_basta : aniosEjercicioSuficientes 15 = false := rfl
+
+/-- Art. 122.3: dieciséis años sí bastan. -/
+theorem dieciseis_basta : aniosEjercicioSuficientes 16 = true := rfl
 
 /-- Art. 122.3: Congreso y Senado eligen a sus cuatro vocales por mayoría de
 tres quintos. -/
@@ -110,10 +116,15 @@ theorem cumplir_sentencias : sentenciasFirmesObligantes = true := rfl
 
 /-- Art. 119: la justicia es gratuita para quien acredite insuficiencia de
 recursos. -/
-def justiciaGratuita (insuficienciaRecursos : Bool) : Bool := insuficienciaRecursos
+def justiciaGratuita (leyLoDispone insuficienciaRecursos : Bool) : Bool :=
+  leyLoDispone || insuficienciaRecursos
 
-/-- Art. 119: con insuficiencia de recursos, la justicia es gratuita. -/
-theorem gratuita_sin_recursos : justiciaGratuita true = true := rfl
+/-- Art. 119: con insuficiencia de recursos, la justicia es gratuita aunque la
+ley no lo disponga expresamente. -/
+theorem gratuita_sin_recursos : justiciaGratuita false true = true := rfl
+
+/-- Art. 119: también lo es cuando la ley así lo dispone. -/
+theorem gratuita_por_ley : justiciaGratuita true false = true := rfl
 
 /-- Art. 121: daños por error judicial o funcionamiento anormal de la
 Administración de Justicia dan derecho a indemnización a cargo del Estado. -/

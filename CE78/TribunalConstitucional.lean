@@ -58,9 +58,14 @@ def mayoriaEleccion : Mayoria := .tresQuintos
 /-- Art. 159.1: con 350 Diputados, tres quintos son 210 votos. -/
 theorem tres_quintos_350 : 5 * 210 ≥ 3 * 350 := by decide
 
-/-- Art. 159.2: los miembros deben ser juristas con más de quince años de
-ejercicio. -/
-theorem quince_anios : vigente.aniosEjercicio = 15 := rfl
+/-- Art. 159.2: "más de quince años" es estricto. -/
+def aniosEjercicioSuficientes (anios : Nat) : Bool := anios > 15
+
+/-- Art. 159.2: quince años no bastan. -/
+theorem quince_anios_no_basta : aniosEjercicioSuficientes 15 = false := rfl
+
+/-- Art. 159.2: dieciséis años sí bastan. -/
+theorem dieciseis_basta : aniosEjercicioSuficientes 16 = true := rfl
 
 /-- Art. 160: el Presidente se nombra por tres años. -/
 def mandatoPresidente : Nat := 3
