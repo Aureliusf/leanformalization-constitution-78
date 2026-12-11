@@ -24,43 +24,41 @@ structure Sucesor where
   edad : Nat
   deriving Repr, DecidableEq
 
+/-- Art. 57.1: clave de sexo según se prefiera o no al varón. -/
+def claveSexo : Bool → Sucesor → Nat
+  | true, s => s.sexo
+  | false, _ => 0
+
 /-- Art. 57.1: preferencia por línea anterior, luego grado más próximo, luego
-varón, luego mayor edad. -/
-def prefiere (a b : Sucesor) : Bool :=
+sexo (si se prefiere al varón), luego mayor edad. -/
+def prefiere (varonPreferido : Bool) (a b : Sucesor) : Bool :=
   a.linea < b.linea ||
   (a.linea == b.linea &&
     (a.grado < b.grado ||
       (a.grado == b.grado &&
-        (a.sexo < b.sexo || (a.sexo == b.sexo && a.edad > b.edad)))))
+        (claveSexo varonPreferido a < claveSexo varonPreferido b ||
+          (claveSexo varonPreferido a == claveSexo varonPreferido b &&
+            a.edad > b.edad)))))
 
 /-- Art. 57.1: nadie se prefiere a sí mismo. -/
-theorem prefiere_irrefl (a : Sucesor) : prefiere a a = false := by
+theorem prefiere_irrefl (v : Bool) (a : Sucesor) : prefiere v a a = false := by
   simp [prefiere]
 
 /-- Art. 57.1: la preferencia es asimétrica. -/
-theorem prefiere_asimetrica (a b : Sucesor) (h : prefiere a b = true) :
-    prefiere b a = false := by
+theorem prefiere_asimetrica (v : Bool) (a b : Sucesor) (h : prefiere v a b = true) :
+    prefiere v b a = false := by
   rw [Bool.eq_false_iff]
   intro h'
-  simp only [prefiere, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h h'
-  
+  simp only [prefiere, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq,
+    decide_eq_true_eq] at h h'
   omega
 
 /-- Art. 57.1: la preferencia sucesoria es transitiva. -/
-theorem prefiere_transitiva (a b c : Sucesor) (hab : prefiere a b = true)
-    (hbc : prefiere b c = true) : prefiere a c = true := by
+theorem prefiere_transitiva (v : Bool) (a b c : Sucesor) (hab : prefiere v a b = true)
+    (hbc : prefiere v b c = true) : prefiere v a c = true := by
   simp only [prefiere, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq,
     decide_eq_true_eq] at hab hbc ⊢
   omega
-
-/-- Art. 57.1: el varón se prefiere a la mujer en el mismo grado y línea. -/
-theorem varon_preferido : prefiere ⟨0, 0, 0, 20⟩ ⟨0, 0, 1, 30⟩ = true := by decide
-
-/-- Art. 57.1: la línea anterior se prefiere a la posterior. -/
-theorem linea_preferida : prefiere ⟨0, 5, 1, 10⟩ ⟨1, 0, 0, 50⟩ = true := by decide
-
-/-- Art. 57.1: dentro de la misma línea, el grado más próximo. -/
-theorem grado_preferido : prefiere ⟨0, 1, 1, 10⟩ ⟨0, 2, 0, 50⟩ = true := by decide
 
 /-- Datos de la Corona que una reforma puede cambiar. -/
 structure DatosCorona where
@@ -104,6 +102,23 @@ def vigente : DatosCorona where
      "ser informado de los asuntos de Estado y presidir el Consejo de Ministros",
      "mando supremo de las Fuerzas Armadas", "ejercer el derecho de gracia",
      "Alto Patronazgo de las Reales Academias"]
+
+/-- La preferencia sucesoria del texto en vigor: lee
+`DatosCorona.varonPreferido`. -/
+def prefiereVigente (a b : Sucesor) : Bool := prefiere vigente.varonPreferido a b
+
+/-- Art. 57.1: el varón se prefiere a la mujer en el mismo grado y línea. -/
+theorem varon_preferido : prefiereVigente ⟨0, 0, 0, 20⟩ ⟨0, 0, 1, 30⟩ = true := by decide
+
+/-- Art. 57.1: la línea anterior se prefiere a la posterior. -/
+theorem linea_preferida : prefiereVigente ⟨0, 5, 1, 10⟩ ⟨1, 0, 0, 50⟩ = true := by decide
+
+/-- Art. 57.1: dentro de la misma línea, el grado más próximo. -/
+theorem grado_preferido : prefiereVigente ⟨0, 1, 1, 10⟩ ⟨0, 2, 0, 50⟩ = true := by decide
+
+/-- Si no se prefiere al varón, una mujer mayor se prefiere a un varón más joven
+en el mismo grado y línea. -/
+theorem sin_preferencia_varon : prefiere false ⟨0, 0, 1, 30⟩ ⟨0, 0, 0, 20⟩ = true := by decide
 
 /-- Art. 56.3: la persona del Rey es inviolable. -/
 theorem rey_inviolable : vigente.inviolable = true := rfl

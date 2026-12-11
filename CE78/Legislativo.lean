@@ -20,7 +20,10 @@ inductive Materia where
   | tributaria
   | internacional
   | prerrogativaDeGracia
+  /-- Materia no enumerada en la primera frase del art. 81.1. -/
   | otra
+  /-- Materia que otra parte de la Constitución remite a ley orgánica. -/
+  | previstaEnOtraParte
   deriving Repr, DecidableEq
 
 /-- Art. 81.1: materias reservadas a ley orgánica. -/
@@ -28,6 +31,7 @@ def reservaLeyOrganica : Materia → Bool
   | .desarrolloDerechosFundamentales => true
   | .estatutoDeAutonomia => true
   | .regimenElectoralGeneral => true
+  | .previstaEnOtraParte => true
   | _ => false
 
 /-- Datos del procedimiento legislativo que una reforma puede cambiar. -/
@@ -69,9 +73,14 @@ theorem estatuto_organica : reservaLeyOrganica .estatutoDeAutonomia = true := rf
 /-- Art. 81.1: el régimen electoral general exige ley orgánica. -/
 theorem electoral_organica : reservaLeyOrganica .regimenElectoralGeneral = true := rfl
 
-/-- Art. 81.1: una materia no enumerada no está reservada a ley orgánica por
-este apartado. -/
+/-- Art. 81.1: una materia no enumerada no está reservada por la primera frase,
+pero puede estarlo por la cláusula residual si la Constitución la remite a ley
+orgánica en otra parte. -/
 theorem otra_no_organica : reservaLeyOrganica .otra = false := rfl
+
+/-- Art. 81.1: la cláusula residual ("las demás previstas en la Constitución")
+sí reserva a ley orgánica. -/
+theorem residual_organica : reservaLeyOrganica .previstaEnOtraParte = true := rfl
 
 /-- Art. 81.2: la mayoría absoluta de la ley orgánica implica mayoría simple. -/
 theorem organica_implica_simple {v : Votacion} (he : v.aFavor + v.enContra ≤ v.miembros)
@@ -141,12 +150,23 @@ theorem firmas_iniciativa_popular (firmas : Nat)
     (h : vigente.firmasIniciativaPopular ≤ firmas) : 500000 ≤ firmas := by
   simpa [vigente] using h
 
-/-- Art. 87.3: la iniciativa popular no procede en materia de ley orgánica. -/
+/-- Art. 87.3: la iniciativa popular no procede en materias propias de ley
+orgánica, tributarias o internacionales ni sobre la prerrogativa de gracia. -/
+def procedeIniciativaPopular : Materia → Bool
+  | .desarrolloDerechosFundamentales => false
+  | .estatutoDeAutonomia => false
+  | .regimenElectoralGeneral => false
+  | .tributaria => false
+  | .internacional => false
+  | .prerrogativaDeGracia => false
+  | .previstaEnOtraParte => false
+  | _ => true
+
+/-- Art. 87.3: en las materias reservadas a ley orgánica no procede la
+iniciativa popular. -/
 theorem iniciativa_popular_no_organica (m : Materia)
-    (h : reservaLeyOrganica m = true) : m ≠ .otra := by
-  intro hm
-  rw [hm] at h
-  simp [reservaLeyOrganica] at h
+    (h : reservaLeyOrganica m = true) : procedeIniciativaPopular m = false := by
+  cases m <;> simp [reservaLeyOrganica, procedeIniciativaPopular] at h ⊢
 
 /-- Art. 90.2: el Senado dispone de dos meses. -/
 theorem plazo_senado : vigente.plazoSenado = 2 := rfl

@@ -298,12 +298,20 @@ theorem gobierno_explica : gobiernoDebeExplicarse true = true := rfl
 
 /-- Art. 80: las sesiones plenarias son públicas salvo acuerdo en contrario de
 la Cámara, adoptado por mayoría absoluta o con arreglo al Reglamento. -/
-def sesionPublica (acuerdoContrarioReglamento : Bool) (mayoriaAbsoluta : Bool) : Bool :=
-  !(acuerdoContrarioReglamento && mayoriaAbsoluta)
+def sesionPublica (acuerdoContrario mayoriaAbsoluta reglamento : Bool) : Bool :=
+  !(acuerdoContrario && (mayoriaAbsoluta || reglamento))
 
 /-- Art. 80: por defecto, sesión pública. -/
-theorem sesion_publica_por_defecto : sesionPublica false false = true := rfl
+theorem sesion_publica_por_defecto : sesionPublica false false false = true := rfl
 
-/-- Art. 80: con mayoría absoluta en contra, la sesión no es pública. -/
-theorem sesion_secreta_con_absoluta : sesionPublica true true = false := rfl
+/-- Art. 80: el acuerdo en contrario por mayoría absoluta hace la sesión
+secreta. -/
+theorem sesion_secreta_con_absoluta : sesionPublica true true false = false := rfl
+
+/-- Art. 80: el acuerdo en contrario con arreglo al Reglamento también. -/
+theorem sesion_secreta_por_reglamento : sesionPublica true false true = false := rfl
+
+/-- Art. 80: sin acuerdo en contrario, la sesión es pública aunque haya mayoría
+absoluta o Reglamento. -/
+theorem sesion_publica_sin_acuerdo : sesionPublica false true true = true := rfl
 end CE78.Cortes

@@ -37,6 +37,7 @@ inductive Cambio where
   | alarmaMaxima (n : Nat)
   | capital (s : String)
   | tribunalConstitucionalTotal (n : Nat)
+  | varonPreferido (b : Bool)
 
 /-- Concatenación estructural, para que las listas concretas reduzcan. -/
 def unir : List Nat → List Nat → List Nat
@@ -78,6 +79,7 @@ def articulos : Cambio → List Nat
   | .alarmaMaxima _ => [116]
   | .capital _ => [5]
   | .tribunalConstitucionalTotal _ => [159]
+  | .varonPreferido _ => [57]
 
 /-- Descripción legible de un cambio. -/
 def descripcion : Cambio → String
@@ -98,6 +100,7 @@ def descripcion : Cambio → String
   | .alarmaMaxima _ => "art. 116: duración máxima del estado de alarma"
   | .capital _ => "art. 5: capital del Estado"
   | .tribunalConstitucionalTotal _ => "art. 159: miembros del Tribunal Constitucional"
+  | .varonPreferido _ => "art. 57: preferencia del varón en la sucesión"
 
 /-- Aplica un cambio a la Constitución. -/
 def aplicar : Cambio → Constitucion → Constitucion
@@ -124,6 +127,7 @@ def aplicar : Cambio → Constitucion → Constitucion
   | .capital s, c => { c with preliminar := { c.preliminar with capital := s } }
   | .tribunalConstitucionalTotal n, c => { c with tribunalConstitucional :=
       { c.tribunalConstitucional with total := n } }
+  | .varonPreferido b, c => { c with corona := { c.corona with varonPreferido := b } }
 
 /-- Todo cambio que no sea la revisión total declara al menos un artículo. -/
 theorem articulos_no_vacio (k : Cambio) (h : k ≠ .revisionTotal) : k.articulos ≠ [] := by

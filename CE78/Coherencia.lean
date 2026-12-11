@@ -961,14 +961,23 @@ theorem garantias_fuera_de_168 :
     Reforma.protegido Reforma.vigente 55 = false :=
   ⟨by decide, by decide, by decide, by decide⟩
 
+/-- Vía para cambiar la Corona. -/
+inductive ViaCorona where
+  /-- Art. 57.5: ley orgánica (mayoría absoluta del Congreso, art. 81.2). -/
+  | leyOrganica
+  /-- Art. 167. -/
+  | art167
+  /-- Art. 168. -/
+  | art168
+  deriving Repr, DecidableEq
+
 /-- Art. 57.5: la sucesión se resuelve por ley orgánica. -/
-def viaSucesion57_5 : Procedimiento := .ordinario
+def viaSucesion57_5 : ViaCorona := .leyOrganica
 
 /-- Art. 168.1: el Título II se reforma por el procedimiento agravado. -/
-def viaReformaTituloII : Procedimiento := .agravado
+def viaReformaTituloII : ViaCorona := .art168
 
-/-- Arts. 57.5 y 168.1: dos vías con mayorías distintas para cambiar la
-Corona. -/
+/-- Arts. 57.5 y 168.1: dos vías distintas para cambiar la Corona. -/
 theorem sucesion_vs_reforma : viaSucesion57_5 ≠ viaReformaTituloII := by decide
 
 /-- Art. 167.2: se abre la vía del Congreso si el Senado da mayoría absoluta y
@@ -1065,27 +1074,100 @@ def consecuencia161_2 : Option String := none
 theorem sin_consecuencia_161_2 : consecuencia161_2 = none := rfl
 
 /-- Arts. 168.1 y 115.2: aprobado el principio de revisión con una moción de
-censura en trámite, un precepto manda disolver y el otro prohíbe presentar la
-disolución. -/
-theorem conflicto_168_115_2 :
+censura en trámite, el primero manda disolver y el segundo prohíbe presentar la
+propuesta de disolución. Es un solapamiento, no una incompatibilidad directa:
+el 115.2 se dirige a la propuesta del Presidente, no a la disolución del 168.1.
+-/
+theorem solapamiento_168_115_2 :
     deber168 true = some .disolver ∧ deber115 true = some .noDisolver := ⟨rfl, rfl⟩
 
-/-- Elementos que el texto no determina en el procedimiento de reforma. -/
+/-- Elementos que el texto no determina en el procedimiento de reforma. El
+refrendo de la disolución del 168.1 tiene la regla general del 64.1 y la
+convocatoria del referéndum se atribuye al Rey por el 62.c. -/
 structure ElementosSinFijar where
   organoCalificaAlcance : Option String
-  refrendanteDisolucion168 : Option String
-  convocanteReferendum168 : Option String
   consecuenciaReferendumNegativo : Option String
 
-/-- Ninguno de esos elementos está fijado. -/
-def sinFijar : ElementosSinFijar := ⟨none, none, none, none⟩
+/-- Ninguno de esos dos elementos está fijado. -/
+def sinFijar : ElementosSinFijar := ⟨none, none⟩
 
-/-- Arts. 166-169: faltan órgano de calificación, refrendo, convocatoria y
-consecuencia del referéndum negativo. -/
+/-- Arts. 166-169: faltan el órgano que califica el alcance y la consecuencia
+del referéndum negativo. -/
 theorem elementos_sin_fijar :
     sinFijar.organoCalificaAlcance = none ∧
-    sinFijar.refrendanteDisolucion168 = none ∧
-    sinFijar.convocanteReferendum168 = none ∧
-    sinFijar.consecuenciaReferendumNegativo = none := ⟨rfl, rfl, rfl, rfl⟩
+    sinFijar.consecuenciaReferendumNegativo = none := ⟨rfl, rfl⟩
+
+
+/-! ## M. Tercera revisión: hallazgos nuevos -/
+
+/-- Art. 161.1 a) y 164.1: las Cortes que aprueban la reforma son las mismas
+que se benefician de ella; el texto no atribuye a ningún órgano su control. -/
+def organoControlReforma : Option String := none
+
+/-- No hay órgano de control previsto para la reforma. -/
+theorem sin_control_de_la_reforma : organoControlReforma = none := rfl
+
+/-- Art. 169 (y 15, 63.3, 116.4): "tiempo de guerra" no está definido. -/
+def definicionTiempoDeGuerra : Option String := none
+
+/-- No hay definición de "tiempo de guerra". -/
+theorem guerra_sin_definir : definicionTiempoDeGuerra = none := rfl
+
+/-- Tratado internacional sobre derechos (arts. 10.2 y 95.1). -/
+structure TratadoDerechos where
+  ampliaDerecho : Bool
+  contrarioAConstitucion : Bool
+
+/-- Art. 10.2: canon interpretativo de los derechos. -/
+def canon102 (t : TratadoDerechos) : Bool := t.ampliaDerecho
+
+/-- Art. 95.1: revisión previa si el tratado es contrario a la Constitución. -/
+def revision95 (t : TratadoDerechos) : Bool := t.contrarioAConstitucion
+
+/-- Arts. 10.2 y 95.1: un tratado que amplía un derecho y a la vez se considera
+contrario cae en los dos cauces. -/
+theorem tratado_canon_vs_revision :
+    ∃ t : TratadoDerechos, canon102 t = true ∧ revision95 t = true :=
+  ⟨⟨true, true⟩, rfl, rfl⟩
+
+/-- Art. 168.1: las disposiciones adicionales, transitorias, derogatoria y final
+no forman parte de ningún Título protegido. -/
+def disposicionesProtegidas : Bool := false
+
+/-- Las disposiciones quedan fuera del art. 168. -/
+theorem disposiciones_fuera_de_168 : disposicionesProtegidas = false := rfl
+
+/-- Tipos de consorte de la Corona. -/
+inductive Consorte where
+  | reinaConsorte
+  | consorteReina
+  | consorteRey
+  | reyConsorte
+  deriving Repr, DecidableEq
+
+/-- Art. 58: el texto nombra a la Reina consorte y al consorte de la Reina. -/
+def nombrado58 : Consorte → Bool
+  | .reinaConsorte => true
+  | .consorteReina => true
+  | _ => false
+
+/-- Art. 58: un consorte varón del Rey no está nombrado. -/
+theorem consorte_rey_no_nombrado : nombrado58 .consorteRey = false := rfl
+
+/-- Art. 58: una consorte mujer de una Reina tampoco. -/
+theorem rey_consorte_no_nombrado : nombrado58 .reyConsorte = false := rfl
+
+/-- Arts. 59.1 y 60.1: supuestos para los que están escritos (muerte y minoría).
+-/
+def supuestos59_60 : List String := ["fallecimiento del Rey", "minoría de edad del Rey"]
+
+/-- Art. 57.5: la abdicación es un supuesto distinto. -/
+theorem abdicacion_no_prevista : "abdicación" ∉ supuestos59_60 := by decide
+
+/-- Arts. 57.5, 59.1 y 60.1: la abdicación sigue remitida a ley orgánica y no
+encaja en los supuestos de Regencia y tutela escritos para la muerte. -/
+theorem abdicacion_fuera_de_59_60 :
+    "abdicación" ∉ supuestos59_60 ∧ viaSucesion57_5 = .leyOrganica :=
+  ⟨by decide, rfl⟩
 
 end CE78.Coherencia

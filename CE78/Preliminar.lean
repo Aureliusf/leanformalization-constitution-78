@@ -29,10 +29,14 @@ structure DatosPreliminar where
   estadoSocialDemocratico : Bool
   /-- Art. 1.2: la soberanía reside en el pueblo español. -/
   soberania : Soberania
+  /-- Art. 1.2: titular de la soberanía. -/
+  titularSoberania : String
   /-- Art. 1.3. -/
   forma : FormaPolitica
   /-- Art. 2: se reconoce el derecho a la autonomía. -/
   derechoAutonomia : Bool
+  /-- Art. 2: se afirma la unidad de la Nación. -/
+  unidadNacion : Bool
   /-- Art. 3.1: el castellano es lengua oficial del Estado. -/
   castellanoOficial : Bool
   /-- Art. 3.2: cabe cooficialidad en las Comunidades Autónomas. -/
@@ -57,8 +61,10 @@ structure DatosPreliminar where
 def vigente : DatosPreliminar where
   estadoSocialDemocratico := true
   soberania := .nacional
+  titularSoberania := "pueblo español"
   forma := .monarquiaParlamentaria
   derechoAutonomia := true
+  unidadNacion := true
   castellanoOficial := true
   lenguasCooficialesEnCCAA := true
   proporcionAmarilla := 2
@@ -72,8 +78,9 @@ def vigente : DatosPreliminar where
      "irretroactividad de las disposiciones sancionadoras no favorables o restrictivas de derechos individuales",
      "seguridad jurídica", "responsabilidad", "interdicción de la arbitrariedad de los poderes públicos"]
 
-/-- Art. 1.2: la soberanía reside en el pueblo español. -/
-theorem soberania_en_el_pueblo : vigente.soberania = .nacional := rfl
+/-- Art. 1.2: la soberanía nacional reside en el pueblo español. -/
+theorem soberania_en_el_pueblo : vigente.soberania = .nacional ∧
+    vigente.titularSoberania = "pueblo español" := ⟨rfl, rfl⟩
 
 /-- Art. 1.3: la forma política es la Monarquía parlamentaria. -/
 theorem forma_monarquia_parlamentaria : vigente.forma = .monarquiaParlamentaria := rfl
@@ -101,7 +108,7 @@ def sujetosAOrdenamiento : List String := ["ciudadanos", "poderes públicos"]
 
 /-- Art. 2: unidad de la Nación y derecho a la autonomía no son datos
 alternativos; el texto afirma ambos. -/
-theorem unidad_y_autonomia : vigente.derechoAutonomia = true ∧
-    vigente.forma = .monarquiaParlamentaria := ⟨rfl, rfl⟩
+theorem unidad_y_autonomia : vigente.unidadNacion = true ∧
+    vigente.derechoAutonomia = true := ⟨rfl, rfl⟩
 
 end CE78.Preliminar

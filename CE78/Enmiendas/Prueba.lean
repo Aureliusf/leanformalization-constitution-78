@@ -38,6 +38,10 @@ def enmienda55 : Enmienda :=
   ⟨"Añadir el art. 18.1 a los suspendibles",
     [.suspendiblesEstado ((18, 1, 0) :: vigente.derechos.suspendiblesEstado)]⟩
 
+/-- Art. 57.1: primogenitura absoluta, sin preferencia del varón. -/
+def enmiendaPrimogenitura : Enmienda :=
+  ⟨"Primogenitura absoluta (sin preferencia del varón)", [.varonPreferido false]⟩
+
 /-- Art. 159: trece miembros sin cambiar las propuestas. -/
 def enmiendaTC : Enmienda :=
   ⟨"Tribunal Constitucional de trece miembros", [.tribunalConstitucionalTotal 13]⟩
@@ -45,7 +49,8 @@ def enmiendaTC : Enmienda :=
 /-- Enmiendas de prueba que acompañan al comprobador. -/
 def enmiendas : List Enmienda :=
   [enmienda14, revisionTotal, enmienda168, enmiendaSenado,
-   enmiendaCongresoIncoherente, enmienda53, enmienda55, enmiendaTC]
+   enmiendaCongresoIncoherente, enmienda53, enmienda55, enmiendaTC,
+   enmiendaPrimogenitura]
 
 /-! ## Comprobaciones -/
 
@@ -81,6 +86,15 @@ theorem enmienda53_rompe :
 /-- Añadir el art. 18.1 a los suspendibles rompe la prohibición del art. 55.1. -/
 theorem enmienda55_rompe :
     art18_1NoSuspendible.propiedad (enmienda55.aplicar vigente) = false := rfl
+
+/-- La enmienda de primogenitura absoluta toca el art. 57. -/
+theorem primogenitura_articulos : enmiendaPrimogenitura.articulos = [57] := rfl
+
+/-- Sin preferencia del varón, una mujer mayor se prefiere a un varón más joven
+del mismo grado y línea. -/
+theorem primogenitura_efecto :
+    Corona.prefiere (enmiendaPrimogenitura.aplicar vigente).corona.varonPreferido
+      ⟨0, 0, 1, 30⟩ ⟨0, 0, 0, 20⟩ = true := rfl
 
 /-- Un Tribunal Constitucional de trece miembros no cuadra con la suma de
 propuestas. -/
