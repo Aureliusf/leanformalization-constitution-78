@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 96" role="img">
+  <rect x="2" y="14" width="68" height="68" rx="15" fill="#c2410c"/>
+  <text x="36" y="48" dy="0.35em" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="26" font-weight="700" fill="#fafaf9">78</text>
+  <text x="88" y="46" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="38" font-weight="700" fill="#1c1917">CE<tspan fill="#c2410c">78</tspan></text>
+  <text x="89" y="72" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" fill="#57534e">la Constitución, comprobada en Lean</text>
+</svg>

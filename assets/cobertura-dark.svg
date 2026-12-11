@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 976 84" role="img">
+  <rect x="0" y="0" width="784" height="36" rx="6" fill="#fb923c"/>
+  <rect x="788" y="0" width="188" height="36" rx="6" fill="#7c2d12"/>
+  <text x="0" y="60" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="600" fill="#fafaf9">343 formalized (80.5%)</text>
+  <text x="0" y="79" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#a8a29e">rules with numbers, majorities, deadlines, lists, powers and procedure steps</text>
+  <text x="976" y="60" text-anchor="end" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="600" fill="#fafaf9">83 declarative (19.5%)</text>
+  <text x="976" y="79" text-anchor="end" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#a8a29e">open-textured principles and mandates</text>
+</svg>

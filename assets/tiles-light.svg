@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 976 120" role="img">
+  <rect x="0.5" y="0.5" width="231" height="119" rx="12" fill="#fafaf9" stroke="#e7e5e4"/>
+  <text x="20" y="58" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="38" font-weight="700" fill="#c2410c">426/426</text>
+  <text x="20" y="90" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#57534e">apartados of the text in force covered</text>
+  <rect x="248.5" y="0.5" width="231" height="119" rx="12" fill="#fafaf9" stroke="#e7e5e4"/>
+  <text x="268" y="58" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="38" font-weight="700" fill="#c2410c">3,337</text>
+  <text x="268" y="90" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#57534e">theorems checked by Lean's kernel</text>
+  <rect x="496.5" y="0.5" width="231" height="119" rx="12" fill="#fafaf9" stroke="#e7e5e4"/>
+  <text x="516" y="58" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="38" font-weight="700" fill="#c2410c">324</text>
+  <text x="516" y="90" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#57534e">invariants holding on the text in force</text>
+  <rect x="744.5" y="0.5" width="231" height="119" rx="12" fill="#fafaf9" stroke="#e7e5e4"/>
+  <text x="764" y="58" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="38" font-weight="700" fill="#c2410c">20</text>
+  <text x="764" y="90" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#57534e">amendments run through the checker</text>
+</svg>
