@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Print the text in force of a precepto from the vendored BOE XML.
+
+  scripts/texto 168        Artículo 168
+  scripts/texto 66-69      Artículos 66 to 69
+  scripts/texto da1        Disposición adicional primera (da1-da4)
+  scripts/texto dt9        Disposición transitoria novena (dt1-dt9)
+  scripts/texto dd df      Disposición derogatoria, Disposición final
+  scripts/texto preambulo
+  scripts/texto --lista    every precepto with its BOE block id
+
+Only the last <version> of each block is printed: the wording in force.
+Lines marked [nota BOE] are editorial notes from the BOE, not constitutional
+text.
+"""
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+XML = Path(__file__).resolve().parent.parent / "source" / "BOE-A-1978-31229.xml"
+ORDINALES = ["primera", "segunda", "tercera", "cuarta", "quinta",
+             "sexta", "septima", "octava", "novena"]
+
+
+def block_id(arg: str) -> list[str]:
+    arg = arg.lower()
+    if "-" in arg and arg.replace("-", "").isdigit():
+        lo, hi = map(int, arg.split("-"))
+        return [f"a{n}" for n in range(lo, hi + 1)]
+    if arg.isdigit():
+        return [f"a{arg}"]
+    if arg.startswith("da") and arg[2:].isdigit():
+        return [ORDINALES[int(arg[2:]) - 1]]
+    if arg.startswith("dt") and arg[2:].isdigit():
+        n = int(arg[2:])
+        return [ORDINALES[n - 1] + ("-2" if n <= 4 else "")]
+    return [arg]
+
+
+def main() -> int:
+    args = sys.argv[1:]
+    if not args or args[0] in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0
+    bloques = {b.get("id"): b for b in ET.parse(XML).getroot().iter("bloque")}
+    if args[0] == "--lista":
+        for bid, b in bloques.items():
+            if b.get("tipo") in ("precepto", "preambulo"):
+                print(f"{bid}\t{b.get('titulo') or 'Preámbulo'}")
+        return 0
+    status = 0
+    for arg in args:
+        for bid in block_id(arg):
+            b = bloques.get(bid)
+            if b is None:
+                print(f"no block {bid!r} (try --lista)", file=sys.stderr)
+                status = 1
+                continue
+            v = b.findall("version")[-1]
+            print(f"== {b.get('titulo') or 'Preámbulo'}  [{bid}, {v.get('id_norma')}]")
+            for p in v.iter("p"):
+                cls = p.get("class", "")
+                text = "".join(p.itertext()).strip()
+                if cls == "articulo":
+                    continue
+                print(f"[nota BOE] {text}" if cls.startswith("nota_pie") else text)
+            print()
+    return status
+
+
+if __name__ == "__main__":
+    sys.exit(main())

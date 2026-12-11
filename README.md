@@ -25,5 +25,7 @@ CI runs on Boat (`runs-on: boat`).
 |---|---|
 | `CE78/Reforma.lean` | Título X: reform procedures (arts. 167–168) |
 | `source/BOE-A-1978-31229.xml` | Consolidated text from the BOE open data API |
+| `scripts/texto` | Prints the text in force of any precepto |
 | `scripts/boat` | Remote builds on Boat sandboxes |
+| `AGENTS.md` | Conventions and tools for coding agents |
 | `SCOPE.md` | Goal, architecture, phases |
