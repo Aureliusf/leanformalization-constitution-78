@@ -1,0 +1,2312 @@
+import CE78.Cobertura
+
+/-!
+# Título I. De los derechos y deberes fundamentales (arts. 10–55)
+
+De los derechos no se formaliza su significado sino su estatuto jurídico:
+dónde está cada uno, quién es su titular según el texto, qué reserva de ley
+contiene, qué nivel de garantía le da el art. 53, si el art. 55 permite
+suspenderlo y en qué estado. Además se formalizan las reglas duras del Título:
+cifras (mayoría de edad, plazo de detención), listas cerradas (habilitaciones
+de entrada en domicilio, asociaciones prohibidas, derechos suspendibles) y
+condiciones (extradición, sufragio de extranjeros, expropiación).
+
+Sigue la forma de `CE78/TituloX.lean`: `Reglas`, `vigente`, funciones sobre
+`Reglas`, teoremas, `invariantes`, `cobertura`.
+-/
+
+namespace CE78.TituloI
+
+/-! ## Auxiliares -/
+
+/-- Pertenencia a una lista como `Bool`, sobre la igualdad decidible. Helper:
+evita depender de instancias `BEq` sin leyes en los teoremas generales. -/
+def esta {α : Type} [DecidableEq α] (a : α) (l : List α) : Bool :=
+  l.any fun x => decide (x = a)
+
+theorem esta_iff {α : Type} [DecidableEq α] (a : α) (l : List α) :
+    esta a l = true ↔ a ∈ l := by
+  simp [esta]
+
+/-- ¿Está el artículo `n` en alguna de las partes? Usa la ubicación del texto
+vigente; lo que no es un artículo del texto no está en ninguna parte. -/
+def enPartes (ps : List Parte) (n : Nat) : Bool :=
+  match ubicacionDe n with
+  | some u => ps.any (·.contiene n u)
+  | none => false
+
+/-- `p.dentroDe q`: todo artículo de la parte `p` es de la parte `q`.
+Comparación sintáctica para Títulos, Capítulos y Secciones; para un artículo
+suelto se usa su ubicación en el texto vigente. -/
+def dentroDe : Parte → Parte → Bool
+  | .articulo m, q => match ubicacionDe m with
+    | some u => q.contiene m u
+    | none => false
+  | .titulo t, .titulo t' => t == t'
+  | .capitulo t _, .titulo t' => t == t'
+  | .capitulo t c, .capitulo t' c' => t == t' && c == c'
+  | .seccion t _ _, .titulo t' => t == t'
+  | .seccion t c _, .capitulo t' c' => t == t' && c == c'
+  | .seccion t c s, .seccion t' c' s' => t == t' && c == c' && s == s'
+  | _, _ => false
+
+theorem contiene_of_dentroDe {p q : Parte} {n : Nat} {u : Ubicacion}
+    (hu : ubicacionDe n = some u) (h : dentroDe p q = true)
+    (hp : p.contiene n u = true) : q.contiene n u = true := by
+  cases p with
+  | articulo m =>
+    have hm : m = n := by simpa [Parte.contiene] using hp
+    subst hm
+    simpa [dentroDe, hu] using h
+  | titulo t => cases q <;> simp_all [dentroDe, Parte.contiene]
+  | capitulo t c => cases q <;> simp_all [dentroDe, Parte.contiene]
+  | seccion t c s => cases q <;> simp_all [dentroDe, Parte.contiene]
+
+/-- Si cada parte de `ps` está dentro de alguna de `qs`, todo artículo de `ps`
+lo es de `qs`. -/
+theorem enPartes_mono {ps qs : List Parte} {n : Nat}
+    (h : ps.all (fun p => qs.any (dentroDe p ·)) = true)
+    (hp : enPartes ps n = true) : enPartes qs n = true := by
+  unfold enPartes at *
+  cases hu : ubicacionDe n with
+  | none => simp [hu] at hp
+  | some u =>
+    simp only [hu, List.any_eq_true] at hp ⊢
+    obtain ⟨p, hmem, hc⟩ := hp
+    have := List.all_eq_true.mp h p hmem
+    obtain ⟨q, hq, hd⟩ := List.any_eq_true.mp this
+    exact ⟨q, hq, contiene_of_dentroDe hu hd hc⟩
+
+/-! ## Tabla de derechos y deberes -/
+
+/-- Qué enuncia un apartado, según su redacción. -/
+inductive Naturaleza where
+  /-- "tienen derecho", "se reconoce", "se garantiza" un derecho o libertad. -/
+  | derecho
+  /-- "deben", "contribuirán", obligaciones de los particulares. -/
+  | deber
+  /-- "el derecho y el deber" en la misma frase (arts. 30.1, 35.1, 45.1). -/
+  | derechoYDeber
+  /-- Fundamento, fin o mandato dirigido a los poderes públicos. -/
+  | principio
+  /-- Regla, límite, prohibición, garantía o mandato concreto al legislador. -/
+  | regla
+  deriving DecidableEq, Repr
+
+/-- El titular que nombra el texto de cada apartado. -/
+inductive Titular where
+  /-- "Todos", "Toda persona", "Todas las personas", "Nadie". -/
+  | todos
+  /-- "Los españoles", "Todos los españoles". -/
+  | espanoles
+  /-- "Los ciudadanos". -/
+  | ciudadanos
+  /-- "Los extranjeros" (art. 13.1). -/
+  | extranjeros
+  /-- "los ciudadanos de otros países y los apátridas" (art. 13.4). -/
+  | extranjerosYApatridas
+  /-- "los individuos y las comunidades" (art. 16.1). -/
+  | individuosYComunidades
+  /-- "el detenido", "toda persona detenida" (art. 17). -/
+  | detenidos
+  /-- "El condenado a pena de prisión" (art. 25.2). -/
+  | condenados
+  /-- "los padres" (arts. 27.3, 39.3). -/
+  | padres
+  /-- "las personas físicas y jurídicas" (art. 27.6). -/
+  | personasFisicasYJuridicas
+  /-- "Los profesores, los padres y, en su caso, los alumnos" (art. 27.7). -/
+  | sectoresEducativos
+  /-- "las Universidades" (art. 27.10). -/
+  | universidades
+  /-- "los trabajadores" (art. 28.2). -/
+  | trabajadores
+  /-- "trabajadores y empresarios" (art. 37). -/
+  | trabajadoresYEmpresarios
+  /-- "trabajadores españoles en el extranjero" (art. 42). -/
+  | trabajadoresEspanolesEnElExtranjero
+  /-- Miembros de Fuerzas o Institutos armados o Cuerpos sometidos a
+  disciplina militar (art. 29.2). -/
+  | militares
+  /-- "El hombre y la mujer" (art. 32.1). -/
+  | hombreYMujer
+  /-- "Los niños" (art. 39.4). -/
+  | ninos
+  /-- "la juventud" (art. 48). -/
+  | juventud
+  /-- "Las personas con discapacidad" (art. 49, redacción de 2024). -/
+  | personasConDiscapacidad
+  /-- "los consumidores y usuarios" (art. 51). -/
+  | consumidoresYUsuarios
+  /-- El texto no nombra titular ("Se reconoce", "Se garantiza", mandatos a
+  los poderes públicos sin destinatario personal). -/
+  | sinDesignar
+  deriving DecidableEq, Repr
+
+/-- La fuente a la que un apartado remite la regulación.
+
+INTERPRETACIÓN: "la ley" se registra como `ley`, sin decidir si ha de ser
+orgánica u ordinaria: eso lo fija el art. 81.1, de otro Título. Solo es
+`leyOrganica` donde el Título I lo dice (arts. 54 y 55.2). Se rechaza anotar
+aquí como orgánica la reserva de los arts. 15–29 por su conexión con el
+art. 81.1. -/
+inductive Reserva where
+  /-- "la ley", "las leyes", "por ley". -/
+  | ley
+  /-- "Una ley orgánica". -/
+  | leyOrganica
+  /-- "tratado o ley" (arts. 13.2 y 13.3; art. 11.3 para los tratados de doble
+  nacionalidad). -/
+  | tratadoOLey
+  /-- "los tratados y la ley" (art. 13.1). -/
+  | tratadosYLey
+  deriving DecidableEq, Repr
+
+/-- ¿Satisface esta clase de norma la reserva?
+
+INTERPRETACIÓN: "ley" es la ley formal, orgánica u ordinaria. Se rechaza dar
+por bastantes aquí el decreto-ley y el decreto legislativo: si alcanzan o no
+lo deciden los arts. 82 a 86, de otro Título, y el art. 86.1 excluye
+expresamente que el decreto-ley afecte a los derechos del Título I. -/
+def Reserva.satisfechaPor : Reserva → Norma → Bool
+  | .ley, n => n == .leyOrganica || n == .leyOrdinaria
+  | .leyOrganica, n => n == .leyOrganica
+  | .tratadoOLey, n => n == .tratado || n == .leyOrganica || n == .leyOrdinaria
+  | .tratadosYLey, n => n == .tratado || n == .leyOrganica || n == .leyOrdinaria
+
+/-- Fila de la tabla: un apartado, lo que enuncia, su titular textual y la
+reserva de ley que contiene, si contiene alguna. -/
+structure Entrada where
+  ref : Ref
+  naturaleza : Naturaleza
+  titular : Titular
+  reserva : Option Reserva
+  deriving DecidableEq, Repr
+
+/-! ## Tipos de las reglas duras -/
+
+/-- Art. 10.2: instrumentos que pueden servir de canon de interpretación. -/
+inductive Instrumento where
+  | declaracionUniversal
+  | tratadoRatificado
+  | tratadoNoRatificado
+  | otro
+  deriving DecidableEq, Repr
+
+/-- Art. 11.3: relación de un país con España. -/
+inductive VinculoPais where
+  | iberoamericano
+  | particularVinculacion
+  | ninguno
+  deriving DecidableEq, Repr
+
+/-- Art. 13.2: clases de elección. -/
+inductive Eleccion where
+  | municipales | autonomicas | generales
+  deriving DecidableEq, Repr
+
+/-- Art. 14: causas de discriminación que el texto nombra; `otra` es
+"cualquier otra condición o circunstancia personal o social". -/
+inductive Causa where
+  | nacimiento | raza | sexo | religion | opinion | otra
+  deriving DecidableEq, Repr
+
+/-- Prohibiciones que el texto enuncia sin condición ni excepción. -/
+inductive Prohibicion where
+  /-- Art. 15: "en ningún caso" tortura. -/
+  | tortura
+  /-- Art. 15: penas o tratos inhumanos o degradantes. -/
+  | tratosInhumanosODegradantes
+  /-- Art. 16.2: obligar a declarar sobre ideología, religión o creencias. -/
+  | obligarADeclararIdeologia
+  /-- Art. 16.3: confesión de carácter estatal. -/
+  | confesionEstatal
+  /-- Art. 20.2: censura previa de cualquier tipo. -/
+  | censuraPrevia
+  /-- Art. 24.1: "en ningún caso" indefensión. -/
+  | indefension
+  /-- Art. 25.2: trabajos forzados como pena o medida de seguridad. -/
+  | trabajosForzados
+  /-- Art. 28.1: obligar a afiliarse a un sindicato. -/
+  | afiliacionSindicalObligatoria
+  /-- Art. 31.1: alcance confiscatorio del sistema tributario. -/
+  | alcanceConfiscatorio
+  /-- Art. 35.1: discriminación por razón de sexo en el trabajo. -/
+  | discriminacionLaboralPorSexo
+  deriving DecidableEq, Repr
+
+/-- Apartado que enuncia cada prohibición. -/
+def Prohibicion.fuente : Prohibicion → Ref
+  | .tortura | .tratosInhumanosODegradantes => art 15
+  | .obligarADeclararIdeologia => art 16 2
+  | .confesionEstatal => art 16 3
+  | .censuraPrevia => art 20 2
+  | .indefension => art 24 1
+  | .trabajosForzados => art 25 2
+  | .afiliacionSindicalObligatoria => art 28 1
+  | .alcanceConfiscatorio => art 31 1
+  | .discriminacionLaboralPorSexo => art 35 1
+
+/-- Art. 17.3: derechos de la persona detenida. -/
+inductive DerechoDetenido where
+  /-- Información inmediata y comprensible de sus derechos y de las razones
+  de la detención. -/
+  | informacion
+  /-- No ser obligada a declarar. -/
+  | noDeclarar
+  /-- Asistencia de abogado en las diligencias policiales y judiciales. -/
+  | asistenciaAbogado
+  deriving DecidableEq, Repr
+
+/-- Arts. 18.2 y 18.3: lo que habilita una injerencia. -/
+inductive Habilitacion where
+  | consentimientoTitular
+  | resolucionJudicial
+  | flagranteDelito
+  deriving DecidableEq, Repr
+
+/-- Art. 19: motivo de una limitación de la entrada y salida de España. -/
+inductive Motivo where
+  | politico | ideologico | otro
+  deriving DecidableEq, Repr
+
+/-- Art. 20.1: las cuatro letras del apartado. -/
+inductive Letra where
+  | a | b | c | d
+  deriving DecidableEq, Repr
+
+/-- Art. 20.4: límites de las libertades del art. 20. -/
+inductive Limite20 where
+  | derechosDelTitulo
+  | leyesDeDesarrollo
+  | honor
+  | intimidad
+  | propiaImagen
+  | proteccionJuventudEInfancia
+  deriving DecidableEq, Repr
+
+/-- Arts. 22.2 y 22.5: rasgos de una asociación que el texto sanciona. -/
+inductive Rasgo where
+  | finesDelictivos
+  | mediosDelictivos
+  | secreta
+  | paramilitar
+  deriving DecidableEq, Repr
+
+/-- Art. 22.3: efectos de la inscripción en el registro. -/
+inductive EfectoRegistro where
+  | publicidad
+  | constitutivo
+  deriving DecidableEq, Repr
+
+/-- Art. 24.2: garantías del proceso. -/
+inductive GarantiaProcesal where
+  | juezPredeterminado
+  | defensa
+  | asistenciaLetrado
+  | informacionAcusacion
+  | procesoPublico
+  | sinDilacionesIndebidas
+  | todasLasGarantias
+  | mediosDePrueba
+  | noDeclararContraSi
+  | noConfesarseCulpable
+  | presuncionInocencia
+  deriving DecidableEq, Repr
+
+/-- Arts. 25.3 y 26: quién impone la sanción o en qué ámbito actúa el
+tribunal. -/
+inductive Ambito where
+  | administracionCivil
+  | administracionMilitar
+  | organizacionesProfesionales
+  | jurisdiccion
+  deriving DecidableEq, Repr
+
+/-- Art. 25.2: de dónde puede venir la limitación de un derecho fundamental
+del condenado a prisión. -/
+inductive FuenteLimitePenado where
+  | falloCondenatorio
+  | sentidoDeLaPena
+  | leyPenitenciaria
+  | reglamento
+  | decisionAdministrativa
+  deriving DecidableEq, Repr
+
+/-- Art. 25.2: lo que el condenado a prisión tiene "en todo caso". -/
+inductive DerechoPenado where
+  | trabajoRemunerado
+  | seguridadSocial
+  | accesoALaCultura
+  | desarrolloIntegral
+  deriving DecidableEq, Repr
+
+/-- Art. 27.4: niveles de enseñanza. -/
+inductive NivelEnsenanza where
+  | basica | noBasica
+  deriving DecidableEq, Repr
+
+/-- Art. 27.7: sectores de la comunidad educativa. -/
+inductive Sector where
+  | profesores | padres | alumnos | otros
+  deriving DecidableEq, Repr
+
+/-- Arts. 28.1 y 29.2: colectivos con régimen propio. -/
+inductive Colectivo where
+  | fuerzasArmadas
+  | institutosArmados
+  | cuerposDisciplinaMilitar
+  | funcionariosPublicos
+  | otros
+  deriving DecidableEq, Repr
+
+/-- Art. 28.1: lo que la ley puede hacer con la sindicación de un colectivo. -/
+inductive RegimenSindical where
+  /-- Sin habilitación para limitar. -/
+  | pleno
+  /-- "regulará las peculiaridades de su ejercicio". -/
+  | conPeculiaridades
+  /-- "podrá limitar o exceptuar el ejercicio". -/
+  | limitableOExceptuable
+  deriving DecidableEq, Repr
+
+/-- Art. 28.1: contenido de la libertad sindical. -/
+inductive FacultadSindical where
+  | fundarSindicatos
+  | afiliarse
+  | formarConfederaciones
+  | organizacionesInternacionales
+  deriving DecidableEq, Repr
+
+/-- Art. 33.3: causa de la privación de bienes y derechos. -/
+inductive CausaPrivacion where
+  | utilidadPublica | interesSocial | otra
+  deriving DecidableEq, Repr
+
+/-- Arts. 36 y 52: entidades cuya estructura y funcionamiento han de ser
+democráticos. -/
+inductive Entidad where
+  | colegiosProfesionales
+  | organizacionesProfesionales
+  | otra
+  deriving DecidableEq, Repr
+
+/-- Art. 49.2: a quiénes se atiende "particularmente". -/
+inductive Atencion49 where
+  | mujeres | menores
+  deriving DecidableEq, Repr
+
+/-- Art. 50: ámbitos de los servicios sociales de la tercera edad. -/
+inductive Servicio50 where
+  | salud | vivienda | cultura | ocio
+  deriving DecidableEq, Repr
+
+/-- Art. 54: actividad que puede quedar bajo supervisión. -/
+inductive Supervisable where
+  | administracion
+  | gobierno
+  | cortesGenerales
+  | poderJudicial
+  deriving DecidableEq, Repr
+
+/-- Art. 54: el Defensor del Pueblo. -/
+structure Defensor where
+  /-- "Una ley orgánica regulará la institución". -/
+  regulacion : Norma
+  /-- "alto comisionado de las Cortes Generales". -/
+  comisionadoDe : Organo
+  /-- "designado por éstas". -/
+  designadoPor : Organo
+  /-- "los derechos comprendidos en este Título". -/
+  ambito : Parte
+  /-- "podrá supervisar la actividad de la Administración". -/
+  supervisa : List Supervisable
+  /-- "dando cuenta a las Cortes Generales". -/
+  daCuentaA : Organo
+  deriving DecidableEq, Repr
+
+/-- Arts. 55.1 y 55.2: una mención de la lista de derechos suspendibles.
+`apartado = 0` es el artículo entero; `letras = []` es el apartado entero. -/
+structure Clausula where
+  articulo : Nat
+  apartado : Nat := 0
+  letras : List Letra := []
+  deriving DecidableEq, Repr
+
+/-- Art. 55.1, inciso final: un apartado exceptuado de la suspensión en un
+estado determinado. -/
+structure Salvedad where
+  estado : EstadoExcepcional
+  ref : Ref
+  deriving DecidableEq, Repr
+
+/-! ## Reglas -/
+
+/-- Las reglas del Título I como datos. Una enmienda las cambia sustituyendo
+campos. -/
+structure Reglas where
+  /-- Arts. 10–52: tabla de derechos, deberes y principios, una fila por
+  apartado. -/
+  tabla : List Entrada
+  /-- Art. 10.2: instrumentos conforme a los que se interpretan las normas
+  sobre derechos fundamentales y libertades. -/
+  canonInterpretacion : List Instrumento
+  /-- Art. 11.2: ¿puede un español de origen ser privado de su nacionalidad? -/
+  espanolDeOrigenPrivable : Bool
+  /-- Art. 11.3: países con los que cabe la doble nacionalidad. -/
+  dobleNacionalidad : List VinculoPais
+  /-- Art. 11.3: ¿exige reciprocidad naturalizarse en esos países sin perder
+  la nacionalidad de origen? ("aun cuando no reconozcan a sus ciudadanos un
+  derecho recíproco"). -/
+  naturalizacionExigeReciprocidad : Bool
+  /-- Art. 12: edad de la mayoría de edad. -/
+  mayoriaDeEdad : Nat
+  /-- Art. 13.2: artículos cuyos derechos solo tienen los españoles. -/
+  reservadosAEspanoles : List Nat
+  /-- Art. 13.2: elecciones en las que tratado o ley pueden dar sufragio a
+  extranjeros. -/
+  sufragioExtranjeros : List Eleccion
+  /-- Art. 13.2: la salvedad alcanza al sufragio activo. -/
+  sufragioExtranjerosActivo : Bool
+  /-- Art. 13.2: la salvedad alcanza al sufragio pasivo (reforma de 1992). -/
+  sufragioExtranjerosPasivo : Bool
+  /-- Art. 13.2: "atendiendo a criterios de reciprocidad". -/
+  sufragioExtranjerosReciprocidad : Bool
+  /-- Art. 13.3: la extradición atiende al principio de reciprocidad. -/
+  extradicionReciprocidad : Bool
+  /-- Art. 13.3: los delitos políticos quedan excluidos de la extradición. -/
+  extradicionExcluyePoliticos : Bool
+  /-- Art. 13.3: ¿se consideran delito político los actos de terrorismo? -/
+  terrorismoEsDelitoPolitico : Bool
+  /-- Art. 14: causas de discriminación vedadas, incluida la cláusula abierta
+  `otra`. -/
+  causasVedadas : List Causa
+  /-- Arts. 15, 16.2, 16.3, 20.2, 24.1, 25.2, 28.1, 31.1 y 35.1: prohibiciones
+  sin excepción. -/
+  prohibiciones : List Prohibicion
+  /-- Art. 15: "Queda abolida la pena de muerte". -/
+  penaDeMuerteAbolida : Bool
+  /-- Art. 15: "salvo lo que puedan disponer las leyes penales militares para
+  tiempos de guerra". -/
+  salvedadMilitarEnGuerra : Bool
+  /-- Art. 17.2: plazo máximo de la detención preventiva. -/
+  plazoDetencion : Plazo
+  /-- Art. 17.3: derechos de la persona detenida. -/
+  derechosDetenido : List DerechoDetenido
+  /-- Art. 17.4: existe un procedimiento de «habeas corpus». -/
+  habeasCorpus : Bool
+  /-- Art. 17.4: la prisión provisional tiene un plazo máximo fijado por
+  ley. -/
+  prisionProvisionalConPlazo : Bool
+  /-- Art. 18.2: lo que permite la entrada o registro en un domicilio. -/
+  habilitanEntrada : List Habilitacion
+  /-- Art. 18.3: lo que permite levantar el secreto de las comunicaciones. -/
+  habilitanInterceptacion : List Habilitacion
+  /-- Art. 19: motivos por los que no puede limitarse la entrada y salida de
+  España. -/
+  motivosVedados : List Motivo
+  /-- Art. 20.1: letras del apartado, cada una un grupo de derechos. -/
+  letras20 : List Letra
+  /-- Art. 20.4: límites de las libertades del art. 20. -/
+  limites20 : List Limite20
+  /-- Art. 20.5: lo que permite el secuestro de publicaciones, grabaciones y
+  otros medios de información. -/
+  habilitanSecuestro : List Habilitacion
+  /-- Art. 21.1: ¿necesita autorización previa el derecho de reunión? -/
+  reunionAutorizacionPrevia : Bool
+  /-- Art. 21.2: las reuniones en lugares de tránsito público y las
+  manifestaciones se comunican antes a la autoridad. -/
+  reunionComunicacionPrevia : Bool
+  /-- Art. 22.2: rasgos que hacen ilegal una asociación. -/
+  asociacionesIlegales : List Rasgo
+  /-- Art. 22.5: asociaciones prohibidas. -/
+  asociacionesProhibidas : List Rasgo
+  /-- Art. 22.3: efectos de la inscripción registral. -/
+  efectoRegistro : EfectoRegistro
+  /-- Art. 22.4: la disolución o suspensión exige resolución judicial. -/
+  disolucionJudicial : Bool
+  /-- Art. 22.4: la resolución ha de ser motivada. -/
+  disolucionMotivada : Bool
+  /-- Art. 24.2: garantías del proceso. -/
+  garantiasProcesales : List GarantiaProcesal
+  /-- Art. 25.1: nadie es condenado o sancionado por lo que no era delito,
+  falta o infracción administrativa al producirse. -/
+  legalidadSancionadora : Bool
+  /-- Art. 25.2: fuentes que pueden limitar los derechos fundamentales del
+  condenado a prisión. -/
+  limitesPenado : List FuenteLimitePenado
+  /-- Art. 25.2: lo que el condenado a prisión tiene "en todo caso". -/
+  derechosPenado : List DerechoPenado
+  /-- Art. 25.3: quiénes no pueden imponer sanciones que impliquen privación
+  de libertad. -/
+  sinPrivacionDeLibertad : List Ambito
+  /-- Art. 26: ámbitos en los que se prohíben los Tribunales de Honor. -/
+  sinTribunalesDeHonor : List Ambito
+  /-- Art. 27.4: niveles de enseñanza obligatorios. -/
+  ensenanzaObligatoria : List NivelEnsenanza
+  /-- Art. 27.4: niveles de enseñanza gratuitos. -/
+  ensenanzaGratuita : List NivelEnsenanza
+  /-- Art. 27.7: quiénes intervienen en el control y gestión de los centros
+  sostenidos con fondos públicos. -/
+  intervienenEnCentros : List Sector
+  /-- Art. 28.1: colectivos cuya sindicación puede la ley limitar o
+  exceptuar. -/
+  sindicacionLimitable : List Colectivo
+  /-- Art. 28.1: colectivos para los que la ley regula peculiaridades. -/
+  sindicacionPeculiar : List Colectivo
+  /-- Art. 28.1: contenido de la libertad sindical. -/
+  libertadSindical : List FacultadSindical
+  /-- Art. 28.2: la ley de huelga asegura el mantenimiento de los servicios
+  esenciales de la comunidad. -/
+  huelgaServiciosEsenciales : Bool
+  /-- Art. 29.1: la petición se hace por escrito. -/
+  peticionPorEscrito : Bool
+  /-- Art. 29.2: colectivos que solo pueden pedir individualmente. -/
+  peticionSoloIndividual : List Colectivo
+  /-- Art. 31.3: las prestaciones personales o patrimoniales de carácter
+  público solo se establecen con arreglo a la ley. -/
+  prestacionesReserva : Reserva
+  /-- Art. 33.3: causas que justifican la privación de bienes y derechos. -/
+  causasPrivacion : List CausaPrivacion
+  /-- Art. 33.3: la privación exige indemnización. -/
+  privacionIndemnizada : Bool
+  /-- Art. 34.2: apartados del art. 22 que rigen también para las
+  fundaciones. -/
+  remisionFundaciones : List Ref
+  /-- Arts. 36 y 52: entidades de estructura y funcionamiento democráticos. -/
+  democraticas : List Entidad
+  /-- Art. 37.2: la ley de conflicto colectivo asegura el funcionamiento de
+  los servicios esenciales de la comunidad. -/
+  conflictoServiciosEsenciales : Bool
+  /-- Art. 49.2: colectivos cuyas necesidades se atienden particularmente. -/
+  atencionParticular49 : List Atencion49
+  /-- Art. 50: las pensiones han de ser adecuadas. -/
+  pensionesAdecuadas : Bool
+  /-- Art. 50: las pensiones han de actualizarse periódicamente. -/
+  pensionesActualizadas : Bool
+  /-- Art. 50: ámbitos del sistema de servicios sociales. -/
+  servicios50 : List Servicio50
+  /-- Art. 53.1: partes cuyos derechos y libertades vinculan a todos los
+  poderes públicos. -/
+  vinculantes : List Parte
+  /-- Art. 53.1: "Sólo por ley" puede regularse su ejercicio. -/
+  reservaEjercicio : Reserva
+  /-- Art. 53.1: la ley "en todo caso deberá respetar su contenido
+  esencial". -/
+  contenidoEsencial : Bool
+  /-- Art. 53.1: apartado al que remite la tutela frente a la ley (el
+  art. 161.1, letra a). -/
+  remisionTutela : Ref
+  /-- Art. 53.2: partes tuteladas por el procedimiento preferente y sumario y
+  por el recurso de amparo. -/
+  tutelaReforzada : List Parte
+  /-- Art. 53.2: apartados a los que se aplica solo el recurso de amparo. -/
+  amparoAdicional : List Ref
+  /-- Art. 53.2: órgano del recurso de amparo. -/
+  organoAmparo : Organo
+  /-- Art. 53.2: quién puede recabar la tutela ("Cualquier ciudadano"). -/
+  legitimadoTutela : Titular
+  /-- Art. 53.3: partes cuyos principios informan la legislación, la práctica
+  judicial y la actuación de los poderes públicos. -/
+  rectores : List Parte
+  /-- Art. 53.3: esos principios solo se alegan ante la Jurisdicción ordinaria
+  según las leyes que los desarrollen. -/
+  rectoresSegunLeyes : Bool
+  /-- Art. 54: el Defensor del Pueblo. -/
+  defensor : Defensor
+  /-- Art. 55.1: estados en los que cabe la suspensión. -/
+  estadosSuspension : List EstadoExcepcional
+  /-- Art. 55.1: lista de derechos que pueden suspenderse. -/
+  suspendibles : List Clausula
+  /-- Art. 55.1, inciso final: apartados exceptuados en un estado. -/
+  exceptuados : List Salvedad
+  /-- Art. 55.2: derechos que pueden suspenderse de forma individual. -/
+  individuales : List Clausula
+  /-- Art. 55.2: clase de norma que determina la forma y los casos. -/
+  normaIndividual : Norma
+  /-- Art. 55.2: "con la necesaria intervención judicial". -/
+  individualIntervencionJudicial : Bool
+  /-- Art. 55.2: "y el adecuado control parlamentario". -/
+  individualControlParlamentario : Bool
+  /-- Art. 55.2: solo en relación con investigaciones sobre bandas armadas o
+  elementos terroristas. -/
+  individualSoloTerrorismo : Bool
+  /-- Art. 55.2: el uso injustificado o abusivo produce responsabilidad
+  penal. -/
+  abusoResponsabilidadPenal : Bool
+  deriving Repr
+
+/-- Arts. 10–52: la tabla en vigor.
+
+INTERPRETACIÓN (titular): se anota el sujeto que la frase nombra con una
+categoría de personas ("Todos", "Los españoles", "Los ciudadanos"). Las
+fórmulas impersonales ("Se reconoce", "Se garantiza") y los mandatos a los
+poderes públicos sin destinatario personal quedan como `sinDesignar`. Se
+rechaza completar el titular por inferencia (por ejemplo, dar por de "todos"
+el derecho de asociación del art. 22.1).
+
+INTERPRETACIÓN (naturaleza): se anota por la redacción y no por la ubicación.
+Los arts. 43.1, 44.1, 45.1 y 47 dicen "derecho" y son `derecho` o
+`derechoYDeber` aunque estén en el Capítulo tercero; su nivel de garantía lo
+calcula `Reglas.garantia` desde la ubicación. Se rechaza rebajarlos a
+`principio` en la tabla por el art. 53.3.
+
+INTERPRETACIÓN (reserva): se anota cuando el apartado remite a "la ley", "las
+leyes" o a un tratado para regular o condicionar su contenido. La mención
+"orden público protegido por la ley" del art. 16.1 no es una remisión y no se
+anota. -/
+def tablaVigente : List Entrada := [
+  ⟨art 10 1, .principio, .sinDesignar, none⟩,
+  ⟨art 10 2, .regla, .sinDesignar, none⟩,
+  ⟨art 11 1, .regla, .sinDesignar, some .ley⟩,
+  ⟨art 11 2, .regla, .espanoles, none⟩,
+  ⟨art 11 3, .regla, .espanoles, some .tratadoOLey⟩,
+  ⟨art 12, .regla, .espanoles, none⟩,
+  ⟨art 13 1, .derecho, .extranjeros, some .tratadosYLey⟩,
+  ⟨art 13 2, .regla, .espanoles, some .tratadoOLey⟩,
+  ⟨art 13 3, .regla, .sinDesignar, some .tratadoOLey⟩,
+  ⟨art 13 4, .derecho, .extranjerosYApatridas, some .ley⟩,
+  ⟨art 14, .derecho, .espanoles, none⟩,
+  ⟨art 15, .derecho, .todos, some .ley⟩,
+  ⟨art 16 1, .derecho, .individuosYComunidades, none⟩,
+  ⟨art 16 2, .derecho, .todos, none⟩,
+  ⟨art 16 3, .regla, .sinDesignar, none⟩,
+  ⟨art 17 1, .derecho, .todos, some .ley⟩,
+  ⟨art 17 2, .regla, .detenidos, none⟩,
+  ⟨art 17 3, .derecho, .detenidos, some .ley⟩,
+  ⟨art 17 4, .regla, .detenidos, some .ley⟩,
+  ⟨art 18 1, .derecho, .sinDesignar, none⟩,
+  ⟨art 18 2, .derecho, .sinDesignar, none⟩,
+  ⟨art 18 3, .derecho, .sinDesignar, none⟩,
+  ⟨art 18 4, .regla, .ciudadanos, some .ley⟩,
+  ⟨art 19, .derecho, .espanoles, some .ley⟩,
+  ⟨art 20 1, .derecho, .sinDesignar, some .ley⟩,
+  ⟨art 20 2, .regla, .sinDesignar, none⟩,
+  ⟨art 20 3, .regla, .sinDesignar, some .ley⟩,
+  ⟨art 20 4, .regla, .sinDesignar, some .ley⟩,
+  ⟨art 20 5, .regla, .sinDesignar, none⟩,
+  ⟨art 21 1, .derecho, .sinDesignar, none⟩,
+  ⟨art 21 2, .regla, .sinDesignar, none⟩,
+  ⟨art 22 1, .derecho, .sinDesignar, none⟩,
+  ⟨art 22 2, .regla, .sinDesignar, none⟩,
+  ⟨art 22 3, .regla, .sinDesignar, none⟩,
+  ⟨art 22 4, .regla, .sinDesignar, none⟩,
+  ⟨art 22 5, .regla, .sinDesignar, none⟩,
+  ⟨art 23 1, .derecho, .ciudadanos, none⟩,
+  ⟨art 23 2, .derecho, .ciudadanos, some .ley⟩,
+  ⟨art 24 1, .derecho, .todos, none⟩,
+  ⟨art 24 2, .derecho, .todos, some .ley⟩,
+  ⟨art 25 1, .derecho, .todos, none⟩,
+  ⟨art 25 2, .derecho, .condenados, some .ley⟩,
+  ⟨art 25 3, .regla, .sinDesignar, none⟩,
+  ⟨art 26, .regla, .sinDesignar, none⟩,
+  ⟨art 27 1, .derecho, .todos, none⟩,
+  ⟨art 27 2, .principio, .sinDesignar, none⟩,
+  ⟨art 27 3, .derecho, .padres, none⟩,
+  ⟨art 27 4, .regla, .sinDesignar, none⟩,
+  ⟨art 27 5, .principio, .todos, none⟩,
+  ⟨art 27 6, .derecho, .personasFisicasYJuridicas, none⟩,
+  ⟨art 27 7, .derecho, .sectoresEducativos, some .ley⟩,
+  ⟨art 27 8, .principio, .sinDesignar, none⟩,
+  ⟨art 27 9, .principio, .sinDesignar, some .ley⟩,
+  ⟨art 27 10, .derecho, .universidades, some .ley⟩,
+  ⟨art 28 1, .derecho, .todos, some .ley⟩,
+  ⟨art 28 2, .derecho, .trabajadores, some .ley⟩,
+  ⟨art 29 1, .derecho, .espanoles, some .ley⟩,
+  ⟨art 29 2, .regla, .militares, some .ley⟩,
+  ⟨art 30 1, .derechoYDeber, .espanoles, none⟩,
+  ⟨art 30 2, .deber, .espanoles, some .ley⟩,
+  ⟨art 30 3, .deber, .sinDesignar, none⟩,
+  ⟨art 30 4, .deber, .ciudadanos, some .ley⟩,
+  ⟨art 31 1, .deber, .todos, none⟩,
+  ⟨art 31 2, .principio, .sinDesignar, none⟩,
+  ⟨art 31 3, .regla, .sinDesignar, some .ley⟩,
+  ⟨art 32 1, .derecho, .hombreYMujer, none⟩,
+  ⟨art 32 2, .regla, .sinDesignar, some .ley⟩,
+  ⟨art 33 1, .derecho, .sinDesignar, none⟩,
+  ⟨art 33 2, .regla, .sinDesignar, some .ley⟩,
+  ⟨art 33 3, .derecho, .todos, some .ley⟩,
+  ⟨art 34 1, .derecho, .sinDesignar, some .ley⟩,
+  ⟨art 34 2, .regla, .sinDesignar, none⟩,
+  ⟨art 35 1, .derechoYDeber, .espanoles, none⟩,
+  ⟨art 35 2, .regla, .sinDesignar, some .ley⟩,
+  ⟨art 36, .regla, .sinDesignar, some .ley⟩,
+  ⟨art 37 1, .derecho, .trabajadoresYEmpresarios, some .ley⟩,
+  ⟨art 37 2, .derecho, .trabajadoresYEmpresarios, some .ley⟩,
+  ⟨art 38, .derecho, .sinDesignar, none⟩,
+  ⟨art 39 1, .principio, .sinDesignar, none⟩,
+  ⟨art 39 2, .principio, .sinDesignar, some .ley⟩,
+  ⟨art 39 3, .deber, .padres, some .ley⟩,
+  ⟨art 39 4, .principio, .ninos, none⟩,
+  ⟨art 40 1, .principio, .sinDesignar, none⟩,
+  ⟨art 40 2, .principio, .sinDesignar, none⟩,
+  ⟨art 41, .principio, .ciudadanos, none⟩,
+  ⟨art 42, .principio, .trabajadoresEspanolesEnElExtranjero, none⟩,
+  ⟨art 43 1, .derecho, .sinDesignar, none⟩,
+  ⟨art 43 2, .principio, .todos, some .ley⟩,
+  ⟨art 43 3, .principio, .sinDesignar, none⟩,
+  ⟨art 44 1, .derecho, .todos, none⟩,
+  ⟨art 44 2, .principio, .sinDesignar, none⟩,
+  ⟨art 45 1, .derechoYDeber, .todos, none⟩,
+  ⟨art 45 2, .principio, .sinDesignar, none⟩,
+  ⟨art 45 3, .regla, .sinDesignar, some .ley⟩,
+  ⟨art 46, .principio, .sinDesignar, some .ley⟩,
+  ⟨art 47, .derecho, .espanoles, none⟩,
+  ⟨art 48, .principio, .juventud, none⟩,
+  ⟨art 49 1, .derecho, .personasConDiscapacidad, some .ley⟩,
+  ⟨art 49 2, .principio, .personasConDiscapacidad, some .ley⟩,
+  ⟨art 50, .principio, .ciudadanos, none⟩,
+  ⟨art 51 1, .principio, .consumidoresYUsuarios, none⟩,
+  ⟨art 51 2, .principio, .consumidoresYUsuarios, some .ley⟩,
+  ⟨art 51 3, .regla, .sinDesignar, some .ley⟩,
+  ⟨art 52, .regla, .sinDesignar, some .ley⟩
+]
+
+/-- El Título I en vigor.
+
+INTERPRETACIÓN (art. 53.2): "el artículo 14 y la Sección primera del Capítulo
+segundo" son el art. 14 y los arts. 15–29. Se rechaza extender la tutela
+reforzada a la Sección 2.ª (arts. 30–38).
+
+INTERPRETACIÓN (art. 53.2): "la objeción de conciencia reconocida en el
+artículo 30" está en el apartado 2 de ese artículo, y a ella se aplica "este
+último recurso", el de amparo, no el procedimiento preferente y sumario. Se
+rechaza dar amparo al art. 30 entero y se rechaza extenderle el procedimiento
+preferente y sumario.
+
+INTERPRETACIÓN (art. 53.1): la remisión "artículo 161, 1, a)" se guarda como
+el apartado 161.1; `Ref` no baja a letras.
+
+INTERPRETACIÓN (art. 55.1): en "los artículos 17, 18, apartados 2 y 3,
+artículos 19, 20, apartados 1, a) y d), y 5, artículos 21, 28, apartado 2, y
+artículo 37, apartado 2" cada mención de apartados califica solo al artículo
+que la precede: los arts. 17, 19 y 21 van enteros. Se rechaza leer "apartados
+2 y 3" como referida también al art. 17; el art. 55.2 escribe "artículos 17,
+apartado 2, y 18, apartados 2 y 3" cuando quiere limitar el art. 17.
+
+INTERPRETACIÓN (art. 54): "los derechos comprendidos en este Título" es el
+Título I entero, incluidos el Capítulo primero y el tercero. Se rechaza
+limitar el ámbito del Defensor a los derechos con amparo.
+
+INTERPRETACIÓN (art. 28.1): los colectivos son los que el art. 28.1 nombra.
+La prohibición de sindicarse de Jueces, Magistrados y Fiscales es del
+art. 127.1, de otro Título, y no se anota aquí. -/
+def vigente : Reglas where
+  tabla := tablaVigente
+  canonInterpretacion := [.declaracionUniversal, .tratadoRatificado]
+  espanolDeOrigenPrivable := false
+  dobleNacionalidad := [.iberoamericano, .particularVinculacion]
+  naturalizacionExigeReciprocidad := false
+  mayoriaDeEdad := 18
+  reservadosAEspanoles := [23]
+  sufragioExtranjeros := [.municipales]
+  sufragioExtranjerosActivo := true
+  sufragioExtranjerosPasivo := true
+  sufragioExtranjerosReciprocidad := true
+  extradicionReciprocidad := true
+  extradicionExcluyePoliticos := true
+  terrorismoEsDelitoPolitico := false
+  causasVedadas := [.nacimiento, .raza, .sexo, .religion, .opinion, .otra]
+  prohibiciones := [.tortura, .tratosInhumanosODegradantes,
+    .obligarADeclararIdeologia, .confesionEstatal, .censuraPrevia, .indefension,
+    .trabajosForzados, .afiliacionSindicalObligatoria, .alcanceConfiscatorio,
+    .discriminacionLaboralPorSexo]
+  penaDeMuerteAbolida := true
+  salvedadMilitarEnGuerra := true
+  plazoDetencion := horas 72
+  derechosDetenido := [.informacion, .noDeclarar, .asistenciaAbogado]
+  habeasCorpus := true
+  prisionProvisionalConPlazo := true
+  habilitanEntrada := [.consentimientoTitular, .resolucionJudicial, .flagranteDelito]
+  habilitanInterceptacion := [.resolucionJudicial]
+  motivosVedados := [.politico, .ideologico]
+  letras20 := [.a, .b, .c, .d]
+  limites20 := [.derechosDelTitulo, .leyesDeDesarrollo, .honor, .intimidad,
+    .propiaImagen, .proteccionJuventudEInfancia]
+  habilitanSecuestro := [.resolucionJudicial]
+  reunionAutorizacionPrevia := false
+  reunionComunicacionPrevia := true
+  asociacionesIlegales := [.finesDelictivos, .mediosDelictivos]
+  asociacionesProhibidas := [.secreta, .paramilitar]
+  efectoRegistro := .publicidad
+  disolucionJudicial := true
+  disolucionMotivada := true
+  garantiasProcesales := [.juezPredeterminado, .defensa, .asistenciaLetrado,
+    .informacionAcusacion, .procesoPublico, .sinDilacionesIndebidas,
+    .todasLasGarantias, .mediosDePrueba, .noDeclararContraSi,
+    .noConfesarseCulpable, .presuncionInocencia]
+  legalidadSancionadora := true
+  limitesPenado := [.falloCondenatorio, .sentidoDeLaPena, .leyPenitenciaria]
+  derechosPenado := [.trabajoRemunerado, .seguridadSocial, .accesoALaCultura,
+    .desarrolloIntegral]
+  sinPrivacionDeLibertad := [.administracionCivil]
+  sinTribunalesDeHonor := [.administracionCivil, .organizacionesProfesionales]
+  ensenanzaObligatoria := [.basica]
+  ensenanzaGratuita := [.basica]
+  intervienenEnCentros := [.profesores, .padres, .alumnos]
+  sindicacionLimitable := [.fuerzasArmadas, .institutosArmados,
+    .cuerposDisciplinaMilitar]
+  sindicacionPeculiar := [.funcionariosPublicos]
+  libertadSindical := [.fundarSindicatos, .afiliarse, .formarConfederaciones,
+    .organizacionesInternacionales]
+  huelgaServiciosEsenciales := true
+  peticionPorEscrito := true
+  peticionSoloIndividual := [.fuerzasArmadas, .institutosArmados,
+    .cuerposDisciplinaMilitar]
+  prestacionesReserva := .ley
+  causasPrivacion := [.utilidadPublica, .interesSocial]
+  privacionIndemnizada := true
+  remisionFundaciones := [art 22 2, art 22 4]
+  democraticas := [.colegiosProfesionales, .organizacionesProfesionales]
+  conflictoServiciosEsenciales := true
+  atencionParticular49 := [.mujeres, .menores]
+  pensionesAdecuadas := true
+  pensionesActualizadas := true
+  servicios50 := [.salud, .vivienda, .cultura, .ocio]
+  vinculantes := [.capitulo 1 2]
+  reservaEjercicio := .ley
+  contenidoEsencial := true
+  remisionTutela := art 161 1
+  tutelaReforzada := [.articulo 14, .seccion 1 2 1]
+  amparoAdicional := [art 30 2]
+  organoAmparo := .tribunalConstitucional
+  legitimadoTutela := .ciudadanos
+  rectores := [.capitulo 1 3]
+  rectoresSegunLeyes := true
+  defensor := {
+    regulacion := .leyOrganica
+    comisionadoDe := .cortesGenerales
+    designadoPor := .cortesGenerales
+    ambito := .titulo 1
+    supervisa := [.administracion]
+    daCuentaA := .cortesGenerales }
+  estadosSuspension := [.excepcion, .sitio]
+  suspendibles := [⟨17, 0, []⟩, ⟨18, 2, []⟩, ⟨18, 3, []⟩, ⟨19, 0, []⟩,
+    ⟨20, 1, [.a, .d]⟩, ⟨20, 5, []⟩, ⟨21, 0, []⟩, ⟨28, 2, []⟩, ⟨37, 2, []⟩]
+  exceptuados := [⟨.excepcion, art 17 3⟩]
+  individuales := [⟨17, 2, []⟩, ⟨18, 2, []⟩, ⟨18, 3, []⟩]
+  normaIndividual := .leyOrganica
+  individualIntervencionJudicial := true
+  individualControlParlamentario := true
+  individualSoloTerrorismo := true
+  abusoResponsabilidadPenal := true
+
+-- La tabla tiene una fila por cada apartado de los arts. 10–52, en el orden
+-- del texto.
+#guard vigente.tabla.map (·.ref) == apartadosDe (articulos 10 52)
+
+/-! ## Consulta de la tabla -/
+
+/-- Arts. 10–52: fila de un apartado. -/
+def Reglas.entrada (r : Reglas) (ref : Ref) : Option Entrada :=
+  r.tabla.find? fun e => decide (e.ref = ref)
+
+/-- Arts. 10–52: titular que el texto nombra en el apartado. -/
+def Reglas.titular (r : Reglas) (ref : Ref) : Option Titular :=
+  (r.entrada ref).map (·.titular)
+
+/-- Arts. 10–52: reserva de ley que contiene el apartado. -/
+def Reglas.reservaDe (r : Reglas) (ref : Ref) : Option Reserva :=
+  (r.entrada ref).bind (·.reserva)
+
+/-- Arts. 10–52: ¿puede esta clase de norma regular lo que el apartado remite
+a la ley? Si el apartado no contiene reserva, el apartado no lo impide. -/
+def Reglas.normaApta (r : Reglas) (ref : Ref) (n : Norma) : Bool :=
+  match r.reservaDe ref with
+  | some res => res.satisfechaPor n
+  | none => true
+
+/-- Arts. 10–52: apartados cuyo titular textual es `t`. -/
+def Reglas.apartadosDe (r : Reglas) (t : Titular) : List Ref :=
+  (r.tabla.filter fun e => decide (e.titular = t)).map (·.ref)
+
+/-! ## Capítulo primero y art. 10 -/
+
+/-- Art. 10.2: ¿se interpretan las normas sobre derechos fundamentales de
+conformidad con este instrumento? -/
+def Reglas.esCanon (r : Reglas) (i : Instrumento) : Bool := esta i r.canonInterpretacion
+
+/-- Arts. 11.1 y 11.2: ¿es admisible privar de la nacionalidad? Ha de preverlo
+la ley, y nunca al español de origen. -/
+def Reglas.privacionAdmisible (r : Reglas) (deOrigen previstaEnLey : Bool) : Bool :=
+  previstaEnLey && (!deOrigen || r.espanolDeOrigenPrivable)
+
+/-- Art. 11.3: ¿puede el Estado concertar un tratado de doble nacionalidad con
+un país de este vínculo? -/
+def Reglas.cabeTratadoDobleNacionalidad (r : Reglas) (v : VinculoPais) : Bool :=
+  esta v r.dobleNacionalidad
+
+/-- Art. 11.3: ¿conserva su nacionalidad de origen el español que se
+naturaliza en un país de este vínculo? -/
+def Reglas.conservaAlNaturalizarse (r : Reglas) (v : VinculoPais)
+    (reconoceReciproco : Bool) : Bool :=
+  esta v r.dobleNacionalidad && (reconoceReciproco || !r.naturalizacionExigeReciprocidad)
+
+/-- Art. 12: ¿es mayor de edad quien tiene `edad` años cumplidos?
+
+INTERPRETACIÓN: "a los dieciocho años" es desde que se cumplen. Se rechaza
+exigir haberlos superado (diecinueve). -/
+def Reglas.mayorDeEdad (r : Reglas) (edad : Nat) : Bool := edad ≥ r.mayoriaDeEdad
+
+/-- Art. 13.2: un supuesto de ejercicio del derecho de sufragio. -/
+structure Sufragio where
+  espanol : Bool
+  eleccion : Eleccion
+  pasivo : Bool
+  /-- Hay reciprocidad con el país del extranjero. -/
+  reciprocidad : Bool
+  /-- Un tratado o una ley lo establece. -/
+  previstoEnTratadoOLey : Bool
+  deriving Repr
+
+/-- Arts. 13.2 y 23: ¿puede ser titular del derecho de sufragio en este
+supuesto? Los españoles, siempre; los extranjeros, solo en las elecciones que
+el art. 13.2 abre, con reciprocidad y si lo establece tratado o ley. -/
+def Reglas.titularSufragio (r : Reglas) (s : Sufragio) : Bool :=
+  !esta 23 r.reservadosAEspanoles || s.espanol ||
+  (esta s.eleccion r.sufragioExtranjeros &&
+    (if s.pasivo then r.sufragioExtranjerosPasivo else r.sufragioExtranjerosActivo) &&
+    (s.reciprocidad || !r.sufragioExtranjerosReciprocidad) &&
+    s.previstoEnTratadoOLey)
+
+/-- Art. 13.3: una solicitud de extradición. -/
+structure Extradicion where
+  /-- Se concede en cumplimiento de un tratado o de la ley. -/
+  enTratadoOLey : Bool
+  reciprocidad : Bool
+  delitoPolitico : Bool
+  terrorismo : Bool
+  deriving Repr
+
+/-- Art. 13.3: ¿puede concederse la extradición?
+
+INTERPRETACIÓN: "atendiendo al principio de reciprocidad" es condición de la
+concesión. Se rechaza leerlo como un criterio que solo orienta al legislador
+y al tratado.
+
+INTERPRETACIÓN: un acto de terrorismo no cuenta como delito político aunque
+se alegue ese carácter; la exclusión no lo ampara. -/
+def Reglas.extradicionAdmisible (r : Reglas) (x : Extradicion) : Bool :=
+  x.enTratadoOLey && (x.reciprocidad || !r.extradicionReciprocidad) &&
+  !(r.extradicionExcluyePoliticos && x.delitoPolitico &&
+    (!x.terrorismo || r.terrorismoEsDelitoPolitico))
+
+/-! ## Capítulo segundo: igualdad y Sección 1.ª -/
+
+/-- Art. 14: ¿está vedada la discriminación por esta causa? -/
+def Reglas.discriminacionVedada (r : Reglas) (c : Causa) : Bool := esta c r.causasVedadas
+
+/-- Arts. 15, 16.2, 16.3, 20.2, 24.1, 25.2, 28.1, 31.1 y 35.1: ¿está prohibido
+sin excepción? -/
+def Reglas.prohibido (r : Reglas) (p : Prohibicion) : Bool := esta p r.prohibiciones
+
+/-- Art. 15: ¿puede preverse la pena de muerte? Solo por ley penal militar y
+para tiempos de guerra. -/
+def Reglas.penaDeMuerteAdmisible (r : Reglas) (leyPenalMilitar tiempoDeGuerra : Bool) :
+    Bool :=
+  !r.penaDeMuerteAbolida || (r.salvedadMilitarEnGuerra && leyPenalMilitar && tiempoDeGuerra)
+
+/-- Art. 17: una detención preventiva en un momento dado. -/
+structure Detencion where
+  /-- Horas transcurridas desde la detención. -/
+  horas : Nat
+  /-- Siguen siendo necesarias averiguaciones para esclarecer los hechos. -/
+  averiguacionesPendientes : Bool
+  /-- El detenido ya ha sido puesto en libertad o a disposición judicial. -/
+  resuelta : Bool
+  /-- Derechos del art. 17.3 que se le han respetado. -/
+  respetados : List DerechoDetenido
+  deriving Repr
+
+/-- Art. 17.2: ¿respeta la detención el límite temporal?
+
+INTERPRETACIÓN: son dos límites acumulados: el tiempo estrictamente necesario
+para las averiguaciones y, "en todo caso", el plazo máximo. Se rechaza leer
+el plazo máximo como un tiempo del que la autoridad dispone siempre. -/
+def Reglas.detencionEnPlazo (r : Reglas) (d : Detencion) : Bool :=
+  d.resuelta || (d.averiguacionesPendientes && d.horas ≤ r.plazoDetencion.cantidad)
+
+/-- Art. 17.3: ¿se han respetado todos los derechos del detenido? -/
+def Reglas.derechosRespetados (r : Reglas) (d : Detencion) : Bool :=
+  r.derechosDetenido.all fun x => esta x d.respetados
+
+/-- Arts. 17.2 y 17.3: la detención es lícita si está en plazo y respeta los
+derechos del detenido. -/
+def Reglas.detencionLicita (r : Reglas) (d : Detencion) : Bool :=
+  r.detencionEnPlazo d && r.derechosRespetados d
+
+/-- Art. 17.4: ¿procede el «habeas corpus»? Procede frente a la detención
+ilegal. -/
+def Reglas.procedeHabeasCorpus (r : Reglas) (d : Detencion) : Bool :=
+  r.habeasCorpus && !r.detencionLicita d
+
+/-- Art. 17.4: ¿es conforme la prisión provisional? La ley ha de fijarle un
+plazo máximo (`plazoLegal`, en días) y no puede superarlo. -/
+def Reglas.prisionProvisionalConforme (r : Reglas) (plazoLegal : Option Nat)
+    (transcurrido : Nat) : Bool :=
+  match plazoLegal with
+  | some m => transcurrido ≤ m
+  | none => !r.prisionProvisionalConPlazo
+
+/-- Art. 18.2: ¿es lícita la entrada o registro en un domicilio con estas
+habilitaciones? Basta una de las que el texto admite. -/
+def Reglas.entradaLicita (r : Reglas) (hs : List Habilitacion) : Bool :=
+  hs.any fun h => esta h r.habilitanEntrada
+
+/-- Art. 18.3: ¿es lícito levantar el secreto de las comunicaciones? -/
+def Reglas.interceptacionLicita (r : Reglas) (hs : List Habilitacion) : Bool :=
+  hs.any fun h => esta h r.habilitanInterceptacion
+
+/-- Art. 19: ¿es válido un límite al derecho de entrar y salir de España? Ha
+de estar en la ley y no puede fundarse en un motivo vedado. -/
+def Reglas.limiteEntradaSalidaValido (r : Reglas) (previstoEnLey : Bool) (m : Motivo) :
+    Bool :=
+  previstoEnLey && !esta m r.motivosVedados
+
+/-- Art. 20.4: ¿es un límite de las libertades del art. 20? -/
+def Reglas.esLimite20 (r : Reglas) (l : Limite20) : Bool := esta l r.limites20
+
+/-- Art. 20.5: ¿es lícito el secuestro de una publicación, grabación u otro
+medio de información? -/
+def Reglas.secuestroLicito (r : Reglas) (hs : List Habilitacion) : Bool :=
+  hs.any fun h => esta h r.habilitanSecuestro
+
+/-- Art. 21: una reunión. -/
+structure Reunion where
+  pacifica : Bool
+  sinArmas : Bool
+  /-- Reunión en lugar de tránsito público o manifestación. -/
+  transitoPublico : Bool
+  /-- Se dio comunicación previa a la autoridad. -/
+  comunicada : Bool
+  /-- Se obtuvo una autorización previa. -/
+  autorizada : Bool
+  deriving Repr
+
+/-- Art. 21: ¿está la reunión dentro del derecho y cumple sus cargas? Ha de
+ser pacífica y sin armas; no necesita autorización; en lugares de tránsito
+público y manifestaciones, se comunica antes. -/
+def Reglas.reunionRegular (r : Reglas) (x : Reunion) : Bool :=
+  x.pacifica && x.sinArmas &&
+  (!r.reunionAutorizacionPrevia || x.autorizada) &&
+  (!(x.transitoPublico && r.reunionComunicacionPrevia) || x.comunicada)
+
+/-- Art. 21.2: ¿puede la autoridad prohibir la reunión? `peligro` son las
+"razones fundadas de alteración del orden público, con peligro para personas
+o bienes".
+
+INTERPRETACIÓN: la facultad de prohibir del art. 21.2 se refiere a "los casos
+de reuniones en lugares de tránsito público y manifestaciones". Se rechaza
+extenderla a las demás reuniones. -/
+def Reglas.reunionProhibible (_r : Reglas) (x : Reunion) (peligro : Bool) : Bool :=
+  x.transitoPublico && peligro
+
+/-- Arts. 22.2 y 22.5: ¿es admisible una asociación con estos rasgos? -/
+def Reglas.asociacionAdmisible (r : Reglas) (rasgos : List Rasgo) : Bool :=
+  !rasgos.any fun x => esta x r.asociacionesIlegales || esta x r.asociacionesProhibidas
+
+/-- Art. 22.3: ¿está constituida la asociación? La inscripción es obligada,
+pero "a los solos efectos de publicidad".
+
+INTERPRETACIÓN: la asociación existe desde antes de inscribirse; la
+inscripción no la constituye. Se rechaza leer el deber de inscripción como
+requisito de existencia. -/
+def Reglas.asociacionConstituida (r : Reglas) (inscrita : Bool) : Bool :=
+  inscrita || r.efectoRegistro == .publicidad
+
+/-- Art. 22.4: una decisión de disolver o suspender. -/
+structure Disolucion where
+  judicial : Bool
+  motivada : Bool
+  deriving Repr
+
+/-- Art. 22.4: ¿es válida la disolución o suspensión de una asociación? -/
+def Reglas.disolucionValida (r : Reglas) (x : Disolucion) : Bool :=
+  (x.judicial || !r.disolucionJudicial) && (x.motivada || !r.disolucionMotivada)
+
+/-- Art. 24.2: ¿respeta el proceso todas las garantías? -/
+def Reglas.procesoConGarantias (r : Reglas) (respetadas : List GarantiaProcesal) : Bool :=
+  r.garantiasProcesales.all fun g => esta g respetadas
+
+/-- Art. 25: una condena o sanción. -/
+structure Sancion where
+  /-- El hecho era delito, falta o infracción administrativa cuando se
+  produjo, según la legislación vigente entonces. -/
+  tipificadaAlProducirse : Bool
+  imponente : Ambito
+  /-- Implica privación de libertad, directa o subsidiariamente. -/
+  privativaDeLibertad : Bool
+  trabajosForzados : Bool
+  deriving Repr
+
+/-- Arts. 25.1, 25.2 y 25.3: ¿es admisible la sanción? Legalidad e
+irretroactividad; sin trabajos forzados; sin privación de libertad impuesta
+por la Administración civil.
+
+INTERPRETACIÓN (art. 25.3): la regla habla de la "Administración civil"; para
+la militar el art. 25.3 no dispone nada. Se rechaza extender la prohibición a
+toda Administración. -/
+def Reglas.sancionAdmisible (r : Reglas) (s : Sancion) : Bool :=
+  (s.tipificadaAlProducirse || !r.legalidadSancionadora) &&
+  !(s.trabajosForzados && r.prohibido .trabajosForzados) &&
+  !(s.privativaDeLibertad && esta s.imponente r.sinPrivacionDeLibertad)
+
+/-- Art. 25.2: ¿puede esta fuente limitar un derecho fundamental del condenado
+a prisión? -/
+def Reglas.limitaAlPenado (r : Reglas) (f : FuenteLimitePenado) : Bool :=
+  esta f r.limitesPenado
+
+/-- Art. 25.2: ¿lo tiene el condenado a prisión "en todo caso"? -/
+def Reglas.garantizadoAlPenado (r : Reglas) (d : DerechoPenado) : Bool :=
+  esta d r.derechosPenado
+
+/-- Art. 26: ¿puede haber un Tribunal de Honor en este ámbito? -/
+def Reglas.tribunalDeHonorAdmisible (r : Reglas) (a : Ambito) : Bool :=
+  !esta a r.sinTribunalesDeHonor
+
+/-- Art. 27.4: ¿es conforme una enseñanza de este nivel, con este régimen? La
+básica ha de ser obligatoria y gratuita. -/
+def Reglas.ensenanzaConforme (r : Reglas) (n : NivelEnsenanza)
+    (obligatoria gratuita : Bool) : Bool :=
+  (!esta n r.ensenanzaObligatoria || obligatoria) &&
+  (!esta n r.ensenanzaGratuita || gratuita)
+
+/-- Art. 27.7: ¿interviene este sector en el control y gestión del centro?
+Solo en los sostenidos por la Administración con fondos públicos. -/
+def Reglas.intervieneEnCentro (r : Reglas) (s : Sector) (fondosPublicos : Bool) : Bool :=
+  fondosPublicos && esta s r.intervienenEnCentros
+
+/-- Art. 28.1: régimen de la sindicación de un colectivo. -/
+def Reglas.regimenSindical (r : Reglas) (c : Colectivo) : RegimenSindical :=
+  if esta c r.sindicacionLimitable then .limitableOExceptuable
+  else if esta c r.sindicacionPeculiar then .conPeculiaridades
+  else .pleno
+
+/-- Art. 28.1: ¿comprende la libertad sindical esta facultad? -/
+def Reglas.comprendeLibertadSindical (r : Reglas) (f : FacultadSindical) : Bool :=
+  esta f r.libertadSindical
+
+/-- Arts. 28.2 y 37.2: ¿es conforme la ley que regula la huelga, o el
+conflicto colectivo, según asegure o no los servicios esenciales de la
+comunidad? -/
+def Reglas.leyHuelgaConforme (r : Reglas) (aseguraServiciosEsenciales : Bool) : Bool :=
+  aseguraServiciosEsenciales || !r.huelgaServiciosEsenciales
+
+/-- Art. 37.2: lo mismo para las medidas de conflicto colectivo. -/
+def Reglas.leyConflictoConforme (r : Reglas) (aseguraServiciosEsenciales : Bool) : Bool :=
+  aseguraServiciosEsenciales || !r.conflictoServiciosEsenciales
+
+/-- Art. 29: una petición. -/
+structure Peticion where
+  porEscrito : Bool
+  colectiva : Bool
+  colectivo : Colectivo
+  deriving Repr
+
+/-- Arts. 29.1 y 29.2: ¿es admisible la petición? Por escrito; individual o
+colectiva, salvo para los colectivos del art. 29.2, que solo pueden pedir
+individualmente. -/
+def Reglas.peticionAdmisible (r : Reglas) (p : Peticion) : Bool :=
+  (p.porEscrito || !r.peticionPorEscrito) &&
+  !(p.colectiva && esta p.colectivo r.peticionSoloIndividual)
+
+/-! ## Capítulo segundo: Sección 2.ª -/
+
+/-- Art. 31.3: ¿puede esta clase de norma establecer una prestación personal o
+patrimonial de carácter público? -/
+def Reglas.prestacionValida (r : Reglas) (n : Norma) : Bool :=
+  r.prestacionesReserva.satisfechaPor n
+
+/-- Art. 33.3: una privación de bienes o derechos. -/
+structure Privacion where
+  causa : CausaPrivacion
+  indemnizada : Bool
+  conformeALasLeyes : Bool
+  deriving Repr
+
+/-- Art. 33.3: ¿es válida la privación? Causa de utilidad pública o interés
+social, indemnización y conformidad con las leyes. -/
+def Reglas.privacionValida (r : Reglas) (p : Privacion) : Bool :=
+  esta p.causa r.causasPrivacion && (p.indemnizada || !r.privacionIndemnizada) &&
+  p.conformeALasLeyes
+
+/-- Arts. 34.2 y 22.2: ¿es admisible una fundación con estos rasgos? Solo le
+alcanza el art. 22.2 si la remisión lo cita. -/
+def Reglas.fundacionAdmisible (r : Reglas) (rasgos : List Rasgo) : Bool :=
+  !(esta (art 22 2) r.remisionFundaciones &&
+    rasgos.any fun x => esta x r.asociacionesIlegales)
+
+/-- Arts. 34.2 y 22.4: ¿es válida la disolución o suspensión de una
+fundación? -/
+def Reglas.disolucionFundacionValida (r : Reglas) (x : Disolucion) : Bool :=
+  !esta (art 22 4) r.remisionFundaciones || r.disolucionValida x
+
+/-- Arts. 36 y 52: ¿es conforme la estructura interna y el funcionamiento de
+la entidad? -/
+def Reglas.estructuraConforme (r : Reglas) (e : Entidad) (democratica : Bool) : Bool :=
+  !esta e r.democraticas || democratica
+
+/-! ## Capítulo tercero -/
+
+/-- Arts. 39.3 y 12: ¿deben los padres asistencia a un hijo de esta edad?
+Durante la minoría de edad y en los demás casos en que legalmente proceda.
+
+INTERPRETACIÓN: la "minoría de edad" se mide con el art. 12. Se rechaza una
+edad propia del art. 39.3. -/
+def Reglas.debenAsistencia (r : Reglas) (edadHijo : Nat) (otroCasoLegal : Bool) : Bool :=
+  !r.mayorDeEdad edadHijo || otroCasoLegal
+
+/-- Art. 49.2: ¿se atienden particularmente las necesidades de este
+colectivo? -/
+def Reglas.atencionParticular (r : Reglas) (a : Atencion49) : Bool :=
+  esta a r.atencionParticular49
+
+/-- Art. 50: ¿cumplen las pensiones de la tercera edad lo que el texto pide? -/
+def Reglas.pensionesConformes (r : Reglas) (adecuadas actualizadas : Bool) : Bool :=
+  (adecuadas || !r.pensionesAdecuadas) && (actualizadas || !r.pensionesActualizadas)
+
+/-- Art. 50: ¿atiende el sistema de servicios sociales este ámbito? -/
+def Reglas.servicioTerceraEdad (r : Reglas) (s : Servicio50) : Bool := esta s r.servicios50
+
+/-! ## Garantías (art. 53) -/
+
+/-- Art. 53: lo que el artículo da a un derecho, apartado por apartado. -/
+structure Garantia where
+  /-- Art. 53.1: vincula a todos los poderes públicos. -/
+  vinculaPoderes : Bool
+  /-- Art. 53.1: su ejercicio solo se regula por ley. -/
+  reservaDeLey : Bool
+  /-- Art. 53.1: la ley ha de respetar su contenido esencial. -/
+  contenidoEsencial : Bool
+  /-- Art. 53.1: tutela frente a la ley por la vía del art. 161.1.a). -/
+  tutelaFrenteALaLey : Bool
+  /-- Art. 53.2: procedimiento preferente y sumario ante los Tribunales
+  ordinarios. -/
+  preferenteYSumario : Bool
+  /-- Art. 53.2: recurso de amparo ante el Tribunal Constitucional. -/
+  amparo : Bool
+  /-- Art. 53.3: informa la legislación positiva, la práctica judicial y la
+  actuación de los poderes públicos. -/
+  informador : Bool
+  /-- Art. 53.3: solo alegable ante la Jurisdicción ordinaria según las leyes
+  que lo desarrollen. -/
+  alegableSegunLeyes : Bool
+  deriving DecidableEq, Repr
+
+/-- Lo que el art. 53 da a lo que no menciona. -/
+def Garantia.ninguna : Garantia := ⟨false, false, false, false, false, false, false, false⟩
+
+/-- Art. 53: garantía del artículo `n` por la parte en que está.
+
+INTERPRETACIÓN: los tres apartados se aplican por ubicación, sin atender a si
+el artículo enuncia un derecho, un deber o una regla. Se rechaza excluir, por
+ejemplo, los deberes del art. 30 o del 31 del art. 53.1. -/
+def Reglas.garantiaArticulo (r : Reglas) (n : Nat) : Garantia :=
+  let v := enPartes r.vinculantes n
+  let t := enPartes r.tutelaReforzada n
+  let p := enPartes r.rectores n
+  { vinculaPoderes := v
+    reservaDeLey := v
+    contenidoEsencial := v && r.contenidoEsencial
+    tutelaFrenteALaLey := v
+    preferenteYSumario := t
+    amparo := t
+    informador := p
+    alegableSegunLeyes := p && r.rectoresSegunLeyes }
+
+/-- Art. 53: garantía de un apartado. A la del artículo añade el amparo de
+los apartados a los que el art. 53.2 lo extiende (la objeción de conciencia). -/
+def Reglas.garantia (r : Reglas) (ref : Ref) : Garantia :=
+  match ref.precepto with
+  | .art n =>
+    let g := r.garantiaArticulo n
+    { g with amparo := g.amparo || esta ref r.amparoAdicional }
+  | _ => Garantia.ninguna
+
+/-- Art. 53.1: ¿es válida una regulación del ejercicio de un derecho del
+artículo `n`? Para los que vinculan, solo por ley y respetando el contenido
+esencial; para los demás el art. 53.1 no exige nada. -/
+def Reglas.regulacionValida (r : Reglas) (n : Nat) (norma : Norma)
+    (respetaContenidoEsencial : Bool) : Bool :=
+  let g := r.garantiaArticulo n
+  (!g.reservaDeLey || r.reservaEjercicio.satisfechaPor norma) &&
+  (!g.contenidoEsencial || respetaContenidoEsencial)
+
+/-- Arts. 53.1 y 53.3: ¿puede alegarse el artículo `n` ante la Jurisdicción
+ordinaria en virtud del art. 53? Los que vinculan, directamente; los
+principios rectores, según haya o no ley que los desarrolle. -/
+def Reglas.alegable (r : Reglas) (n : Nat) (hayLeyDeDesarrollo : Bool) : Bool :=
+  let g := r.garantiaArticulo n
+  g.vinculaPoderes || (g.informador && (hayLeyDeDesarrollo || !g.alegableSegunLeyes))
+
+/-- Coherencia del art. 53: toda parte con tutela reforzada (53.2) está
+dentro de una parte vinculante (53.1). -/
+def Reglas.reforzadaDentroDeVinculante (r : Reglas) : Bool :=
+  r.tutelaReforzada.all fun p => r.vinculantes.any (dentroDe p ·)
+
+/-- Coherencia del art. 53: todo apartado al que se extiende el amparo es de
+un artículo vinculante. -/
+def Reglas.amparoAdicionalVinculado (r : Reglas) : Bool :=
+  r.amparoAdicional.all fun x =>
+    match x.precepto with
+    | .art m => enPartes r.vinculantes m
+    | _ => false
+
+/-! ## Defensor del Pueblo (art. 54) -/
+
+/-- Art. 54: ¿defiende el Defensor del Pueblo los derechos del artículo `n`? -/
+def Reglas.defensorDefiende (r : Reglas) (n : Nat) : Bool := enPartes [r.defensor.ambito] n
+
+/-- Art. 54: ¿puede el Defensor supervisar esta actividad? -/
+def Reglas.defensorSupervisa (r : Reglas) (s : Supervisable) : Bool :=
+  esta s r.defensor.supervisa
+
+/-- Art. 54: ¿puede esta clase de norma regular la institución? -/
+def Reglas.regulaDefensor (r : Reglas) (n : Norma) : Bool := n == r.defensor.regulacion
+
+/-! ## Suspensión (art. 55) -/
+
+/-- Art. 55: ¿alcanza la mención a este apartado, en todo o en parte? Una
+mención de artículo entero alcanza a todos sus apartados. -/
+def Clausula.cubre (c : Clausula) (ref : Ref) : Bool :=
+  decide (ref.precepto = .art c.articulo) && (c.apartado == 0 || c.apartado == ref.apartado)
+
+/-- Art. 55: ¿alcanza la mención al apartado entero, y no solo a algunas
+letras? -/
+def Clausula.cubreEntero (c : Clausula) (ref : Ref) : Bool := c.cubre ref && c.letras.isEmpty
+
+/-- Art. 55: ¿alcanza la mención a esta letra del apartado? -/
+def Clausula.cubreLetra (c : Clausula) (ref : Ref) (l : Letra) : Bool :=
+  c.cubre ref && (c.letras.isEmpty || esta l c.letras)
+
+/-- Art. 55: la mención `c` no va más allá que la mención `d`. -/
+def Clausula.dentroDe (c d : Clausula) : Bool :=
+  d.articulo == c.articulo && (d.apartado == 0 || d.apartado == c.apartado) &&
+  (d.letras.isEmpty || (!c.letras.isEmpty && c.letras.all fun l => esta l d.letras))
+
+/-- Art. 55.1: ¿puede suspenderse este apartado, en todo o en parte, cuando
+se declara el estado `e`? -/
+def Reglas.suspendible (r : Reglas) (e : EstadoExcepcional) (ref : Ref) : Bool :=
+  esta e r.estadosSuspension && r.suspendibles.any (·.cubre ref) &&
+  !esta ⟨e, ref⟩ r.exceptuados
+
+/-- Art. 55.1: ¿puede suspenderse el apartado entero? El art. 20.1 no: solo
+sus letras a) y d). -/
+def Reglas.suspendibleEntero (r : Reglas) (e : EstadoExcepcional) (ref : Ref) : Bool :=
+  esta e r.estadosSuspension && r.suspendibles.any (·.cubreEntero ref) &&
+  !esta ⟨e, ref⟩ r.exceptuados
+
+/-- Art. 55.1: ¿puede suspenderse esta letra del apartado? -/
+def Reglas.suspendibleLetra (r : Reglas) (e : EstadoExcepcional) (ref : Ref) (l : Letra) :
+    Bool :=
+  esta e r.estadosSuspension && r.suspendibles.any (·.cubreLetra ref l) &&
+  !esta ⟨e, ref⟩ r.exceptuados
+
+/-- Art. 55.1: una declaración de estado con los apartados que suspende. -/
+structure Declaracion where
+  estado : EstadoExcepcional
+  suspendidos : List Ref
+  deriving Repr
+
+/-- Art. 55.1: ¿suspende la declaración solo lo que el texto permite? -/
+def Reglas.declaracionValida (r : Reglas) (d : Declaracion) : Bool :=
+  d.suspendidos.all (r.suspendible d.estado)
+
+/-- Art. 55.2: ¿puede suspenderse este apartado de forma individual? -/
+def Reglas.suspendibleIndividual (r : Reglas) (ref : Ref) : Bool :=
+  r.individuales.any (·.cubre ref)
+
+/-- Art. 55.2: una suspensión individual. -/
+structure SuspensionIndividual where
+  derecho : Ref
+  /-- Clase de la norma que prevé la forma y el caso. -/
+  norma : Norma
+  intervencionJudicial : Bool
+  controlParlamentario : Bool
+  /-- Se dirige a personas determinadas. -/
+  personasDeterminadas : Bool
+  /-- Se relaciona con investigaciones sobre bandas armadas o elementos
+  terroristas. -/
+  investigacionTerrorismo : Bool
+  deriving Repr
+
+/-- Art. 55.2: ¿es válida la suspensión individual? -/
+def Reglas.suspensionIndividualValida (r : Reglas) (s : SuspensionIndividual) : Bool :=
+  r.suspendibleIndividual s.derecho && s.norma == r.normaIndividual &&
+  s.personasDeterminadas &&
+  (s.intervencionJudicial || !r.individualIntervencionJudicial) &&
+  (s.controlParlamentario || !r.individualControlParlamentario) &&
+  (s.investigacionTerrorismo || !r.individualSoloTerrorismo)
+
+/-- Coherencia del art. 55: lo exceptuado en el estado de sitio lo está
+también en el de excepción, y el de sitio permite suspender si lo permite el
+de excepción. -/
+def Reglas.sitioNoMenosQueExcepcion (r : Reglas) : Bool :=
+  (!esta .excepcion r.estadosSuspension || esta .sitio r.estadosSuspension) &&
+  r.exceptuados.all fun x =>
+    !decide (x.estado = .sitio) || esta ⟨.excepcion, x.ref⟩ r.exceptuados
+
+/-- Coherencia del art. 55: toda mención del 55.2 cabe en una del 55.1. -/
+def Reglas.individualesDentroDeGenerales (r : Reglas) : Bool :=
+  r.individuales.all fun c => r.suspendibles.any (c.dentroDe ·)
+
+/-! ## Estatuto de un apartado -/
+
+/-- El estatuto jurídico completo de un apartado de los arts. 10–52. -/
+structure Estatuto where
+  entrada : Entrada
+  ubicacion : Option Ubicacion
+  garantia : Garantia
+  /-- Estados del art. 116 en los que el art. 55.1 permite suspenderlo. -/
+  suspendibleEn : List EstadoExcepcional
+  /-- El art. 55.2 permite suspenderlo de forma individual. -/
+  suspensionIndividual : Bool
+  /-- El art. 54 lo pone bajo la defensa del Defensor del Pueblo. -/
+  defensor : Bool
+  deriving Repr
+
+/-- Arts. 10–55: estatuto de un apartado, calculado desde la tabla, la
+ubicación y los arts. 53, 54 y 55. -/
+def Reglas.estatuto (r : Reglas) (ref : Ref) : Option Estatuto :=
+  match r.entrada ref, ref.precepto with
+  | some e, .art n => some {
+      entrada := e
+      ubicacion := ubicacionDe n
+      garantia := r.garantia ref
+      suspendibleEn := [EstadoExcepcional.alarma, .excepcion, .sitio].filter
+        (r.suspendible · ref)
+      suspensionIndividual := r.suspendibleIndividual ref
+      defensor := r.defensorDefiende n }
+  | _, _ => none
+
+/-! ## Consecuencias: Capítulo primero -/
+
+/-- Un tratado no ratificado por España no es canon de interpretación. -/
+theorem tratado_no_ratificado_no_es_canon :
+    vigente.esCanon .tratadoNoRatificado = false := by decide
+
+/-- Ningún español de origen puede ser privado de su nacionalidad, lo prevea
+o no la ley. -/
+theorem origen_no_privable (previstaEnLey : Bool) :
+    vigente.privacionAdmisible true previstaEnLey = false := by
+  cases previstaEnLey <;> decide
+
+/-- En un país iberoamericano el español se naturaliza sin perder la
+nacionalidad aunque no haya reciprocidad; en un país sin vínculo, nunca por
+el art. 11.3. -/
+theorem naturalizacion (reciproco : Bool) :
+    vigente.conservaAlNaturalizarse .iberoamericano reciproco = true ∧
+    vigente.conservaAlNaturalizarse .ninguno reciproco = false := by
+  cases reciproco <;> decide
+
+/-- La mayoría de edad se alcanza a los 18 y no a los 17. -/
+theorem mayoria_de_edad :
+    vigente.mayorDeEdad 18 = true ∧ vigente.mayorDeEdad 17 = false := by decide
+
+/-- La mayoría de edad no se pierde con los años, con cualesquiera reglas. -/
+theorem mayorDeEdad_mono (r : Reglas) (a b : Nat) (hab : a ≤ b)
+    (h : r.mayorDeEdad a = true) : r.mayorDeEdad b = true := by
+  simp [Reglas.mayorDeEdad] at *; omega
+
+/-- Un extranjero no es titular del sufragio fuera de las elecciones
+municipales, haya o no reciprocidad, tratado o ley. -/
+theorem extranjero_solo_municipales (s : Sufragio) (he : s.espanol = false)
+    (hm : s.eleccion ≠ .municipales) : vigente.titularSufragio s = false := by
+  obtain ⟨esp, el, pas, rec, prev⟩ := s
+  simp only at he hm
+  subst he
+  cases el <;> simp_all [Reglas.titularSufragio, vigente, esta]
+
+/-- Sin reciprocidad, un extranjero tampoco lo es en las municipales. -/
+theorem extranjero_sin_reciprocidad (s : Sufragio) (he : s.espanol = false)
+    (hr : s.reciprocidad = false) : vigente.titularSufragio s = false := by
+  obtain ⟨esp, el, pas, rec, prev⟩ := s
+  simp only at he hr
+  subst he hr
+  cases el <;> simp [Reglas.titularSufragio, vigente, esta]
+
+/-- Con reciprocidad y tratado o ley, un extranjero puede ser elegido en unas
+municipales (reforma de 1992). -/
+example : vigente.titularSufragio ⟨false, .municipales, true, true, true⟩ = true := by
+  decide
+
+/-- El terrorismo no se beneficia de la exclusión de los delitos políticos: se
+extradita en las mismas condiciones que un delito común. -/
+theorem terrorismo_extraditable (x : Extradicion) (ht : x.terrorismo = true) :
+    vigente.extradicionAdmisible x = (x.enTratadoOLey && x.reciprocidad) := by
+  obtain ⟨a, b, c, d⟩ := x
+  simp only at ht
+  subst ht
+  cases a <;> cases b <;> cases c <;> decide
+
+/-- Un delito político que no es terrorismo nunca da lugar a extradición. -/
+theorem politico_no_extraditable (x : Extradicion) (hp : x.delitoPolitico = true)
+    (ht : x.terrorismo = false) : vigente.extradicionAdmisible x = false := by
+  obtain ⟨a, b, c, d⟩ := x
+  simp only at hp ht
+  subst hp ht
+  cases a <;> cases b <;> decide
+
+/-! ## Consecuencias: Capítulo segundo -/
+
+/-- La cláusula abierta del art. 14 veda la discriminación por cualquier
+causa. -/
+theorem discriminacion_siempre_vedada (c : Causa) :
+    vigente.discriminacionVedada c = true := by cases c <;> decide
+
+/-- La pena de muerte solo cabe por ley penal militar y en tiempo de guerra. -/
+theorem pena_de_muerte (ley guerra : Bool) :
+    vigente.penaDeMuerteAdmisible ley guerra = (ley && guerra) := by
+  cases ley <;> cases guerra <;> decide
+
+/-- Con cualesquiera reglas, una detención no resuelta que está en plazo no
+ha superado el plazo máximo. -/
+theorem detencion_cota (r : Reglas) (d : Detencion) (h : r.detencionEnPlazo d = true)
+    (hr : d.resuelta = false) : d.horas ≤ r.plazoDetencion.cantidad := by
+  simp [Reglas.detencionEnPlazo, hr] at h
+  exact h.2
+
+/-- A las 73 horas, toda detención no resuelta es ilegal y procede el
+«habeas corpus». -/
+theorem habeas_corpus_a_las_73 (d : Detencion) (hr : d.resuelta = false)
+    (hh : d.horas ≥ 73) : vigente.procedeHabeasCorpus d = true := by
+  have : vigente.detencionEnPlazo d = false := by
+    cases hp : vigente.detencionEnPlazo d with
+    | false => rfl
+    | true =>
+      have := detencion_cota vigente d hp hr
+      simp [vigente] at this
+      omega
+  have hc : vigente.habeasCorpus = true := rfl
+  simp [Reglas.procedeHabeasCorpus, Reglas.detencionLicita, this, hc]
+
+/-- Antes de las 72 horas la detención tampoco es lícita si ya no quedan
+averiguaciones por hacer. -/
+theorem detencion_sin_averiguaciones (d : Detencion) (hr : d.resuelta = false)
+    (ha : d.averiguacionesPendientes = false) : vigente.detencionLicita d = false := by
+  simp [Reglas.detencionLicita, Reglas.detencionEnPlazo, hr, ha]
+
+/-- Estar en plazo se conserva hacia atrás: si lo está a la hora `h`, lo
+estaba antes, con cualesquiera reglas. -/
+theorem detencionEnPlazo_mono (r : Reglas) (d : Detencion) (h' : Nat) (hle : h' ≤ d.horas)
+    (h : r.detencionEnPlazo d = true) :
+    r.detencionEnPlazo { d with horas := h' } = true := by
+  simp [Reglas.detencionEnPlazo] at *
+  rcases h with h | ⟨h1, h2⟩
+  · exact .inl h
+  · exact .inr ⟨h1, by omega⟩
+
+/-- Sin plazo máximo fijado por ley, la prisión provisional no es conforme. -/
+theorem prision_provisional_sin_plazo (t : Nat) :
+    vigente.prisionProvisionalConforme none t = false := rfl
+
+/-- El flagrante delito permite entrar en un domicilio pero no intervenir las
+comunicaciones ni secuestrar una publicación. -/
+theorem flagrante_delito :
+    vigente.entradaLicita [.flagranteDelito] = true ∧
+    vigente.interceptacionLicita [.flagranteDelito] = false ∧
+    vigente.secuestroLicito [.flagranteDelito] = false := by decide
+
+/-- Sin habilitación no hay entrada, intervención ni secuestro, con
+cualesquiera reglas. -/
+theorem sin_habilitacion (r : Reglas) :
+    r.entradaLicita [] = false ∧ r.interceptacionLicita [] = false ∧
+    r.secuestroLicito [] = false := ⟨rfl, rfl, rfl⟩
+
+/-- Añadir habilitaciones no vuelve ilícita una entrada, con cualesquiera
+reglas. -/
+theorem entradaLicita_mono (r : Reglas) (a b : List Habilitacion)
+    (h : r.entradaLicita a = true) : r.entradaLicita (a ++ b) = true := by
+  simp only [Reglas.entradaLicita, List.any_append, Bool.or_eq_true] at *
+  exact .inl h
+
+/-- Un motivo político o ideológico nunca justifica limitar la entrada y
+salida, lo prevea o no la ley. -/
+theorem sin_limite_politico (ley : Bool) :
+    vigente.limiteEntradaSalidaValido ley .politico = false ∧
+    vigente.limiteEntradaSalidaValido ley .ideologico = false := by
+  cases ley <;> decide
+
+/-- Una reunión pacífica y sin armas en lugar cerrado es regular sin
+comunicación ni autorización, y no puede prohibirse por el art. 21.2. -/
+theorem reunion_cerrada (peligro : Bool) :
+    vigente.reunionRegular ⟨true, true, false, false, false⟩ = true ∧
+    vigente.reunionProhibible ⟨true, true, false, false, false⟩ peligro = false := by
+  cases peligro <;> decide
+
+/-- Una manifestación no comunicada no es regular. -/
+example : vigente.reunionRegular ⟨true, true, true, false, false⟩ = false := by decide
+
+/-- Sin peligro para personas o bienes ninguna reunión puede prohibirse, con
+cualesquiera reglas. -/
+theorem sin_peligro_no_se_prohibe (r : Reglas) (x : Reunion) :
+    r.reunionProhibible x false = false := by
+  simp [Reglas.reunionProhibible]
+
+/-- Las asociaciones secretas y las paramilitares no son admisibles. -/
+theorem asociaciones_vedadas :
+    vigente.asociacionAdmisible [.secreta] = false ∧
+    vigente.asociacionAdmisible [.paramilitar] = false ∧
+    vigente.asociacionAdmisible [] = true := by decide
+
+/-- La asociación no inscrita está constituida: el registro solo da
+publicidad. -/
+theorem asociacion_sin_inscribir : vigente.asociacionConstituida false = true := by decide
+
+/-- Una asociación solo se disuelve por resolución judicial motivada. -/
+theorem disolucion_judicial_motivada (x : Disolucion) :
+    vigente.disolucionValida x = (x.judicial && x.motivada) := by
+  obtain ⟨a, b⟩ := x
+  cases a <;> cases b <;> decide
+
+/-- La remisión del art. 34.2 no alcanza al art. 22.5: una fundación secreta
+no queda prohibida por él, aunque sí una de fines delictivos; y su disolución
+exige la misma resolución judicial motivada. -/
+theorem fundaciones :
+    vigente.fundacionAdmisible [.secreta] = true ∧
+    vigente.fundacionAdmisible [.finesDelictivos] = false ∧
+    vigente.disolucionFundacionValida ⟨false, true⟩ = false := by decide
+
+/-- La Administración civil no puede imponer privación de libertad; el
+art. 25.3 no dice lo mismo de la militar. -/
+theorem privacion_de_libertad_administrativa :
+    vigente.sancionAdmisible ⟨true, .administracionCivil, true, false⟩ = false ∧
+    vigente.sancionAdmisible ⟨true, .administracionMilitar, true, false⟩ = true := by
+  decide
+
+/-- Ninguna sanción por un hecho no tipificado cuando se produjo, la imponga
+quien la imponga. -/
+theorem irretroactividad (s : Sancion) (h : s.tipificadaAlProducirse = false) :
+    vigente.sancionAdmisible s = false := by
+  simp [Reglas.sancionAdmisible, h, vigente]
+
+/-- Un reglamento no limita los derechos fundamentales del condenado a
+prisión; la ley penitenciaria sí. -/
+theorem limites_del_penado :
+    vigente.limitaAlPenado .reglamento = false ∧
+    vigente.limitaAlPenado .leyPenitenciaria = true := by decide
+
+/-- Los Tribunales de Honor se prohíben en la Administración civil y en las
+organizaciones profesionales; el art. 26 no los prohíbe en el ámbito
+militar. -/
+theorem tribunales_de_honor :
+    vigente.tribunalDeHonorAdmisible .administracionCivil = false ∧
+    vigente.tribunalDeHonorAdmisible .organizacionesProfesionales = false ∧
+    vigente.tribunalDeHonorAdmisible .administracionMilitar = true := by decide
+
+/-- La enseñanza básica solo es conforme si es obligatoria y gratuita. -/
+theorem ensenanza_basica (o g : Bool) :
+    vigente.ensenanzaConforme .basica o g = (o && g) := by
+  cases o <;> cases g <;> decide
+
+/-- La ley puede exceptuar la sindicación de las Fuerzas Armadas; para los
+funcionarios solo regula peculiaridades; para los demás no hay
+habilitación. -/
+theorem regimen_sindical :
+    vigente.regimenSindical .fuerzasArmadas = .limitableOExceptuable ∧
+    vigente.regimenSindical .funcionariosPublicos = .conPeculiaridades ∧
+    vigente.regimenSindical .otros = .pleno := by decide
+
+/-- Los militares no pueden ejercer la petición colectiva; los demás sí. -/
+theorem peticion_colectiva :
+    vigente.peticionAdmisible ⟨true, true, .fuerzasArmadas⟩ = false ∧
+    vigente.peticionAdmisible ⟨true, false, .fuerzasArmadas⟩ = true ∧
+    vigente.peticionAdmisible ⟨true, true, .otros⟩ = true := by decide
+
+/-- Ningún reglamento, decreto-ley o decreto legislativo satisface una
+reserva de este Título; la ley orgánica las satisface todas. -/
+theorem reservas (res : Reserva) :
+    res.satisfechaPor .reglamento = false ∧ res.satisfechaPor .decretoLey = false ∧
+    res.satisfechaPor .decretoLegislativo = false ∧
+    res.satisfechaPor .leyOrganica = true := by
+  cases res <;> decide
+
+/-- Legalidad tributaria: un reglamento no establece prestaciones
+patrimoniales públicas. -/
+theorem legalidad_tributaria :
+    vigente.prestacionValida .reglamento = false ∧
+    vigente.prestacionValida .leyOrdinaria = true := by decide
+
+/-- Sin indemnización no hay privación válida de bienes, y tampoco por una
+causa distinta de la utilidad pública o el interés social. -/
+theorem expropiacion (p : Privacion) (h : vigente.privacionValida p = true) :
+    p.indemnizada = true ∧ p.conformeALasLeyes = true ∧ p.causa ≠ .otra := by
+  obtain ⟨c, i, l⟩ := p
+  cases c <;> cases i <;> cases l <;> simp_all [Reglas.privacionValida, vigente, esta]
+
+/-- Colegios y organizaciones profesionales han de ser democráticos. -/
+theorem estructura_democratica :
+    vigente.estructuraConforme .colegiosProfesionales false = false ∧
+    vigente.estructuraConforme .organizacionesProfesionales false = false := by decide
+
+/-! ## Consecuencias: Capítulo tercero -/
+
+/-- Los padres deben asistencia al hijo de 17 años; al de 18, solo en los
+demás casos en que legalmente proceda. -/
+theorem asistencia_a_los_hijos :
+    vigente.debenAsistencia 17 false = true ∧ vigente.debenAsistencia 18 false = false ∧
+    vigente.debenAsistencia 18 true = true := by decide
+
+-- El art. 49 rige en su redacción de 2024: el texto vigente habla de
+-- "personas con discapacidad" y ya no de "disminuidos".
+#guard (CE78.texto.filter (·.ref.precepto == .art 49)).all fun a =>
+  (a.texto.splitOn "personas con discapacidad").length > 1 &&
+  (a.texto.splitOn "disminuidos").length == 1
+
+/-- Las pensiones de la tercera edad han de ser adecuadas y actualizarse
+periódicamente. -/
+theorem pensiones (a p : Bool) : vigente.pensionesConformes a p = (a && p) := by
+  cases a <;> cases p <;> decide
+
+/-! ## Consecuencias: art. 53 -/
+
+/-- El art. 14 tiene amparo y procedimiento preferente y sumario aunque no
+está en la Sección 1.ª (y por eso el art. 168 no lo protege). -/
+theorem art14_amparo :
+    (vigente.garantia (art 14)).amparo = true ∧
+    (vigente.garantia (art 14)).preferenteYSumario = true ∧
+    ubicacionDe 14 = some ⟨1, 2, 0⟩ := by decide
+
+/-- La objeción de conciencia (art. 30.2) tiene amparo pero no procedimiento
+preferente y sumario; el resto del art. 30 no tiene amparo. -/
+theorem objecion_de_conciencia :
+    (vigente.garantia (art 30 2)).amparo = true ∧
+    (vigente.garantia (art 30 2)).preferenteYSumario = false ∧
+    (vigente.garantia (art 30 1)).amparo = false := by decide
+
+/-- La propiedad (art. 33) vincula a los poderes públicos y tiene reserva de
+ley y contenido esencial, pero no amparo. -/
+theorem propiedad_sin_amparo :
+    vigente.garantiaArticulo 33 =
+      ⟨true, true, true, true, false, false, false, false⟩ := by decide
+
+/-- Los arts. 10 a 13 no reciben del art. 53 ninguna garantía. -/
+theorem capitulo_primero_sin_garantia :
+    (List.range 4).all (fun i => vigente.garantiaArticulo (i + 10) == Garantia.ninguna)
+      = true := by decide
+
+/-- Ningún artículo del Capítulo tercero (arts. 39–52) tiene amparo ni
+vincula por el art. 53.1; todos son informadores y solo alegables según las
+leyes que los desarrollen. -/
+theorem capitulo_tercero :
+    (List.range 14).all (fun i => vigente.garantiaArticulo (i + 39) ==
+      ⟨false, false, false, false, false, false, true, true⟩) = true := by decide
+
+/-- El derecho a la vivienda (art. 47) dice "derecho" pero solo se alega
+ante los tribunales si una ley lo desarrolla. -/
+theorem vivienda :
+    (vigente.entrada (art 47)).map (·.naturaleza) = some .derecho ∧
+    vigente.alegable 47 false = false ∧ vigente.alegable 47 true = true := by decide
+
+/-- Los arts. 14 a 29 tienen la garantía máxima. -/
+theorem seccion_primera :
+    (List.range 16).all (fun i => vigente.garantiaArticulo (i + 14) ==
+      ⟨true, true, true, true, true, true, false, false⟩) = true := by decide
+
+/-- Niveles crecientes: con cualesquiera reglas coherentes, todo artículo con
+tutela reforzada (53.2) vincula a los poderes públicos (53.1). -/
+theorem reforzada_vincula (r : Reglas) (n : Nat)
+    (h1 : r.reforzadaDentroDeVinculante = true)
+    (h : (r.garantiaArticulo n).amparo = true) :
+    (r.garantiaArticulo n).vinculaPoderes = true := by
+  simp only [Reglas.garantiaArticulo] at h ⊢
+  exact enPartes_mono h1 h
+
+/-- Con cualesquiera reglas coherentes, todo apartado con amparo vincula a
+los poderes públicos. -/
+theorem amparo_vincula (r : Reglas) (n k : Nat)
+    (h1 : r.reforzadaDentroDeVinculante = true)
+    (h2 : r.amparoAdicionalVinculado = true)
+    (h : (r.garantia (art n k)).amparo = true) :
+    (r.garantia (art n k)).vinculaPoderes = true := by
+  simp only [Reglas.garantia, Bool.or_eq_true] at h ⊢
+  rcases h with h | h
+  · exact reforzada_vincula r n h1 h
+  · have hm := (esta_iff _ _).mp h
+    have := List.all_eq_true.mp h2 _ hm
+    simpa [Reglas.garantiaArticulo] using this
+
+/-- Con cualesquiera reglas, lo que el art. 53.1 no vincula puede regularse
+sin que ese apartado exija ley. -/
+theorem regulacion_libre (r : Reglas) (n : Nat) (norma : Norma) (b : Bool)
+    (h : (r.garantiaArticulo n).vinculaPoderes = false) :
+    r.regulacionValida n norma b = true := by
+  simp only [Reglas.garantiaArticulo] at h
+  simp [Reglas.regulacionValida, Reglas.garantiaArticulo, h]
+
+/-- Un reglamento no regula el ejercicio de la libertad de empresa (art. 38),
+ni una ley que no respete su contenido esencial. -/
+theorem regulacion_art38 :
+    vigente.regulacionValida 38 .reglamento true = false ∧
+    vigente.regulacionValida 38 .leyOrdinaria false = false ∧
+    vigente.regulacionValida 38 .leyOrdinaria true = true := by decide
+
+/-! ## Consecuencias: art. 54 -/
+
+/-- El Defensor del Pueblo es comisionado de las Cortes, lo designan ellas y
+a ellas da cuenta; lo regula una ley orgánica y no una ordinaria. -/
+theorem defensor_y_cortes :
+    vigente.defensor.comisionadoDe = .cortesGenerales ∧
+    vigente.defensor.designadoPor = .cortesGenerales ∧
+    vigente.defensor.daCuentaA = .cortesGenerales ∧
+    vigente.regulaDefensor .leyOrganica = true ∧
+    vigente.regulaDefensor .leyOrdinaria = false := by decide
+
+/-- El Defensor supervisa la Administración; el art. 54 no le da la
+supervisión de las Cortes ni del Poder Judicial. -/
+theorem defensor_supervision :
+    vigente.defensorSupervisa .administracion = true ∧
+    vigente.defensorSupervisa .cortesGenerales = false ∧
+    vigente.defensorSupervisa .poderJudicial = false := by decide
+
+/-- El Defensor defiende también lo que no tiene amparo: el art. 47 y el
+art. 10. -/
+theorem defensor_mas_alla_del_amparo :
+    vigente.defensorDefiende 47 = true ∧ (vigente.garantia (art 47)).amparo = false ∧
+    vigente.defensorDefiende 10 = true := by decide
+
+/-- Con cualesquiera reglas, si las partes vinculantes están dentro del
+ámbito del Defensor, todo artículo que vincula está bajo su defensa. -/
+theorem defensor_cubre_vinculantes (r : Reglas) (n : Nat)
+    (h1 : r.vinculantes.all (fun p => [r.defensor.ambito].any (dentroDe p ·)) = true)
+    (h : (r.garantiaArticulo n).vinculaPoderes = true) : r.defensorDefiende n = true := by
+  simp only [Reglas.garantiaArticulo] at h
+  exact enPartes_mono h1 h
+
+/-! ## Consecuencias: art. 55 -/
+
+/-- Nada es suspendible en el estado de alarma. -/
+theorem nada_suspendible_en_alarma (ref : Ref) :
+    vigente.suspendible .alarma ref = false := by
+  simp [Reglas.suspendible, vigente, esta]
+
+/-- Ninguna declaración de alarma que suspenda algún derecho es válida. -/
+theorem alarma_no_suspende (ref : Ref) (rs : List Ref) :
+    vigente.declaracionValida ⟨.alarma, ref :: rs⟩ = false := by
+  simp [Reglas.declaracionValida, nada_suspendible_en_alarma]
+
+/-- Con cualesquiera reglas coherentes, lo suspendible en excepción lo es en
+sitio. -/
+theorem suspendible_sitio_of_excepcion (r : Reglas) (ref : Ref)
+    (hc : r.sitioNoMenosQueExcepcion = true)
+    (h : r.suspendible .excepcion ref = true) : r.suspendible .sitio ref = true := by
+  simp only [Reglas.sitioNoMenosQueExcepcion, Reglas.suspendible, Bool.and_eq_true,
+    Bool.or_eq_true, Bool.not_eq_true', List.all_eq_true] at *
+  obtain ⟨⟨he, hs⟩, hx⟩ := h
+  obtain ⟨hc1, hc2⟩ := hc
+  refine ⟨⟨?_, hs⟩, ?_⟩
+  · rcases hc1 with hc1 | hc1
+    · simp [he] at hc1
+    · exact hc1
+  · cases hsit : esta (⟨.sitio, ref⟩ : Salvedad) r.exceptuados with
+    | false => rfl
+    | true =>
+      have hm := (esta_iff _ _).mp hsit
+      have := hc2 _ hm
+      simp [hx] at this
+
+/-- Una declaración de excepción válida lo sigue siendo como declaración de
+sitio, con cualesquiera reglas coherentes. -/
+theorem declaracion_sitio_of_excepcion (r : Reglas) (rs : List Ref)
+    (hc : r.sitioNoMenosQueExcepcion = true)
+    (h : r.declaracionValida ⟨.excepcion, rs⟩ = true) :
+    r.declaracionValida ⟨.sitio, rs⟩ = true := by
+  simp only [Reglas.declaracionValida, List.all_eq_true] at *
+  exact fun x hx => suspendible_sitio_of_excepcion r x hc (h x hx)
+
+/-- La salvedad del art. 17.3: no se suspende en excepción y sí en sitio. El
+recíproco de `suspendible_sitio_of_excepcion` es falso. -/
+theorem salvedad_17_3 :
+    vigente.suspendible .excepcion (art 17 3) = false ∧
+    vigente.suspendible .sitio (art 17 3) = true := by decide
+
+/-- La lista del art. 55.1, apartado por apartado: lo que cita es
+suspendible en sitio. -/
+theorem lista_55_1 :
+    [art 17 1, art 17 2, art 17 3, art 17 4, art 18 2, art 18 3, art 19, art 20 1,
+      art 20 5, art 21 1, art 21 2, art 28 2, art 37 2].all
+      (vigente.suspendible .sitio) = true := by decide
+
+/-- Lo que el art. 55.1 no cita no es suspendible: la vida, la libertad
+ideológica, el honor, la censura previa, la asociación, la tutela judicial,
+la legalidad penal, la educación, la sindicación. -/
+theorem fuera_de_la_lista :
+    [art 14, art 15, art 16 1, art 18 1, art 18 4, art 20 2, art 20 3, art 20 4,
+      art 22 1, art 23 1, art 24 1, art 24 2, art 25 1, art 27 1, art 28 1, art 29 1,
+      art 33 1, art 37 1].all (fun x => !vigente.suspendible .sitio x) = true := by
+  decide
+
+/-- Del art. 20.1 solo se suspenden las letras a) y d): la creación
+literaria, artística, científica y técnica y la libertad de cátedra no. -/
+theorem letras_del_20_1 (e : EstadoExcepcional) :
+    vigente.suspendibleLetra e (art 20 1) .b = false ∧
+    vigente.suspendibleLetra e (art 20 1) .c = false ∧
+    vigente.suspendibleEntero e (art 20 1) = false ∧
+    vigente.suspendibleLetra .sitio (art 20 1) .a = true ∧
+    vigente.suspendibleLetra .sitio (art 20 1) .d = true := by
+  cases e <;> decide
+
+/-- Todo lo que el art. 55.2 permite suspender individualmente puede
+suspenderse también en el estado de excepción. -/
+theorem individual_en_excepcion (ref : Ref)
+    (h : vigente.suspendibleIndividual ref = true) :
+    vigente.suspendible .excepcion ref = true := by
+  obtain ⟨p, a⟩ := ref
+  simp [Reglas.suspendibleIndividual, vigente, Clausula.cubre] at h
+  rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
+
+/-- La suspensión individual exige ley orgánica, intervención judicial,
+control parlamentario, personas determinadas e investigación de terrorismo. -/
+theorem suspension_individual (s : SuspensionIndividual)
+    (h : vigente.suspensionIndividualValida s = true) :
+    s.norma = .leyOrganica ∧ s.intervencionJudicial = true ∧
+    s.controlParlamentario = true ∧ s.personasDeterminadas = true ∧
+    s.investigacionTerrorismo = true := by
+  simp [Reglas.suspensionIndividualValida, vigente] at h
+  simp [h]
+
+/-- La asistencia de abogado (art. 17.3) y el «habeas corpus» (art. 17.4) no
+pueden suspenderse individualmente. -/
+theorem individual_no_alcanza :
+    vigente.suspendibleIndividual (art 17 3) = false ∧
+    vigente.suspendibleIndividual (art 17 4) = false ∧
+    vigente.suspendibleIndividual (art 17 2) = true := by decide
+
+/-- Estatuto completo del art. 18.2: Sección 1.ª, garantía máxima, suspendible
+en excepción y sitio y de forma individual. -/
+example :
+    (vigente.estatuto (art 18 2)).map
+      (fun s => (s.ubicacion, s.garantia.amparo, s.suspendibleEn, s.suspensionIndividual,
+        s.defensor)) =
+    some (some ⟨1, 2, 1⟩, true, [.excepcion, .sitio], true, true) := by decide
+
+/-! ## Invariantes -/
+
+/-- Artículos del Título I, para los invariantes que los recorren. -/
+def articulosTitulo : List Nat := (List.range 46).map (· + 10)
+
+/-- Propiedades del Título I que el comprobador vigila ante una enmienda. -/
+def invariantes : List (Invariante Reglas) := [
+  { nombre := "amparo_dentro_de_vinculacion"
+    descripcion := "Toda parte con tutela reforzada (53.2) vincula a los poderes \
+      públicos (53.1)."
+    articulos := [art 53 1, art 53 2]
+    vale := fun r => r.reforzadaDentroDeVinculante && r.amparoAdicionalVinculado },
+  { nombre := "rectores_sin_amparo"
+    descripcion := "Ningún artículo es a la vez principio rector (53.3) y derecho \
+      vinculante o con amparo (53.1, 53.2)."
+    articulos := [art 53 1, art 53 2, art 53 3]
+    vale := fun r => articulosTitulo.all fun n =>
+      let g := r.garantiaArticulo n
+      !(g.informador && (g.vinculaPoderes || g.amparo)) },
+  { nombre := "art14_con_amparo"
+    descripcion := "El art. 14 tiene recurso de amparo."
+    articulos := [art 53 2, art 14]
+    vale := fun r => (r.garantia (art 14)).amparo },
+  { nombre := "vinculantes_con_reserva_de_ley"
+    descripcion := "El ejercicio de los derechos vinculantes se reserva a la ley, \
+      con respeto del contenido esencial; un reglamento no basta."
+    articulos := [art 53 1]
+    vale := fun r => r.contenidoEsencial && !r.reservaEjercicio.satisfechaPor .reglamento },
+  { nombre := "amparo_ante_el_tribunal_constitucional"
+    descripcion := "El recurso de amparo se sigue ante el Tribunal Constitucional."
+    articulos := [art 53 2, art 161 1]
+    vale := fun r => decide (r.organoAmparo = .tribunalConstitucional) },
+  { nombre := "defensor_comisionado_de_quien_lo_designa"
+    descripcion := "El Defensor del Pueblo da cuenta al órgano que lo designa y del \
+      que es comisionado, y lo regula una ley orgánica."
+    articulos := [art 54]
+    vale := fun r => decide (r.defensor.comisionadoDe = r.defensor.designadoPor) &&
+      decide (r.defensor.daCuentaA = r.defensor.comisionadoDe) &&
+      decide (r.defensor.regulacion = .leyOrganica) },
+  { nombre := "defensor_cubre_derechos_vinculantes"
+    descripcion := "El ámbito del Defensor del Pueblo comprende todos los derechos \
+      que vinculan a los poderes públicos."
+    articulos := [art 54, art 53 1]
+    vale := fun r => r.vinculantes.all fun p => [r.defensor.ambito].any (dentroDe p ·) },
+  { nombre := "alarma_no_suspende"
+    descripcion := "El estado de alarma no permite suspender derechos."
+    articulos := [art 55 1, art 116]
+    vale := fun r => !esta .alarma r.estadosSuspension },
+  { nombre := "sitio_no_menos_que_excepcion"
+    descripcion := "Lo suspendible en el estado de excepción lo es en el de sitio."
+    articulos := [art 55 1]
+    vale := fun r => r.sitioNoMenosQueExcepcion },
+  { nombre := "suspendibles_vinculantes"
+    descripcion := "Todo derecho suspendible por el art. 55.1 es del Capítulo \
+      segundo: de los que vinculan a los poderes públicos."
+    articulos := [art 55 1, art 53 1]
+    vale := fun r => r.suspendibles.all fun c => enPartes r.vinculantes c.articulo },
+  { nombre := "individuales_dentro_de_generales"
+    descripcion := "La lista del art. 55.2 es subconjunto de la del art. 55.1."
+    articulos := [art 55 1, art 55 2]
+    vale := fun r => r.individualesDentroDeGenerales },
+  { nombre := "salvedades_efectivas"
+    descripcion := "Cada salvedad del art. 55.1 exceptúa algo que la lista cita, en \
+      un estado que permite suspender."
+    articulos := [art 55 1]
+    vale := fun r => r.exceptuados.all fun x =>
+      esta x.estado r.estadosSuspension && r.suspendibles.any (·.cubre x.ref) },
+  { nombre := "suspension_individual_con_garantias"
+    descripcion := "La suspensión individual exige ley orgánica, intervención \
+      judicial y control parlamentario, y su abuso es delito."
+    articulos := [art 55 2]
+    vale := fun r => decide (r.normaIndividual = .leyOrganica) &&
+      r.individualIntervencionJudicial && r.individualControlParlamentario &&
+      r.abusoResponsabilidadPenal },
+  { nombre := "detencion_con_plazo_en_horas"
+    descripcion := "La detención preventiva tiene un plazo máximo positivo, en horas."
+    articulos := [art 17 2]
+    vale := fun r => decide (r.plazoDetencion.unidad = .horas) &&
+      decide (r.plazoDetencion.cantidad > 0) },
+  { nombre := "habeas_corpus_frente_a_la_detencion_ilegal"
+    descripcion := "Superado el plazo de detención procede el «habeas corpus»."
+    articulos := [art 17 2, art 17 4]
+    vale := fun r => r.procedeHabeasCorpus
+      ⟨r.plazoDetencion.cantidad + 1, true, false, r.derechosDetenido⟩ },
+  { nombre := "secreto_y_secuestro_solo_por_juez"
+    descripcion := "Solo la resolución judicial permite intervenir comunicaciones y \
+      secuestrar publicaciones, y siempre permite entrar en un domicilio."
+    articulos := [art 18 2, art 18 3, art 20 5]
+    vale := fun r => decide (r.habilitanInterceptacion = [.resolucionJudicial]) &&
+      decide (r.habilitanSecuestro = [.resolucionJudicial]) &&
+      r.entradaLicita [.resolucionJudicial] },
+  { nombre := "militares_mismo_colectivo"
+    descripcion := "Los colectivos con sindicación limitable (28.1) son los que solo \
+      pueden pedir individualmente (29.2)."
+    articulos := [art 28 1, art 29 2]
+    vale := fun r => decide (r.sindicacionLimitable = r.peticionSoloIndividual) },
+  { nombre := "fundaciones_remiten_al_22"
+    descripcion := "La remisión del art. 34.2 cita apartados del art. 22 que la \
+      tabla contiene."
+    articulos := [art 34 2, art 22]
+    vale := fun r => r.remisionFundaciones.all fun x =>
+      decide (x.precepto = .art 22) && (r.entrada x).isSome },
+  { nombre := "sufragio_reservado_y_tabla"
+    descripcion := "Los artículos que el art. 13.2 reserva a los españoles tienen en \
+      la tabla por titular a los ciudadanos o a los españoles."
+    articulos := [art 13 2, art 23]
+    vale := fun r => r.tabla.all fun e =>
+      match e.ref.precepto with
+      | .art n => !esta n r.reservadosAEspanoles ||
+          decide (e.titular = .ciudadanos) || decide (e.titular = .espanoles)
+      | _ => true },
+  { nombre := "asistencia_hasta_la_mayoria_de_edad"
+    descripcion := "El deber de asistencia de los padres (39.3) dura al menos hasta \
+      la mayoría de edad (12), que es positiva."
+    articulos := [art 12, art 39 3]
+    vale := fun r => decide (r.mayoriaDeEdad > 0) &&
+      r.debenAsistencia (r.mayoriaDeEdad - 1) false && r.mayorDeEdad r.mayoriaDeEdad },
+  { nombre := "pena_de_muerte_abolida_en_paz"
+    descripcion := "Fuera del tiempo de guerra no cabe la pena de muerte."
+    articulos := [art 15]
+    vale := fun r => !r.penaDeMuerteAdmisible true false &&
+      !r.penaDeMuerteAdmisible false true },
+  { nombre := "tabla_sin_repetidos"
+    descripcion := "La tabla de derechos y deberes tiene una sola fila por apartado."
+    articulos := []
+    vale := fun r => r.tabla.all fun e =>
+      (r.tabla.filter fun f => decide (f.ref = e.ref)).length == 1 }
+]
+
+/-- El texto vigente cumple todos los invariantes del Título I. -/
+theorem invariantes_vigente : invariantes.all (·.vale vigente) = true := by decide
+
+/-! ## Cobertura -/
+
+def cobertura : List Cobertura := [
+  ⟨art 10 1, .declarativo "Fundamento del orden político, de textura abierta."
+    [``Reglas.tabla, ``Reglas.garantia]⟩,
+  ⟨art 10 2, .formalizado [``Reglas.canonInterpretacion, ``Reglas.esCanon]⟩,
+  ⟨art 11 1, .formalizado [``Reglas.privacionAdmisible, ``Reglas.reservaDe]⟩,
+  ⟨art 11 2, .formalizado [``Reglas.espanolDeOrigenPrivable, ``Reglas.privacionAdmisible]⟩,
+  ⟨art 11 3, .formalizado [``Reglas.cabeTratadoDobleNacionalidad,
+    ``Reglas.conservaAlNaturalizarse]⟩,
+  ⟨art 12, .formalizado [``Reglas.mayoriaDeEdad, ``Reglas.mayorDeEdad]⟩,
+  ⟨art 13 1, .declarativo "Remite el alcance de las libertades de los extranjeros a \
+    los tratados y la ley." [``Reglas.titular, ``Reglas.reservaDe]⟩,
+  ⟨art 13 2, .formalizado [``Reglas.reservadosAEspanoles, ``Reglas.titularSufragio]⟩,
+  ⟨art 13 3, .formalizado [``Reglas.extradicionAdmisible]⟩,
+  ⟨art 13 4, .declarativo "Mandato al legislador sobre el derecho de asilo."
+    [``Reglas.titular, ``Reglas.reservaDe]⟩,
+  ⟨art 14, .formalizado [``Reglas.causasVedadas, ``Reglas.discriminacionVedada,
+    ``Reglas.garantia]⟩,
+  ⟨art 15, .formalizado [``Reglas.prohibido, ``Reglas.penaDeMuerteAdmisible]⟩,
+  ⟨art 16 1, .declarativo "Libertad de textura abierta; su límite es el orden \
+    público." [``Reglas.titular, ``Reglas.garantia]⟩,
+  ⟨art 16 2, .formalizado [``Reglas.prohibido]⟩,
+  ⟨art 16 3, .formalizado [``Reglas.prohibido]⟩,
+  ⟨art 17 1, .declarativo "Derecho a la libertad y a la seguridad; sus reglas duras \
+    están en los apartados 2 a 4."
+    [``Reglas.titular, ``Reglas.reservaDe, ``Reglas.suspendible]⟩,
+  ⟨art 17 2, .formalizado [``Reglas.plazoDetencion, ``Reglas.detencionEnPlazo,
+    ``Reglas.suspendibleIndividual]⟩,
+  ⟨art 17 3, .formalizado [``Reglas.derechosDetenido, ``Reglas.derechosRespetados,
+    ``Reglas.detencionLicita]⟩,
+  ⟨art 17 4, .formalizado [``Reglas.procedeHabeasCorpus,
+    ``Reglas.prisionProvisionalConforme]⟩,
+  ⟨art 18 1, .declarativo "Derechos al honor, la intimidad y la propia imagen, de \
+    textura abierta." [``Reglas.titular, ``Reglas.garantia]⟩,
+  ⟨art 18 2, .formalizado [``Reglas.habilitanEntrada, ``Reglas.entradaLicita]⟩,
+  ⟨art 18 3, .formalizado [``Reglas.habilitanInterceptacion,
+    ``Reglas.interceptacionLicita]⟩,
+  ⟨art 18 4, .declarativo "Mandato al legislador sobre el uso de la informática."
+    [``Reglas.titular, ``Reglas.reservaDe]⟩,
+  ⟨art 19, .formalizado [``Reglas.motivosVedados, ``Reglas.limiteEntradaSalidaValido,
+    ``Reglas.suspendible]⟩,
+  ⟨art 20 1, .formalizado [``Reglas.letras20, ``Reglas.suspendibleLetra,
+    ``Reglas.garantia]⟩,
+  ⟨art 20 2, .formalizado [``Reglas.prohibido]⟩,
+  ⟨art 20 3, .declarativo "Mandato al legislador sobre los medios de comunicación \
+    públicos." [``Reglas.reservaDe]⟩,
+  ⟨art 20 4, .formalizado [``Reglas.limites20, ``Reglas.esLimite20]⟩,
+  ⟨art 20 5, .formalizado [``Reglas.habilitanSecuestro, ``Reglas.secuestroLicito]⟩,
+  ⟨art 21 1, .formalizado [``Reglas.reunionAutorizacionPrevia, ``Reglas.reunionRegular]⟩,
+  ⟨art 21 2, .formalizado [``Reglas.reunionComunicacionPrevia, ``Reglas.reunionRegular,
+    ``Reglas.reunionProhibible]⟩,
+  ⟨art 22 1, .declarativo "Reconoce el derecho de asociación; sus reglas duras están \
+    en los apartados 2 a 5." [``Reglas.titular, ``Reglas.garantia]⟩,
+  ⟨art 22 2, .formalizado [``Reglas.asociacionesIlegales, ``Reglas.asociacionAdmisible]⟩,
+  ⟨art 22 3, .formalizado [``Reglas.efectoRegistro, ``Reglas.asociacionConstituida]⟩,
+  ⟨art 22 4, .formalizado [``Reglas.disolucionValida]⟩,
+  ⟨art 22 5, .formalizado [``Reglas.asociacionesProhibidas, ``Reglas.asociacionAdmisible]⟩,
+  ⟨art 23 1, .declarativo "Derecho de participación; su titularidad la fija el \
+    art. 13.2." [``Reglas.titular, ``Reglas.titularSufragio]⟩,
+  ⟨art 23 2, .declarativo "Acceso a funciones y cargos públicos con los requisitos \
+    de las leyes." [``Reglas.titular, ``Reglas.reservaDe]⟩,
+  ⟨art 24 1, .formalizado [``Reglas.prohibido, ``Reglas.titular]⟩,
+  ⟨art 24 2, .formalizado [``Reglas.garantiasProcesales, ``Reglas.procesoConGarantias]⟩,
+  ⟨art 25 1, .formalizado [``Reglas.legalidadSancionadora, ``Reglas.sancionAdmisible]⟩,
+  ⟨art 25 2, .formalizado [``Reglas.prohibido, ``Reglas.limitaAlPenado,
+    ``Reglas.garantizadoAlPenado]⟩,
+  ⟨art 25 3, .formalizado [``Reglas.sinPrivacionDeLibertad, ``Reglas.sancionAdmisible]⟩,
+  ⟨art 26, .formalizado [``Reglas.sinTribunalesDeHonor, ``Reglas.tribunalDeHonorAdmisible]⟩,
+  ⟨art 27 1, .declarativo "Derecho a la educación y libertad de enseñanza."
+    [``Reglas.titular, ``Reglas.garantia]⟩,
+  ⟨art 27 2, .declarativo "Objeto de la educación, de textura abierta."
+    [``Reglas.tabla]⟩,
+  ⟨art 27 3, .declarativo "Garantía del derecho de los padres a la formación \
+    religiosa y moral de sus hijos." [``Reglas.titular]⟩,
+  ⟨art 27 4, .formalizado [``Reglas.ensenanzaObligatoria, ``Reglas.ensenanzaGratuita,
+    ``Reglas.ensenanzaConforme]⟩,
+  ⟨art 27 5, .declarativo "Mandato a los poderes públicos de programar la enseñanza \
+    y crear centros." [``Reglas.titular]⟩,
+  ⟨art 27 6, .declarativo "Libertad de creación de centros docentes."
+    [``Reglas.titular]⟩,
+  ⟨art 27 7, .formalizado [``Reglas.intervienenEnCentros, ``Reglas.intervieneEnCentro]⟩,
+  ⟨art 27 8, .declarativo "Mandato de inspección y homologación del sistema \
+    educativo." [``Reglas.tabla]⟩,
+  ⟨art 27 9, .declarativo "Mandato de ayuda a los centros que reúnan los requisitos \
+    de la ley." [``Reglas.reservaDe]⟩,
+  ⟨art 27 10, .declarativo "Autonomía universitaria en los términos de la ley."
+    [``Reglas.titular, ``Reglas.reservaDe]⟩,
+  ⟨art 28 1, .formalizado [``Reglas.regimenSindical, ``Reglas.comprendeLibertadSindical,
+    ``Reglas.prohibido]⟩,
+  ⟨art 28 2, .formalizado [``Reglas.leyHuelgaConforme, ``Reglas.suspendible]⟩,
+  ⟨art 29 1, .formalizado [``Reglas.peticionPorEscrito, ``Reglas.peticionAdmisible]⟩,
+  ⟨art 29 2, .formalizado [``Reglas.peticionSoloIndividual, ``Reglas.peticionAdmisible]⟩,
+  ⟨art 30 1, .declarativo "Derecho y deber de defender a España, de textura abierta."
+    [``Reglas.titular]⟩,
+  ⟨art 30 2, .declarativo "Mandato al legislador sobre obligaciones militares y \
+    objeción de conciencia; se registra el amparo que le da el art. 53.2."
+    [``Reglas.reservaDe, ``Reglas.amparoAdicional, ``Reglas.garantia]⟩,
+  ⟨art 30 3, .declarativo "Habilitación para establecer un servicio civil."
+    [``Reglas.tabla]⟩,
+  ⟨art 30 4, .declarativo "Habilitación al legislador para regular deberes en casos \
+    de grave riesgo, catástrofe o calamidad." [``Reglas.titular, ``Reglas.reservaDe]⟩,
+  ⟨art 31 1, .formalizado [``Reglas.prohibido, ``Reglas.titular]⟩,
+  ⟨art 31 2, .declarativo "Criterios de asignación del gasto público, de textura \
+    abierta." [``Reglas.tabla]⟩,
+  ⟨art 31 3, .formalizado [``Reglas.prestacionesReserva, ``Reglas.prestacionValida]⟩,
+  ⟨art 32 1, .declarativo "Derecho a contraer matrimonio con plena igualdad \
+    jurídica." [``Reglas.titular]⟩,
+  ⟨art 32 2, .declarativo "Mandato al legislador sobre el matrimonio."
+    [``Reglas.reservaDe]⟩,
+  ⟨art 33 1, .declarativo "Reconoce la propiedad privada y la herencia."
+    [``Reglas.garantia]⟩,
+  ⟨art 33 2, .declarativo "La función social delimita el contenido, de acuerdo con \
+    las leyes." [``Reglas.reservaDe]⟩,
+  ⟨art 33 3, .formalizado [``Reglas.causasPrivacion, ``Reglas.privacionValida]⟩,
+  ⟨art 34 1, .declarativo "Reconoce el derecho de fundación con arreglo a la ley."
+    [``Reglas.reservaDe]⟩,
+  ⟨art 34 2, .formalizado [``Reglas.remisionFundaciones, ``Reglas.fundacionAdmisible,
+    ``Reglas.disolucionFundacionValida]⟩,
+  ⟨art 35 1, .formalizado [``Reglas.prohibido, ``Reglas.titular]⟩,
+  ⟨art 35 2, .declarativo "Mandato al legislador: estatuto de los trabajadores."
+    [``Reglas.reservaDe]⟩,
+  ⟨art 36, .formalizado [``Reglas.democraticas, ``Reglas.estructuraConforme]⟩,
+  ⟨art 37 1, .declarativo "Mandato al legislador de garantizar la negociación \
+    colectiva." [``Reglas.titular, ``Reglas.reservaDe]⟩,
+  ⟨art 37 2, .formalizado [``Reglas.leyConflictoConforme, ``Reglas.suspendible]⟩,
+  ⟨art 38, .declarativo "Libertad de empresa, de textura abierta."
+    [``Reglas.garantia, ``Reglas.regulacionValida]⟩,
+  ⟨art 39 1, .declarativo "Principio rector: protección de la familia."
+    [``Reglas.garantia]⟩,
+  ⟨art 39 2, .declarativo "Principio rector: protección de hijos y madres; mandato \
+    sobre la investigación de la paternidad." [``Reglas.garantia, ``Reglas.reservaDe]⟩,
+  ⟨art 39 3, .formalizado [``Reglas.debenAsistencia]⟩,
+  ⟨art 39 4, .declarativo "Principio rector: remite a los acuerdos internacionales \
+    sobre la infancia." [``Reglas.garantia, ``Reglas.titular]⟩,
+  ⟨art 40 1, .declarativo "Principio rector: progreso social y pleno empleo."
+    [``Reglas.garantia]⟩,
+  ⟨art 40 2, .declarativo "Principio rector: formación profesional, seguridad e \
+    higiene y descanso." [``Reglas.garantia]⟩,
+  ⟨art 41, .declarativo "Principio rector: régimen público de Seguridad Social."
+    [``Reglas.garantia, ``Reglas.titular]⟩,
+  ⟨art 42, .declarativo "Principio rector: trabajadores españoles en el extranjero."
+    [``Reglas.garantia, ``Reglas.titular]⟩,
+  ⟨art 43 1, .declarativo "Principio rector: protección de la salud."
+    [``Reglas.garantia, ``Reglas.alegable]⟩,
+  ⟨art 43 2, .declarativo "Principio rector: salud pública; mandato al legislador."
+    [``Reglas.garantia, ``Reglas.reservaDe]⟩,
+  ⟨art 43 3, .declarativo "Principio rector: educación sanitaria, deporte y ocio."
+    [``Reglas.garantia]⟩,
+  ⟨art 44 1, .declarativo "Principio rector: acceso a la cultura."
+    [``Reglas.garantia, ``Reglas.titular]⟩,
+  ⟨art 44 2, .declarativo "Principio rector: ciencia e investigación."
+    [``Reglas.garantia]⟩,
+  ⟨art 45 1, .declarativo "Principio rector: derecho y deber sobre el medio \
+    ambiente." [``Reglas.garantia, ``Reglas.titular]⟩,
+  ⟨art 45 2, .declarativo "Principio rector: utilización racional de los recursos \
+    naturales." [``Reglas.garantia]⟩,
+  ⟨art 45 3, .declarativo "Mandato al legislador de fijar sanciones y la obligación \
+    de reparar." [``Reglas.garantia, ``Reglas.reservaDe]⟩,
+  ⟨art 46, .declarativo "Principio rector: patrimonio histórico; mandato a la ley \
+    penal." [``Reglas.garantia, ``Reglas.reservaDe]⟩,
+  ⟨art 47, .declarativo "Principio rector: vivienda digna y adecuada."
+    [``Reglas.garantia, ``Reglas.titular, ``Reglas.alegable]⟩,
+  ⟨art 48, .declarativo "Principio rector: participación de la juventud."
+    [``Reglas.garantia, ``Reglas.titular]⟩,
+  ⟨art 49 1, .declarativo "Principio rector en su redacción de 2024: ejercicio de \
+    los derechos por las personas con discapacidad; mandato al legislador."
+    [``Reglas.garantia, ``Reglas.titular, ``Reglas.reservaDe]⟩,
+  ⟨art 49 2, .formalizado [``Reglas.atencionParticular49, ``Reglas.atencionParticular,
+    ``Reglas.garantia]⟩,
+  ⟨art 50, .formalizado [``Reglas.pensionesConformes, ``Reglas.servicioTerceraEdad,
+    ``Reglas.garantia]⟩,
+  ⟨art 51 1, .declarativo "Principio rector: defensa de consumidores y usuarios."
+    [``Reglas.garantia, ``Reglas.titular]⟩,
+  ⟨art 51 2, .declarativo "Principio rector: información, organizaciones y audiencia \
+    de los consumidores, en los términos de la ley."
+    [``Reglas.garantia, ``Reglas.reservaDe]⟩,
+  ⟨art 51 3, .declarativo "Mandato al legislador: comercio interior y autorización \
+    de productos." [``Reglas.garantia, ``Reglas.reservaDe]⟩,
+  ⟨art 52, .formalizado [``Reglas.democraticas, ``Reglas.estructuraConforme,
+    ``Reglas.reservaDe]⟩,
+  ⟨art 53 1, .formalizado [``Reglas.vinculantes, ``Reglas.garantiaArticulo,
+    ``Reglas.regulacionValida, ``Reglas.remisionTutela]⟩,
+  ⟨art 53 2, .formalizado [``Reglas.tutelaReforzada, ``Reglas.amparoAdicional,
+    ``Reglas.garantia, ``Reglas.organoAmparo]⟩,
+  ⟨art 53 3, .formalizado [``Reglas.rectores, ``Reglas.garantiaArticulo,
+    ``Reglas.alegable]⟩,
+  ⟨art 54, .formalizado [``Reglas.defensor, ``Reglas.defensorDefiende,
+    ``Reglas.defensorSupervisa, ``Reglas.regulaDefensor]⟩,
+  ⟨art 55 1, .formalizado [``Reglas.suspendibles, ``Reglas.exceptuados,
+    ``Reglas.suspendible, ``Reglas.suspendibleLetra, ``Reglas.declaracionValida]⟩,
+  ⟨art 55 2, .formalizado [``Reglas.individuales, ``Reglas.suspendibleIndividual,
+    ``Reglas.suspensionIndividualValida]⟩
+]
+
+#guard coberturaCompleta (articulos 10 55) cobertura
+
+end CE78.TituloI
