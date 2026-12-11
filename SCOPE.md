@@ -33,8 +33,9 @@ function; an amendment to art. 168 could not change it. Instead:
 - `Constitucion` is a Lean structure holding every formalized rule as a value
   (Congress size range, protected parts under art. 168, majority thresholds,
   deadlines, competence tables).
-- `vigente : Constitucion` is the text in force, generated in part from
-  `source/BOE-A-1978-31229.xml` and filled in by hand.
+- `vigente : Constitucion` is the text in force. The literal wording and the
+  location of every apartado are generated from `source/BOE-A-1978-31229.xml`
+  into `CE78/Texto.lean`; the rules are written by hand against it.
 - An amendment, `Enmienda`, is a named edit `Constitucion → Constitucion` plus
   the list of articles it touches.
 - **Invariants** are decidable properties `Constitucion → Bool` with a proof
@@ -73,21 +74,48 @@ TC case law, earlier wordings, the preamble's values.
 
 ## Phases
 
-- **F0, done.** Lean 4.36.0 via Nix and elan, Lake project `CE78`, BOE text
-  vendored, seed module `CE78/Reforma.lean` (arts. 167–168), Boat CI and
-  remote builds.
-- **F1. Data model and skeleton.** Generator from the BOE XML to one Lean
-  module per Título, each apartado with its text as a docstring and a status
-  (`formalizado`, `declarativo`, `pendiente`). Define `Constitucion`,
-  `Enmienda` and the invariant type. Move the seed module onto them.
-- **F2. Checker MVP.** `lake exe ce78 comprobar` on Título X. Test amendments:
-  add art. 14 to the art. 168 list (ordinary procedure, flips
-  `art14_ordinario`); amend art. 168 itself (ordinary procedure, flags the
-  "doble reforma" path); a total revision (aggravated).
-- **F3. Procedures.** Títulos III cap. 2, V and art. 116: legislation,
-  investiture, censure, confidence, states of emergency. First termination
-  and no-deadlock theorems.
+All phases are done; the coverage target is met and checked at build time
+(`#guard coberturaCompleta (fun _ => true) cobertura` in
+`CE78/Constitucion.lean`).
+
+- **F0.** Lean 4.36.0 via Nix and elan, Lake project `CE78`, BOE text
+  vendored, Boat CI and remote builds.
+- **F1. Data model and skeleton.** `scripts/genera` turns the BOE XML into
+  `CE78/Texto.lean` (every apartado with its location). Each module holds its
+  `Reglas`, `vigente`, invariants and a `cobertura` list giving every apartado
+  a status (`formalizado` or `declarativo`; an apartado with no entry is
+  pending and fails the build). `Constitucion` has one field per module.
+- **F2. Checker.** `lake exe ce78 comprobar` over the whole text, with the
+  reference amendments in `CE78/Enmiendas/`.
+- **F3. Procedures.** Legislation, decreto-ley, investiture, censure,
+  confidence, dissolution, states of emergency, with termination and
+  no-deadlock theorems.
 - **F4. Organs.** Títulos II, III cap. 1, IV, VI, IX.
-- **F5. Norm status.** Título I via arts. 53, 55 and 81.
-- **F6. Territory.** Título VIII, arts. 148–150 as relations.
-- **Coverage target:** every apartado formalized or marked `declarativo`.
+- **F5. Norm status.** Título I via arts. 53, 54, 55 and 81.
+- **F6. Territory.** Título VIII, arts. 148-150 as relations.
+
+## Open ends
+
+- `CE78/Hallazgos/` lists 63 defects of the wording. 19 are proved; the other
+  44 are readings whose quotations are proved. A jurist should review the
+  readings, and the `objecion` field of each is where to start.
+- The quotation proofs rest on `CE78/TextoCodigo.lean` being the same text as
+  `CE78/Texto.lean`. Both come from the XML through `scripts/genera`, and a
+  `#guard` in `CE78/Cita.lean` compares them by evaluation, not by a kernel
+  proof: the kernel cannot unfold strings that long.
+
+- Every `INTERPRETACIÓN:` paragraph is a reading choice a jurist should
+  review; `grep -rn "INTERPRETACIÓN" CE78/` lists them.
+  The ones that change results most, each kept as switchable data in
+  `Reglas`: the direction of the flag duty in art. 4.2, the scope of the
+  qualifier in art. 135.4, the referendum majority of art. 151.2, ratification
+  by simple majority in art. 168.2, and "fuerza de ley" in art. 161.1 a).
+- Modelling approximations: months count as 30 days and years as 365 when
+  deadlines in different units are compared; proportional representation
+  (arts. 68.3, 78.1) is checked with a tolerance of one seat;
+  `provinciasNoInsulares := 47` comes from the provincial map, which the text
+  does not state.
+- Modules define some overlapping local types (reservations of law, pairs of
+  chamber votes, conversions between deadline units). Moving them to
+  `CE78/Base.lean` is a refactor with no change in meaning.
+- Amendments are Lean files; a JSON format for non-Lean users is not built.

@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""Generate CE78/Texto.lean and CE78/TextoCodigo.lean from the vendored BOE XML.
+
+  scripts/genera           rewrite both files
+  scripts/genera --check   exit 1 if either is stale
+
+The output holds the wording in force of every apartado as Lean data
+(`CE78.texto : List Apartado`), with the Título, Capítulo and Sección each
+article sits in. Never edit CE78/Texto.lean by hand.
+
+An apartado is a run of paragraphs opened by "N. "; an unnumbered precepto is
+a single apartado numbered 0. BOE editorial notes are dropped.
+
+CE78/TextoCodigo.lean holds the same wording as one natural number per
+apartado (its code points in base 1114112), with its length in characters and
+in words. Lean's kernel cannot unfold a long `String`, and it can do
+arithmetic on a long `Nat`, so quotations are proved on the numbers
+(CE78/Cita.lean).
+"""
+import re
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+XML = ROOT / "source" / "BOE-A-1978-31229.xml"
+OUT = ROOT / "CE78" / "Texto.lean"
+OUT_COD = ROOT / "CE78" / "TextoCodigo.lean"
+BASE = 1114112
+ORD = ["primera", "segunda", "tercera", "cuarta", "quinta", "sexta",
+       "septima", "octava", "novena"]
+ROMANOS = {"i": 1, "ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6, "vii": 7,
+           "viii": 8, "ix": 9, "x": 10}
+CAPS = {"cprimero": 1, "csegundo": 2, "ctercero": 3, "ccuarto": 4, "cquinto": 5}
+
+
+def lean_str(s: str) -> str:
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
+
+
+def apartados(version):
+    """[(numero, texto)] for one <version>."""
+    out = []
+    for p in version.iter("p"):
+        cls = p.get("class", "")
+        if cls == "articulo" or cls.startswith("nota_pie") or cls.startswith("firma"):
+            continue
+        t = " ".join("".join(p.itertext()).split())
+        if not t:
+            continue
+        m = re.match(r"(\d+)\. ", t)
+        if m and int(m.group(1)) == (out[-1][0] + 1 if out else 1):
+            out.append([int(m.group(1)), t[m.end():]])
+        elif out:
+            out[-1][1] += "\n" + t
+        else:
+            out.append([0, t])
+    return out
+
+
+def main() -> int:
+    tit = cap = sec = None
+    entradas = []  # (precepto, ubic, n, texto)
+    adicionales = True
+    for b in ET.parse(XML).getroot().iter("bloque"):
+        bid, tipo = b.get("id"), b.get("tipo")
+        if tipo == "encabezado":
+            if bid == "tpreliminar":
+                tit, cap, sec = 0, 0, 0
+            elif bid.startswith("t") and bid[1:] in ROMANOS:
+                tit, cap, sec = ROMANOS[bid[1:]], 0, 0
+            elif bid.split("-")[0] in CAPS:
+                cap, sec = CAPS[bid.split("-")[0]], 0
+            elif re.fullmatch(r"s\d", bid):
+                sec = int(bid[1:])
+            else:
+                raise SystemExit(f"unknown heading {bid}")
+            continue
+        if tipo not in ("precepto", "preambulo"):
+            continue
+        ubic = "none"
+        if tipo == "preambulo":
+            pre = ".preambulo"
+        elif re.fullmatch(r"a\d+", bid):
+            pre = f".art {bid[1:]}"
+            ubic = f"some ⟨{tit}, {cap}, {sec}⟩"
+        elif bid == "dd":
+            pre = ".derogatoria"
+        elif bid == "df":
+            pre = ".final"
+        else:
+            base = bid.split("-")[0]
+            n = ORD.index(base) + 1
+            titulo = b.get("titulo")
+            pre = (".adicional" if "adicional" in titulo else ".transitoria") + f" {n}"
+        for n, t in apartados(b.findall("version")[-1]):
+            entradas.append((pre, ubic, n, t))
+
+    lines = [
+        "-- GENERADO por scripts/genera a partir de source/BOE-A-1978-31229.xml.",
+        "-- No editar a mano: cambiar el generador y volver a ejecutarlo.",
+        "import CE78.Base",
+        "",
+        "/-!",
+        "# Texto vigente, apartado por apartado",
+        "",
+        "Cada entrada es un apartado del texto consolidado del BOE con su ubicación",
+        "(Título, Capítulo, Sección). Las notas editoriales del BOE no se incluyen.",
+        "-/",
+        "",
+        "namespace CE78.Texto",
+        "",
+    ]
+    grupos = {}
+    for e in entradas:
+        key = e[1] if e[1] != "none" else e[0].split()[0]
+        key = re.sub(r"some ⟨(\d+), .*", r"titulo\1", key).lstrip(".")
+        grupos.setdefault(key, []).append(e)
+    for key, es in grupos.items():
+        lines.append(f"def {key} : List Apartado := [")
+        for i, (pre, ubic, n, t) in enumerate(es):
+            sep = "," if i + 1 < len(es) else ""
+            lines.append(f"  ⟨⟨{pre}, {n}⟩, {ubic},\n    {lean_str(t)}⟩{sep}")
+        lines.append("]")
+        lines.append("")
+    lines.append("end CE78.Texto")
+    lines.append("")
+    lines.append("namespace CE78")
+    lines.append("")
+    lines.append("/-- Todos los apartados del texto vigente, en el orden del BOE. -/")
+    lines.append("def texto : List Apartado :=")
+    lines.append("  " + " ++\n  ".join(f"Texto.{k}" for k in grupos))
+    lines.append("")
+    lines.append("end CE78")
+    out = "\n".join(lines) + "\n"
+
+    sys.set_int_max_str_digits(0)
+    cod = [
+        "-- GENERADO por scripts/genera a partir de source/BOE-A-1978-31229.xml.",
+        "-- No editar a mano: cambiar el generador y volver a ejecutarlo.",
+        "import CE78.Base",
+        "",
+        "/-!",
+        "# Texto vigente, como números",
+        "",
+        "El mismo texto de `CE78/Texto.lean`, un número por apartado: sus caracteres",
+        f"(puntos de código Unicode) como cifras en base {BASE}, el primero el más",
+        "significativo. Con cada número van su longitud en caracteres y en palabras.",
+        "-/",
+        "",
+        "namespace CE78.Texto",
+        "",
+        "def codigos : List Codigo := [",
+    ]
+    for i, (pre, _, n, t) in enumerate(entradas):
+        num = 0
+        for c in t:
+            num = num * BASE + ord(c)
+        sep = "," if i + 1 < len(entradas) else ""
+        cod.append(f"  ⟨⟨{pre}, {n}⟩, {len(t)}, {len(t.split())},\n    {num}⟩{sep}")
+    cod += ["]", "", "end CE78.Texto", ""]
+    out_cod = "\n".join(cod)
+
+    salidas = [(OUT, out), (OUT_COD, out_cod)]
+    if "--check" in sys.argv:
+        for ruta, contenido in salidas:
+            if not ruta.exists() or ruta.read_text() != contenido:
+                print(f"{ruta.relative_to(ROOT)} is stale; run scripts/genera", file=sys.stderr)
+                return 1
+        return 0
+    for ruta, contenido in salidas:
+        ruta.write_text(contenido)
+        print(f"{ruta.relative_to(ROOT)}: {len(entradas)} apartados", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

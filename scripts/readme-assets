@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Regenerate the README images from the checker's own output.
+
+  scripts/readme-assets      # inside nix-shell, after `lake build`
+
+Writes assets/logo-{light,dark}.svg and, for README.md and README.es.md,
+assets/{tiles,cobertura}[-es]-{light,dark}.svg. Every number comes from
+`ce78` or the axiom audit, so the images cannot drift from the proofs.
+"""
+import pathlib
+import re
+import subprocess
+
+RAIZ = pathlib.Path(__file__).resolve().parent.parent
+FUENTE = "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+TEMAS = {
+    "light": dict(tinta="#1c1917", tenue="#57534e", borde="#e7e5e4", fondo="#fafaf9",
+                  acento="#c2410c", suave="#fdba74"),
+    "dark": dict(tinta="#fafaf9", tenue="#a8a29e", borde="#44403c", fondo="#1c1917",
+                 acento="#fb923c", suave="#7c2d12"),
+}
+
+
+TEXTOS = {
+    "en": dict(
+        sufijo="", miles=",", decimal=".",
+        apartados="apartados of the text in force covered",
+        teoremas="theorems checked by Lean's kernel",
+        invariantes="invariants holding on the text in force",
+        enmiendas="amendments run through the checker",
+        hallazgos="defects found in the wording, {n} proved in Lean",
+        formalizados="formalized", declarativos="declarative",
+        notaF="rules with numbers, majorities, deadlines, lists, powers and procedure steps",
+        notaD="open-textured principles and mandates"),
+    "es": dict(
+        sufijo="-es", miles=".", decimal=",",
+        apartados="apartados del texto vigente cubiertos",
+        teoremas="teoremas comprobados por el núcleo de Lean",
+        invariantes="invariantes que cumple el texto vigente",
+        enmiendas="enmiendas pasadas por el comprobador",
+        hallazgos="defectos en la letra, {n} probados en Lean",
+        formalizados="formalizados", declarativos="declarativos",
+        notaF="reglas con números, mayorías, plazos, listas, potestades y trámites",
+        notaD="principios abiertos y mandatos"),
+}
+
+
+def sale(*cmd):
+    return subprocess.run(cmd, cwd=RAIZ, check=True, capture_output=True, text=True).stdout
+
+
+def numero(texto, patron):
+    return int(re.search(patron, texto).group(1))
+
+
+def miles(n, x):
+    return f"{n:,}".replace(",", x["miles"])
+
+
+def pct(v, x):
+    return f"{v:.1f}".replace(".", x["decimal"])
+
+
+def datos():
+    cob = sale("lake", "exe", "ce78", "cobertura")
+    inv = sale("lake", "exe", "ce78", "invariantes")
+    axi = sale("lake", "env", "lean", "scripts/axiomas.lean")
+    enm = sale("lake", "exe", "ce78", "enmiendas")
+    hal = sale("lake", "exe", "ce78", "hallazgos")
+    return dict(
+        apartados=numero(cob, r"apartados: (\d+)"),
+        formalizados=numero(cob, r"formalizados: (\d+)"),
+        declarativos=numero(cob, r"declarativos: (\d+)"),
+        pendientes=numero(cob, r"pendientes: (\d+)"),
+        invariantes=numero(inv, r"(\d+) invariantes, 0 fallos"),
+        teoremas=numero(axi, r"(\d+) teoremas"),
+        enmiendas=len([l for l in enm.splitlines() if l.strip()]),
+        hallazgos=numero(hal, r"(\d+) hallazgos"),
+        probados=numero(hal, r"(\d+) probados en Lean"),
+        citas=numero(hal, r"(\d+) citas"),
+    )
+
+
+def logo(t):
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 96" role="img">
+  <rect x="2" y="14" width="68" height="68" rx="15" fill="{t["acento"]}"/>
+  <text x="36" y="48" dy="0.35em" text-anchor="middle" font-family="{FUENTE}" font-size="26" font-weight="700" fill="{t["fondo"]}">78</text>
+  <text x="88" y="46" font-family="{FUENTE}" font-size="38" font-weight="700" fill="{t["tinta"]}">CE<tspan fill="{t["acento"]}">78</tspan></text>
+  <text x="89" y="72" font-family="{FUENTE}" font-size="15" fill="{t["tenue"]}">la Constitución, comprobada en Lean</text>
+</svg>
+'''
+
+
+def tiles(t, d, x):
+    celdas = [
+        (str(d["hallazgos"]), x["hallazgos"].format(n=d["probados"])),
+        (f'{d["apartados"]}/{d["apartados"]}', x["apartados"]),
+        (miles(d["teoremas"], x), x["teoremas"]),
+        (miles(d["invariantes"], x), x["invariantes"]),
+    ]
+    ancho, alto, hueco = 232, 120, 16
+    total = 4 * ancho + 3 * hueco
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {total} {alto}" role="img">']
+    for i, (cifra, rotulo) in enumerate(celdas):
+        x = i * (ancho + hueco)
+        out.append(f'  <rect x="{x + 0.5}" y="0.5" width="{ancho - 1}" height="{alto - 1}" rx="12" '
+                   f'fill="{t["fondo"]}" stroke="{t["borde"]}"/>')
+        out.append(f'  <text x="{x + 20}" y="58" font-family="{FUENTE}" font-size="38" '
+                   f'font-weight="700" fill="{t["acento"]}">{cifra}</text>')
+        out.append(f'  <text x="{x + 20}" y="90" font-family="{FUENTE}" font-size="13" '
+                   f'fill="{t["tenue"]}">{rotulo}</text>')
+    out.append("</svg>")
+    return "\n".join(out) + "\n"
+
+
+def cobertura(t, d, x):
+    total, ancho = d["apartados"], 976
+    f = round(ancho * d["formalizados"] / total)
+    pf = 100 * d["formalizados"] / total
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {ancho} 84" role="img">
+  <rect x="0" y="0" width="{f - 2}" height="36" rx="6" fill="{t["acento"]}"/>
+  <rect x="{f + 2}" y="0" width="{ancho - f - 2}" height="36" rx="6" fill="{t["suave"]}"/>
+  <text x="0" y="60" font-family="{FUENTE}" font-size="14" font-weight="600" fill="{t["tinta"]}">{d["formalizados"]} {x["formalizados"]} ({pct(pf, x)}%)</text>
+  <text x="0" y="79" font-family="{FUENTE}" font-size="13" fill="{t["tenue"]}">{x["notaF"]}</text>
+  <text x="{ancho}" y="60" text-anchor="end" font-family="{FUENTE}" font-size="14" font-weight="600" fill="{t["tinta"]}">{d["declarativos"]} {x["declarativos"]} ({pct(100 - pf, x)}%)</text>
+  <text x="{ancho}" y="79" text-anchor="end" font-family="{FUENTE}" font-size="13" fill="{t["tenue"]}">{x["notaD"]}</text>
+</svg>
+'''
+
+
+def main():
+    d = datos()
+    assert d["pendientes"] == 0, "hay apartados pendientes"
+    for nombre, t in TEMAS.items():
+        (RAIZ / f"assets/logo-{nombre}.svg").write_text(logo(t))
+        for x in TEXTOS.values():
+            (RAIZ / f"assets/tiles{x['sufijo']}-{nombre}.svg").write_text(tiles(t, d, x))
+            (RAIZ / f"assets/cobertura{x['sufijo']}-{nombre}.svg").write_text(cobertura(t, d, x))
+    print(" ".join(f"{k}={v}" for k, v in d.items()))
+
+
+if __name__ == "__main__":
+    main()

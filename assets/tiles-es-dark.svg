@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 976 120" role="img">
+  <rect x="0.5" y="0.5" width="231" height="119" rx="12" fill="#1c1917" stroke="#44403c"/>
+  <text x="20" y="58" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="38" font-weight="700" fill="#fb923c">63</text>
+  <text x="20" y="90" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#a8a29e">defectos en la letra, 19 probados en Lean</text>
+  <rect x="248.5" y="0.5" width="231" height="119" rx="12" fill="#1c1917" stroke="#44403c"/>
+  <text x="268" y="58" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="38" font-weight="700" fill="#fb923c">426/426</text>
+  <text x="268" y="90" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#a8a29e">apartados del texto vigente cubiertos</text>
+  <rect x="496.5" y="0.5" width="231" height="119" rx="12" fill="#1c1917" stroke="#44403c"/>
+  <text x="516" y="58" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="38" font-weight="700" fill="#fb923c">3.400</text>
+  <text x="516" y="90" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#a8a29e">teoremas comprobados por el núcleo de Lean</text>
+  <rect x="744.5" y="0.5" width="231" height="119" rx="12" fill="#1c1917" stroke="#44403c"/>
+  <text x="764" y="58" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="38" font-weight="700" fill="#fb923c">324</text>
+  <text x="764" y="90" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#a8a29e">invariantes que cumple el texto vigente</text>
+</svg>
