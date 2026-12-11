@@ -67,6 +67,18 @@ structure Apartado where
   texto : String
   deriving Repr
 
+/-- El texto de un apartado como número: sus caracteres (puntos de código
+Unicode) como cifras en base 1114112, el primero el más significativo. El
+núcleo de Lean no despliega un `String` largo y sí hace aritmética con un
+`Nat` largo, así que las citas se demuestran sobre este número. -/
+structure Codigo where
+  ref : Ref
+  /-- Longitud en caracteres. -/
+  largo : Nat
+  /-- Longitud en palabras (tramos separados por espacios o saltos de línea). -/
+  palabras : Nat
+  codigo : Nat
+
 /-- Una parte de la Constitución, para las reglas que se refieren a Títulos,
 Capítulos o Secciones enteras (arts. 53, 86.1, 168.1). -/
 inductive Parte where

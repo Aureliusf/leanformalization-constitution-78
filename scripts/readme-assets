@@ -28,6 +28,7 @@ TEXTOS = {
         teoremas="theorems checked by Lean's kernel",
         invariantes="invariants holding on the text in force",
         enmiendas="amendments run through the checker",
+        hallazgos="defects found in the wording, {n} proved in Lean",
         formalizados="formalized", declarativos="declarative",
         notaF="rules with numbers, majorities, deadlines, lists, powers and procedure steps",
         notaD="open-textured principles and mandates"),
@@ -37,6 +38,7 @@ TEXTOS = {
         teoremas="teoremas comprobados por el núcleo de Lean",
         invariantes="invariantes que cumple el texto vigente",
         enmiendas="enmiendas pasadas por el comprobador",
+        hallazgos="defectos en la letra, {n} probados en Lean",
         formalizados="formalizados", declarativos="declarativos",
         notaF="reglas con números, mayorías, plazos, listas, potestades y trámites",
         notaD="principios abiertos y mandatos"),
@@ -64,6 +66,7 @@ def datos():
     inv = sale("lake", "exe", "ce78", "invariantes")
     axi = sale("lake", "env", "lean", "scripts/axiomas.lean")
     enm = sale("lake", "exe", "ce78", "enmiendas")
+    hal = sale("lake", "exe", "ce78", "hallazgos")
     return dict(
         apartados=numero(cob, r"apartados: (\d+)"),
         formalizados=numero(cob, r"formalizados: (\d+)"),
@@ -72,6 +75,9 @@ def datos():
         invariantes=numero(inv, r"(\d+) invariantes, 0 fallos"),
         teoremas=numero(axi, r"(\d+) teoremas"),
         enmiendas=len([l for l in enm.splitlines() if l.strip()]),
+        hallazgos=numero(hal, r"(\d+) hallazgos"),
+        probados=numero(hal, r"(\d+) probados en Lean"),
+        citas=numero(hal, r"(\d+) citas"),
     )
 
 
@@ -87,10 +93,10 @@ def logo(t):
 
 def tiles(t, d, x):
     celdas = [
+        (str(d["hallazgos"]), x["hallazgos"].format(n=d["probados"])),
         (f'{d["apartados"]}/{d["apartados"]}', x["apartados"]),
         (miles(d["teoremas"], x), x["teoremas"]),
         (miles(d["invariantes"], x), x["invariantes"]),
-        (str(d["enmiendas"]), x["enmiendas"]),
     ]
     ancho, alto, hueco = 232, 120, 16
     total = 4 * ancho + 3 * hueco

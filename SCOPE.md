@@ -96,6 +96,14 @@ All phases are done; the coverage target is met and checked at build time
 
 ## Open ends
 
+- `CE78/Hallazgos/` lists 63 defects of the wording. 19 are proved; the other
+  44 are readings whose quotations are proved. A jurist should review the
+  readings, and the `objecion` field of each is where to start.
+- The quotation proofs rest on `CE78/TextoCodigo.lean` being the same text as
+  `CE78/Texto.lean`. Both come from the XML through `scripts/genera`, and a
+  `#guard` in `CE78/Cita.lean` compares them by evaluation, not by a kernel
+  proof: the kernel cannot unfold strings that long.
+
 - Every `INTERPRETACIÓN:` paragraph is a reading choice a jurist should
   review; `grep -rn "INTERPRETACIÓN" CE78/` lists them.
   The ones that change results most, each kept as switchable data in

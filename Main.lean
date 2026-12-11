@@ -11,6 +11,8 @@ def uso : String :=
   ce78 invariantes            evalúa los invariantes sobre el texto vigente
   ce78 cobertura              apartados formalizados y declarativos
   ce78 texto <n> [apartado]   texto vigente de un artículo
+  ce78 hallazgos              defectos de la letra, con sus citas demostradas
+  ce78 hallazgos <nombre>     un hallazgo completo
 "
 
 def cmdComprobar (nombre : String) : IO UInt32 := do
@@ -57,6 +59,32 @@ def cmdTexto (n : Nat) (ap : Option Nat) : IO UInt32 := do
   for a in sel do IO.println s!"{a.ref}  {a.texto}"
   return 0
 
+def cmdHallazgos : IO UInt32 := do
+  let hs := Hallazgos.hallazgos
+  for h in hs do
+    IO.println s!"[{h.clase}, {h.prueba}] {h.nombre}: {h.titulo}"
+  let lean := (hs.filter (·.prueba == .lean)).length
+  IO.println s!"{hs.length} hallazgos, {lean} probados en Lean, {hs.length - lean} lecturas"
+  IO.println s!"{(hs.map (·.citas.length)).sum} citas, todas demostradas"
+  return if hs.all (·.citado) then 0 else 1
+
+def cmdHallazgo (nombre : String) : IO UInt32 := do
+  match Hallazgos.hallazgos.find? (·.nombre == nombre) with
+  | none =>
+    IO.eprintln s!"no hay hallazgo '{nombre}'; prueba `ce78 hallazgos`"
+    return 1
+  | some h =>
+    IO.println s!"{h.titulo}\n"
+    IO.println s!"Clase: {h.clase}"
+    IO.println s!"Prueba: {h.prueba}"
+    IO.println s!"Defecto: {h.defecto}"
+    IO.println s!"Objeción: {h.objecion}"
+    IO.println "Citas:"
+    for (r, q) in h.citas do IO.println s!"  {r}: «{q}»"
+    if !h.teoremas.isEmpty then
+      IO.println s!"Teoremas: {", ".intercalate (h.teoremas.map toString)}"
+    return 0
+
 def main (args : List String) : IO UInt32 :=
   match args with
   | ["comprobar", nombre] => cmdComprobar nombre
@@ -65,6 +93,8 @@ def main (args : List String) : IO UInt32 :=
     return 0
   | ["invariantes"] => cmdInvariantes
   | ["cobertura"] => cmdCobertura
+  | ["hallazgos"] => cmdHallazgos
+  | ["hallazgos", nombre] => cmdHallazgo nombre
   | ["texto", n] => cmdTexto n.toNat! none
   | ["texto", n, a] => cmdTexto n.toNat! (some a.toNat!)
   | _ => do IO.print uso; return (if args.isEmpty then 0 else 1)
