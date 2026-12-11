@@ -10,7 +10,8 @@ art. 9.
 Lo evaluable se modela como datos de `Reglas` y funciones sobre ellos: qué
 lenguas son oficiales en un territorio, si una bandera concreta guarda las
 proporciones del art. 4.1, si una exhibición de banderas respeta el art. 4.2,
-si una organización cumple los arts. 6 y 7, qué norma puede regular las bases
+si una organización cumple los arts. 6 y 7 y si una restricción de su
+actividad tiene fundamento, qué norma puede regular las bases
 de la organización militar y si una disposición puede aplicarse a la vista de
 la publicidad y la irretroactividad del art. 9.3. Los valores y principios de
 textura abierta (arts. 1.1, 2, 3.3, 9.2) quedan como declarativos, con lo que
@@ -60,11 +61,21 @@ structure FormaPolitica where
   regimen : Regimen
   deriving DecidableEq, Repr
 
-/-- Art. 3: una lengua. El texto solo nombra el castellano; "las demás lenguas
-españolas" quedan identificadas por su nombre en cada Estatuto. -/
+/-- Art. 3: una lengua. El texto solo nombra el castellano; `otra` es
+cualquier otra, identificada por su nombre. El nombre no dice si es una de
+"las demás lenguas españolas": eso lo dice `LenguaDeclarada.espanola`. -/
 inductive Lengua where
   | castellano
   | otra (nombre : String)
+  deriving DecidableEq, Repr
+
+/-- Art. 3.2: una lengua que un Estatuto declara oficial, con el hecho que el
+texto exige de ella y que el nombre no contiene. -/
+structure LenguaDeclarada where
+  lengua : Lengua
+  /-- Es una de "las demás lenguas españolas". Hecho de entrada: el texto no
+  las enumera. -/
+  espanola : Bool
   deriving DecidableEq, Repr
 
 /-- Art. 4.1: colores de franja. El texto vigente solo usa rojo y amarillo; el
@@ -102,6 +113,17 @@ inductive Lugar where
   | otro
   deriving DecidableEq, Repr
 
+/-- Art. 4.2: a quién obliga "Estas se utilizarán junto a la bandera de
+España", es decir, en qué dirección corre el deber. -/
+inductive DeberUsoConjunto where
+  /-- La bandera autonómica, si se usa en esos lugares, va junto a la de
+  España. No obliga a usarla. -/
+  | autonomicaJuntoAEspana
+  /-- En esos lugares han de ondear las dos: la autonómica reconocida y la de
+  España. -/
+  | ambasObligadas
+  deriving DecidableEq, Repr
+
 /-- Arts. 6 y 7: las tres clases de organización que regulan. -/
 inductive Entidad where
   | partidoPolitico
@@ -117,6 +139,16 @@ inductive FuncionPartido where
   | formarVoluntadPopular
   /-- "son instrumento fundamental para la participación política". -/
   | instrumentoParticipacion
+  deriving DecidableEq, Repr
+
+/-- Art. 7: aquello a lo que contribuyen los sindicatos de trabajadores y las
+asociaciones empresariales respecto de "los intereses económicos y sociales
+que les son propios". -/
+inductive FuncionArt7 where
+  /-- "contribuyen a la defensa [...] de los intereses". -/
+  | defensaInteresesPropios
+  /-- "contribuyen a la [...] promoción de los intereses". -/
+  | promocionInteresesPropios
   deriving DecidableEq, Repr
 
 /-- Arts. 6 y 7: límites de la libertad de creación y de actividad ("dentro
@@ -212,6 +244,8 @@ structure Reglas where
   /-- Art. 3.2: las demás lenguas españolas son oficiales en su Comunidad
   Autónoma. -/
   cooficialidad : Bool
+  /-- Art. 3.2: solo pueden ser cooficiales "las demás lenguas españolas". -/
+  cooficialesSoloEspanolas : Bool
   /-- Art. 3.2: norma que determina la cooficialidad ("de acuerdo con sus
   Estatutos"). -/
   normaCooficialidad : Norma
@@ -226,6 +260,8 @@ structure Reglas where
   /-- Art. 4.2: lugares en que la bandera autonómica se usa junto a la de
   España. -/
   lugaresUsoConjunto : List Lugar
+  /-- Art. 4.2: dirección del deber de uso conjunto en esos lugares. -/
+  deberUsoConjunto : DeberUsoConjunto
   /-- Art. 5: municipio capital del Estado. -/
   capital : String
   /-- Art. 6: funciones de los partidos políticos. -/
@@ -234,6 +270,8 @@ structure Reglas where
   regimenPartidos : RegimenAsociativo
   /-- Art. 7: organizaciones a las que se aplica. -/
   entidadesArt7 : List Entidad
+  /-- Art. 7: funciones de sindicatos y asociaciones empresariales. -/
+  funcionesArt7 : List FuncionArt7
   /-- Art. 7: régimen de creación, actividad y organización de sindicatos y
   asociaciones empresariales. -/
   regimenArt7 : RegimenAsociativo
@@ -277,6 +315,12 @@ los colores y la proporción 1:2:1 entre anchuras. Se rechaza leer que fija
 medidas absolutas o la proporción entre largo y ancho de la bandera, que el
 texto no menciona.
 
+INTERPRETACIÓN (art. 7): "contribuyen a la defensa y promoción de los
+intereses económicos y sociales que les son propios" se registra como dos
+funciones, defensa y promoción, comunes a sindicatos y asociaciones
+empresariales, cada cual respecto de sus intereses propios. Se rechaza
+repartirlas (defensa para unos, promoción para otras), que el texto no hace.
+
 INTERPRETACIÓN (art. 8.1): "constituidas por el Ejército de Tierra, la Armada
 y el Ejército del Aire" es una lista cerrada. Se rechaza incluir otros
 cuerpos armados que el precepto no nombra.
@@ -303,16 +347,19 @@ def vigente : Reglas where
   deberConocerLenguaEstado := true
   derechoUsarLenguaEstado := true
   cooficialidad := true
+  cooficialesSoloEspanolas := true
   normaCooficialidad := .estatutoAutonomia
   proteccionModalidades := true
   bandera := ⟨.horizontal, [⟨.rojo, 1⟩, ⟨.amarillo, 2⟩, ⟨.rojo, 1⟩]⟩
   normaBanderasAutonomicas := .estatutoAutonomia
   lugaresUsoConjunto := [.edificioPublicoAutonomico, .actoOficialAutonomico]
+  deberUsoConjunto := .autonomicaJuntoAEspana
   capital := "Madrid"
   funcionesPartidos := [.expresarPluralismo, .formarVoluntadPopular,
     .instrumentoParticipacion]
   regimenPartidos := regimenLibreYDemocratico
   entidadesArt7 := [.sindicato, .asociacionEmpresarial]
+  funcionesArt7 := [.defensaInteresesPropios, .promocionInteresesPropios]
   regimenArt7 := regimenLibreYDemocratico
   fuerzasArmadas := [.tierra, .armada, .aire]
   misiones := [.soberania, .independencia, .integridadTerritorial,
@@ -353,9 +400,19 @@ def Reglas.tieneAutonomia (r : Reglas) (s : SujetoColectivo) : Bool :=
 /-- Art. 3.1: ¿es la lengua oficial del Estado? -/
 def Reglas.oficialEnEstado (r : Reglas) (l : Lengua) : Bool := l == r.lenguaEstado
 
+/-- Art. 3.2: ¿puede esta declaración estatutaria hacer cooficial su lengua?
+Solo si la lengua es una de las españolas, mientras las reglas lo exijan.
+
+INTERPRETACIÓN (art. 3.2): "Las demás lenguas españolas" limita la
+cooficialidad a las lenguas españolas, y serlo es un hecho que el modelo
+recibe con cada declaración porque el texto no las enumera. Se rechaza que
+baste con que el Estatuto nombre una lengua cualquiera para hacerla oficial. -/
+def Reglas.declaracionEficaz (r : Reglas) (d : LenguaDeclarada) : Bool :=
+  !r.cooficialesSoloEspanolas || d.espanola
+
 /-- Arts. 3.1 y 3.2: ¿es `l` oficial en una Comunidad Autónoma cuyo Estatuto
 declara oficiales las lenguas `declaradas`? Lo es la del Estado en todo caso y,
-si rige la cooficialidad, las que el Estatuto declare.
+si rige la cooficialidad, las que el Estatuto declare eficazmente.
 
 INTERPRETACIÓN (art. 3.2): "serán también oficiales [...] de acuerdo con sus
 Estatutos" hace depender la cooficialidad de que el Estatuto la declare. Se
@@ -365,8 +422,9 @@ oficial en ella sin declaración estatutaria.
 INTERPRETACIÓN (art. 3.2): "también" significa que la lengua propia se suma a
 la del Estado y no la desplaza. Se rechaza que un Estatuto pueda dejar de
 tener por oficial el castellano en su territorio. -/
-def Reglas.oficialEn (r : Reglas) (declaradas : List Lengua) (l : Lengua) : Bool :=
-  r.oficialEnEstado l || (r.cooficialidad && declaradas.contains l)
+def Reglas.oficialEn (r : Reglas) (declaradas : List LenguaDeclarada) (l : Lengua) : Bool :=
+  r.oficialEnEstado l ||
+    (r.cooficialidad && declaradas.any fun d => d.lengua == l && r.declaracionEficaz d)
 
 /-- Art. 3.2: ¿puede esta clase de norma declarar la cooficialidad? -/
 def Reglas.puedeDeclararCooficial (r : Reglas) (n : Norma) : Bool :=
@@ -424,7 +482,8 @@ structure Exhibicion where
   banderaEspana : Bool
   /-- Ondea una bandera o enseña propia de la Comunidad Autónoma. -/
   banderaAutonomica : Bool
-  /-- Clase de norma que reconoce la bandera autonómica, si alguna lo hace. -/
+  /-- Clase de norma que reconoce una bandera propia de la Comunidad Autónoma,
+  si alguna lo hace, ondee o no esa bandera en la exhibición. -/
   reconocidaPor : Option Norma
   deriving DecidableEq, Repr
 
@@ -436,21 +495,39 @@ def Reglas.puedeReconocerBandera (r : Reglas) (n : Norma) : Bool :=
 def Reglas.exigeUsoConjunto (r : Reglas) (l : Lugar) : Bool :=
   r.lugaresUsoConjunto.contains l
 
+/-- Art. 4.2: ¿tiene la Comunidad de la exhibición una bandera reconocida por
+la norma competente? -/
+def Reglas.banderaReconocida (r : Reglas) (e : Exhibicion) : Bool :=
+  match e.reconocidaPor with
+  | some n => r.puedeReconocerBandera n
+  | none => false
+
+/-- Art. 4.2: ¿obligan las reglas a que en la exhibición ondeen las dos
+banderas? Solo si el deber corre en esa dirección, el lugar es de uso conjunto
+y hay bandera autonómica reconocida. -/
+def Reglas.obligaAmbas (r : Reglas) (e : Exhibicion) : Bool :=
+  r.deberUsoConjunto == .ambasObligadas && r.exigeUsoConjunto e.lugar &&
+    r.banderaReconocida e
+
 /-- Art. 4.2: ¿respeta la exhibición la regla de uso conjunto? Si ondea una
 bandera autonómica, ha de estar reconocida por la norma competente y, en los
-lugares del art. 4.2, ir junto a la de España.
+lugares del art. 4.2, ir junto a la de España. Si además el deber obliga a
+ambas, en esos lugares han de ondear las dos.
 
 INTERPRETACIÓN: "Estas se utilizarán junto a la bandera de España" condiciona
-el uso de la bandera autonómica a la presencia de la de España. Se rechaza la
-lectura inversa, que obligaría a izar la bandera autonómica allí donde ondee
-la de España, y la que extiende la regla a lugares distintos de "sus edificios
-públicos" y "sus actos oficiales". -/
+el uso de la bandera autonómica a la presencia de la de España
+(`deberUsoConjunto := .autonomicaJuntoAEspana`): fija cómo se usa, no que se
+use. Se rechaza la lectura por la que el futuro "se utilizarán" impone exhibir
+la bandera autonómica reconocida en todo edificio público y acto oficial de la
+Comunidad (`.ambasObligadas`), con la que la bandera de España sola dejaría de
+ser una exhibición válida allí donde haya bandera reconocida.
+
+INTERPRETACIÓN: la regla solo alcanza a "sus edificios públicos" y "sus actos
+oficiales". Se rechaza extenderla a lugares distintos. -/
 def Reglas.exhibicionValida (r : Reglas) (e : Exhibicion) : Bool :=
-  !e.banderaAutonomica ||
-  ((match e.reconocidaPor with
-      | some n => r.puedeReconocerBandera n
-      | none => false) &&
-    (!r.exigeUsoConjunto e.lugar || e.banderaEspana))
+  (!e.banderaAutonomica ||
+    (r.banderaReconocida e && (!r.exigeUsoConjunto e.lugar || e.banderaEspana))) &&
+  (!r.obligaAmbas e || (e.banderaAutonomica && e.banderaEspana))
 
 /-! ## Capital (art. 5) -/
 
@@ -464,6 +541,15 @@ preliminar la regula. -/
 def Reglas.regimen (r : Reglas) : Entidad → Option RegimenAsociativo
   | .partidoPolitico => some r.regimenPartidos
   | e => if r.entidadesArt7.contains e then some r.regimenArt7 else none
+
+/-- Art. 6: ¿atribuye el texto esta función a los partidos políticos? -/
+def Reglas.esFuncionPartido (r : Reglas) (f : FuncionPartido) : Bool :=
+  r.funcionesPartidos.contains f
+
+/-- Art. 7: ¿atribuye el texto esta función a la clase de organización `e`?
+Solo a las que el art. 7 nombra. -/
+def Reglas.esFuncionArt7 (r : Reglas) (e : Entidad) (f : FuncionArt7) : Bool :=
+  r.entidadesArt7.contains e && r.funcionesArt7.contains f
 
 /-- Arts. 6 y 7: una organización concreta, con lo que de ella importa al
 texto. -/
@@ -504,6 +590,26 @@ ausencia de todo requisito legal. -/
 def Reglas.admiteAutorizacionDiscrecional (r : Reglas) (e : Entidad) : Bool :=
   match r.regimen e with
   | some g => !g.creacionLibre
+  | none => true
+
+/-- Arts. 6 y 7: ¿es admisible una restricción de la actividad de esta clase
+de organización? `fundamento` es el límite en que se apoya, si se apoya en
+alguno. Donde la actividad es libre, solo vale la que se funda en uno de los
+límites del régimen.
+
+INTERPRETACIÓN: "el ejercicio de su actividad [es] libre dentro del respeto a
+la Constitución y a la ley" admite las restricciones que se fundan en la
+Constitución o en la ley y excluye las que el poder público imponga sin ese
+fundamento. Se rechaza leer "libre" como actividad sin límite alguno y, en el
+otro extremo, como libertad que cede ante cualquier decisión administrativa. -/
+def Reglas.restriccionActividadValida (r : Reglas) (e : Entidad)
+    (fundamento : Option Limite) : Bool :=
+  match r.regimen e with
+  | some g =>
+    !g.actividadLibre ||
+      (match fundamento with
+        | some l => g.limites.contains l
+        | none => false)
   | none => true
 
 /-! ## Fuerzas Armadas (art. 8) -/
@@ -555,9 +661,13 @@ dejaría fuera a las restrictivas no sancionadoras. -/
 def Disposicion.deRetroaccionVedada (d : Disposicion) : Bool :=
   (d.sancionadora && !d.favorable) || d.restrictivaDeDerechosIndividuales
 
-/-- Art. 9.3: ¿puede aplicarse la disposición? Ha de estar publicada si se
-garantiza la publicidad de las normas, y no ser retroactiva siendo de las
-clases vedadas si se garantiza la irretroactividad. -/
+/-- Art. 9.3: ¿supera la disposición los dos controles del art. 9.3 que el
+modelo evalúa? Ha de estar publicada si se garantiza la publicidad de las
+normas, y no ser retroactiva siendo de las clases vedadas si se garantiza la
+irretroactividad. Los demás principios del art. 9.3 (legalidad, jerarquía,
+seguridad jurídica, responsabilidad, interdicción de la arbitrariedad) son de
+textura abierta y no se evalúan aquí: `aplicable` no afirma que la disposición
+sea válida por lo demás. -/
 def Reglas.aplicable (r : Reglas) (d : Disposicion) : Bool :=
   (!r.garantiza .publicidadNormas || d.publicada) &&
   (!r.garantiza .irretroactividad || !d.retroactiva || !d.deRetroaccionVedada)
@@ -587,7 +697,7 @@ theorem monarquia_parlamentaria :
 
 /-- Art. 3: la lengua del Estado es oficial en toda Comunidad Autónoma, diga
 lo que diga su Estatuto y con cualesquiera reglas. -/
-theorem lenguaEstado_oficial_en_todas (r : Reglas) (declaradas : List Lengua) :
+theorem lenguaEstado_oficial_en_todas (r : Reglas) (declaradas : List LenguaDeclarada) :
     r.oficialEn declaradas r.lenguaEstado = true := by
   simp [Reglas.oficialEn, Reglas.oficialEnEstado]
 
@@ -599,20 +709,37 @@ theorem sin_estatuto_solo_estado (r : Reglas) (l : Lengua) :
 
 /-- Art. 3.2: ampliar la lista de lenguas que declara un Estatuto no quita la
 oficialidad a ninguna. -/
-theorem oficialEn_mono (r : Reglas) (a b : List Lengua) (l : Lengua)
+theorem oficialEn_mono (r : Reglas) (a b : List LenguaDeclarada) (l : Lengua)
     (h : r.oficialEn a l) : r.oficialEn (a ++ b) l := by
-  simp only [Reglas.oficialEn, Bool.or_eq_true, Bool.and_eq_true, List.contains_eq_mem,
-    List.mem_append, decide_eq_true_eq] at *
+  simp only [Reglas.oficialEn, Bool.or_eq_true, Bool.and_eq_true, List.any_append] at *
   rcases h with h | ⟨h1, h2⟩
   · exact .inl h
   · exact .inr ⟨h1, .inl h2⟩
 
 /-- Art. 3.2: una lengua distinta de la del Estado solo es oficial donde el
-Estatuto la declara. -/
-theorem cooficial_exige_estatuto (r : Reglas) (declaradas : List Lengua) (l : Lengua)
-    (hl : l ≠ r.lenguaEstado) (h : r.oficialEn declaradas l) : l ∈ declaradas := by
+Estatuto la declara con una declaración eficaz, con cualesquiera reglas. -/
+theorem cooficial_exige_estatuto (r : Reglas) (declaradas : List LenguaDeclarada)
+    (l : Lengua) (hl : l ≠ r.lenguaEstado) (h : r.oficialEn declaradas l) :
+    ∃ d ∈ declaradas, d.lengua = l ∧ r.declaracionEficaz d = true := by
   simp [Reglas.oficialEn, Reglas.oficialEnEstado, hl] at h
   exact h.2
+
+/-- Art. 3.2: en el texto vigente, una lengua distinta del castellano solo es
+oficial si el Estatuto la declara y es una de las lenguas españolas. -/
+theorem cooficial_exige_lengua_espanola (declaradas : List LenguaDeclarada) (l : Lengua)
+    (hl : l ≠ .castellano) (h : vigente.oficialEn declaradas l) :
+    ⟨l, true⟩ ∈ declaradas := by
+  obtain ⟨⟨l', e⟩, hd, hl', he⟩ := cooficial_exige_estatuto vigente declaradas l hl h
+  simp [Reglas.declaracionEficaz, vigente] at he hl'
+  subst he hl'
+  exact hd
+
+/-- Art. 3.2: el Estatuto que declara una lengua española la hace oficial; el
+que nombra una lengua que no lo es no la hace oficial, aunque la declare. -/
+example :
+    vigente.oficialEn [⟨.otra "catalán", true⟩] (.otra "catalán") = true ∧
+    vigente.oficialEn [⟨.otra "inglés", false⟩] (.otra "inglés") = false ∧
+    vigente.oficialEn [⟨.otra "inglés", false⟩] .castellano = true := by decide
 
 /-- Art. 3.1: el deber de conocer una lengua implica que es la oficial del
 Estado, con cualesquiera reglas. -/
@@ -693,20 +820,49 @@ theorem autonomica_junto_a_espana (r : Reglas) (e : Exhibicion)
     (hv : r.exhibicionValida e) (ha : e.banderaAutonomica)
     (hl : r.exigeUsoConjunto e.lugar) : e.banderaEspana = true := by
   simp [Reglas.exhibicionValida, ha, hl] at hv
-  exact hv.2
+  exact hv.1.2
 
 /-- Art. 4.2: con cualesquiera reglas, una bandera autonómica que ninguna
 norma reconoce no puede exhibirse válidamente. -/
 theorem autonomica_exige_reconocimiento (r : Reglas) (e : Exhibicion)
     (ha : e.banderaAutonomica) (hn : e.reconocidaPor = none) :
     r.exhibicionValida e = false := by
-  simp [Reglas.exhibicionValida, ha, hn]
+  simp [Reglas.exhibicionValida, Reglas.banderaReconocida, ha, hn]
 
-/-- Art. 4.2: la bandera de España sola es siempre una exhibición válida: el
-precepto no obliga a izar la autonómica. -/
+/-- Art. 4.2: donde ninguna norma reconoce bandera autonómica, la de España
+sola es una exhibición válida con cualesquiera reglas. -/
 theorem espana_sola_valida (r : Reglas) (l : Lugar) :
     r.exhibicionValida ⟨l, true, false, none⟩ = true := by
-  simp [Reglas.exhibicionValida]
+  simp [Reglas.exhibicionValida, Reglas.obligaAmbas, Reglas.banderaReconocida]
+
+/-- Art. 4.2: mientras el deber solo condicione a la bandera autonómica, una
+exhibición sin ella es válida, haya o no bandera reconocida. -/
+theorem sin_autonomica_valida (r : Reglas) (e : Exhibicion)
+    (hd : r.deberUsoConjunto = .autonomicaJuntoAEspana) (ha : e.banderaAutonomica = false) :
+    r.exhibicionValida e = true := by
+  simp [Reglas.exhibicionValida, Reglas.obligaAmbas, hd, ha]
+
+/-- Art. 4.2: si el deber obliga a ambas, en un lugar de uso conjunto con
+bandera reconocida solo vale la exhibición que tiene las dos. -/
+theorem ambas_obligadas (r : Reglas) (e : Exhibicion)
+    (hd : r.deberUsoConjunto = .ambasObligadas) (hl : r.exigeUsoConjunto e.lugar)
+    (hr : r.banderaReconocida e) (hv : r.exhibicionValida e) :
+    e.banderaAutonomica = true ∧ e.banderaEspana = true := by
+  simp [Reglas.exhibicionValida, Reglas.obligaAmbas, hd, hl, hr] at hv
+  exact hv.2
+
+/-- Art. 4.2: la bandera autonómica reconocida por el Estatuto y ausente de un
+acto oficial de la Comunidad. Con la lectura vigente la exhibición es válida;
+con la lectura que obliga a ambas no lo es, y vuelve a serlo al izarla. -/
+example :
+    vigente.exhibicionValida
+      ⟨.actoOficialAutonomico, true, false, some .estatutoAutonomia⟩ = true ∧
+    { vigente with deberUsoConjunto := .ambasObligadas }.exhibicionValida
+      ⟨.actoOficialAutonomico, true, false, some .estatutoAutonomia⟩ = false ∧
+    { vigente with deberUsoConjunto := .ambasObligadas }.exhibicionValida
+      ⟨.actoOficialAutonomico, true, true, some .estatutoAutonomia⟩ = true ∧
+    { vigente with deberUsoConjunto := .ambasObligadas }.exhibicionValida
+      ⟨.otro, true, false, some .estatutoAutonomia⟩ = true := by decide
 
 /-- Art. 4.2: en un edificio público autonómico, la bandera autonómica
 reconocida por el Estatuto vale junto a la de España y no vale sola; fuera de
@@ -720,7 +876,15 @@ example :
     vigente.exhibicionValida
       ⟨.actoOficialAutonomico, true, true, some .leyAutonomica⟩ = false := by decide
 
-/-- Art. 5: la capital es Madrid, y es única con cualesquiera reglas. -/
+/-- Art. 5: en el texto vigente la capital es Madrid y ningún otro
+municipio. -/
+theorem capital_madrid (municipio : String) :
+    vigente.esCapital municipio = true ↔ municipio = "Madrid" := by
+  simp [Reglas.esCapital, vigente]
+
+/-- Art. 5: resultado estructural: como `capital` es un solo valor, dos
+municipios que las mismas reglas tienen por capital son el mismo, con
+cualesquiera reglas. No dice cuál es; eso lo fija `capital_madrid`. -/
 theorem capital_unica (r : Reglas) (a b : String) (ha : r.esCapital a) (hb : r.esCapital b) :
     a = b := by
   simp [Reglas.esCapital] at ha hb; rw [ha, hb]
@@ -750,6 +914,33 @@ theorem cumplidoPor_mono (g : RegimenAsociativo) (l : Limite) (o : Organizacion)
 empresariales no admite autorización discrecional. -/
 theorem creacion_libre (e : Entidad) : vigente.admiteAutorizacionDiscrecional e = false := by
   cases e <;> decide
+
+/-- Arts. 6 y 7: en el texto vigente, la actividad de partidos, sindicatos y
+asociaciones empresariales solo se restringe con fundamento en la Constitución
+o en la ley. -/
+theorem actividad_libre (e : Entidad) (f : Option Limite) :
+    vigente.restriccionActividadValida e f = true ↔ f.isSome = true := by
+  cases e <;> cases f <;> first | decide | (rename_i l; cases l <;> decide)
+
+/-- Arts. 6 y 7: con cualesquiera reglas, donde la actividad es libre una
+restricción sin fundamento no vale. -/
+theorem restriccion_sin_fundamento (r : Reglas) (e : Entidad) (g : RegimenAsociativo)
+    (hg : r.regimen e = some g) (hl : g.actividadLibre = true) :
+    r.restriccionActividadValida e none = false := by
+  simp [Reglas.restriccionActividadValida, hg, hl]
+
+/-- Art. 7: sindicatos y asociaciones empresariales contribuyen a la defensa y
+a la promoción de sus intereses propios; el art. 7 no atribuye esas funciones
+a los partidos, cuyas funciones son las del art. 6. -/
+theorem funciones_art7 (f : FuncionArt7) :
+    vigente.esFuncionArt7 .sindicato f = true ∧
+    vigente.esFuncionArt7 .asociacionEmpresarial f = true ∧
+    vigente.esFuncionArt7 .partidoPolitico f = false := by
+  cases f <;> decide
+
+/-- Art. 6: las tres funciones de los partidos están atribuidas. -/
+theorem funciones_partidos (f : FuncionPartido) : vigente.esFuncionPartido f = true := by
+  cases f <;> decide
 
 /-- Art. 8.1: las Fuerzas Armadas vigentes son exactamente los tres
 ejércitos. -/
@@ -795,7 +986,9 @@ theorem retroaccion_favorable :
         restrictivaDeDerechosIndividuales := false } = true := by decide
 
 /-- Art. 9.3: con cualesquiera reglas, una disposición publicada y no
-retroactiva es aplicable. -/
+retroactiva supera los controles de publicidad e irretroactividad, que son los
+únicos que `Reglas.aplicable` evalúa. No prueba que sea aplicable sin más: su
+conformidad con los demás principios del art. 9.3 queda fuera. -/
 theorem publicada_no_retroactiva_aplicable (r : Reglas) (d : Disposicion)
     (hp : d.publicada) (hr : d.retroactiva = false) : r.aplicable d = true := by
   simp [Reglas.aplicable, hp, hr]
@@ -854,6 +1047,11 @@ def invariantes : List (Invariante Reglas) := [
     vale := fun r => [Lugar.edificioPublicoAutonomico, .actoOficialAutonomico].all fun l =>
       !r.exhibicionValida ⟨l, false, true, some r.normaBanderasAutonomicas⟩ &&
       r.exhibicionValida ⟨l, true, true, some r.normaBanderasAutonomicas⟩ },
+  { nombre := "lenguas_cooficiales_espanolas"
+    descripcion := "Una lengua que no es española no se hace oficial por declararla un Estatuto; una española sí."
+    articulos := [art 3 2]
+    vale := fun r => !r.oficialEn [⟨.otra "x", false⟩] (.otra "x") &&
+      r.oficialEn [⟨.otra "x", true⟩] (.otra "x") },
   { nombre := "mismo_regimen_arts_6_y_7"
     descripcion := "Partidos, sindicatos y asociaciones empresariales comparten régimen de libertad y democracia interna."
     articulos := [art 6, art 7]
@@ -867,6 +1065,19 @@ def invariantes : List (Invariante Reglas) := [
         !r.organizacionConforme ⟨e, true, true, true, false⟩ &&
         r.organizacionConforme ⟨e, true, true, true, true⟩ &&
         !r.admiteAutorizacionDiscrecional e },
+  { nombre := "actividad_libre_dentro_de_la_ley"
+    descripcion := "La actividad de partidos, sindicatos y asociaciones empresariales no se restringe sin fundamento en la Constitución o en la ley, y sí con él."
+    articulos := [art 6, art 7]
+    vale := fun r => [Entidad.partidoPolitico, .sindicato, .asociacionEmpresarial].all
+      fun e => !r.restriccionActividadValida e none &&
+        r.restriccionActividadValida e (some .constitucion) &&
+        r.restriccionActividadValida e (some .ley) },
+  { nombre := "funciones_art7"
+    descripcion := "Sindicatos y asociaciones empresariales contribuyen a la defensa y a la promoción de sus intereses propios."
+    articulos := [art 7]
+    vale := fun r => [Entidad.sindicato, .asociacionEmpresarial].all fun e =>
+      r.esFuncionArt7 e .defensaInteresesPropios &&
+      r.esFuncionArt7 e .promocionInteresesPropios },
   { nombre := "fuerzas_armadas_sin_repetidos"
     descripcion := "Las Fuerzas Armadas tienen al menos un ejército y ninguno repetido; lo mismo sus misiones."
     articulos := [art 8 1]
@@ -919,19 +1130,23 @@ def cobertura : List Cobertura := [
       ``Reglas.solidaridad]⟩,
   ⟨art 3 1, .formalizado [``Reglas.lenguaEstado, ``Reglas.oficialEnEstado,
     ``Reglas.deberDeConocer, ``Reglas.derechoAUsar]⟩,
-  ⟨art 3 2, .formalizado [``Reglas.oficialEn, ``Reglas.puedeDeclararCooficial]⟩,
+  ⟨art 3 2, .formalizado [``Reglas.cooficialesSoloEspanolas, ``Reglas.declaracionEficaz,
+    ``Reglas.oficialEn, ``Reglas.puedeDeclararCooficial]⟩,
   ⟨art 3 3, .declarativo
     "Mandato de especial respeto y protección de las modalidades lingüísticas, sin contenido evaluable."
     [``Reglas.proteccionModalidades]⟩,
   ⟨art 4 1, .formalizado [``Reglas.bandera, ``Reglas.conforme, ``proporcional]⟩,
   ⟨art 4 2, .formalizado [``Reglas.puedeReconocerBandera, ``Reglas.exigeUsoConjunto,
+    ``Reglas.deberUsoConjunto, ``Reglas.banderaReconocida, ``Reglas.obligaAmbas,
     ``Reglas.exhibicionValida]⟩,
   ⟨art 5, .formalizado [``Reglas.capital, ``Reglas.esCapital]⟩,
-  ⟨art 6, .formalizado [``Reglas.funcionesPartidos, ``Reglas.regimenPartidos,
-    ``Reglas.regimen, ``Reglas.organizacionConforme,
-    ``Reglas.admiteAutorizacionDiscrecional]⟩,
-  ⟨art 7, .formalizado [``Reglas.entidadesArt7, ``Reglas.regimenArt7, ``Reglas.regimen,
-    ``Reglas.organizacionConforme, ``Reglas.admiteAutorizacionDiscrecional]⟩,
+  ⟨art 6, .formalizado [``Reglas.funcionesPartidos, ``Reglas.esFuncionPartido,
+    ``Reglas.regimenPartidos, ``Reglas.regimen, ``Reglas.organizacionConforme,
+    ``Reglas.admiteAutorizacionDiscrecional, ``Reglas.restriccionActividadValida]⟩,
+  ⟨art 7, .formalizado [``Reglas.entidadesArt7, ``Reglas.funcionesArt7,
+    ``Reglas.esFuncionArt7, ``Reglas.regimenArt7, ``Reglas.regimen,
+    ``Reglas.organizacionConforme, ``Reglas.admiteAutorizacionDiscrecional,
+    ``Reglas.restriccionActividadValida]⟩,
   ⟨art 8 1, .formalizado [``Reglas.fuerzasArmadas, ``Reglas.integraFuerzasArmadas,
     ``Reglas.misiones, ``Reglas.esMision]⟩,
   ⟨art 8 2, .formalizado [``Reglas.normaOrganizacionMilitar,

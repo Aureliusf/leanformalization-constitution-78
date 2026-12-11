@@ -106,6 +106,13 @@ inductive Cargo where
   | miembroJuntaElectoral
   deriving DecidableEq, Repr
 
+/-- Art. 71.3: Sala de un Tribunal. El texto solo nombra la de lo Penal. -/
+inductive Sala where
+  | penal
+  /-- Cualquier otra Sala o formación del Tribunal, que el texto no nombra. -/
+  | otra
+  deriving DecidableEq, Repr
+
 /-- Clase de norma a la que el texto remite el desarrollo de un apartado. -/
 inductive Remision where
   /-- "La ley", sin más precisión. -/
@@ -155,6 +162,18 @@ inductive Materia where
   | ordinaria
   deriving DecidableEq, Repr
 
+/-- Arts. 74.2, 75.2 y 76.1: clases de Comisión que el texto nombra. -/
+inductive ClaseComision where
+  /-- Art. 75.2: "Comisiones Legislativas Permanentes". -/
+  | legislativaPermanente
+  /-- Art. 76.1. -/
+  | investigacion
+  /-- Art. 74.2. -/
+  | mixta
+  /-- Cualquier otra Comisión que cree el Reglamento. -/
+  | otra
+  deriving DecidableEq, Repr
+
 /-- Art. 76.1: quién puede nombrar una Comisión de investigación. -/
 inductive TitularInvestigacion where
   | congreso
@@ -180,6 +199,14 @@ inductive SituacionCamara where
   | noReunida
   | disuelta
   | mandatoExpirado
+  deriving DecidableEq, Repr
+
+/-- Art. 80: base en que se apoya el acuerdo en contrario de la publicidad. -/
+inductive BaseAcuerdoEnContrario where
+  /-- "Adoptado por mayoría absoluta". -/
+  | mayoriaPropia
+  /-- "Con arreglo al Reglamento". -/
+  | reglamento
   deriving DecidableEq, Repr
 
 /-! ## Reglas -/
@@ -219,6 +246,10 @@ structure Reglas where
   /-- Art. 68.2: los demás Diputados se distribuyen en proporción a la
   población. -/
   restoProporcionalPoblacion : Bool
+  /-- Arts. 68.2, 69.5 y 78.1: desviación máxima, en puestos, entre lo que
+  recibe cada parte y su cuota exacta, para que un reparto cuente como hecho
+  "en proporción". -/
+  toleranciaProporcion : Nat
   /-- Art. 68.3: criterio de la elección en cada circunscripción. -/
   criterioCongreso : CriterioElectoral
   /-- Art. 68.4: duración del mandato del Congreso. -/
@@ -284,9 +315,12 @@ structure Reglas where
   /-- Art. 71.2: inculpar o procesar exige la previa autorización de la Cámara
   respectiva. -/
   exigeSuplicatorio : Bool
-  /-- Art. 71.3: órgano competente en las causas contra Diputados y Senadores
-  (su Sala de lo Penal). -/
+  /-- Art. 71.3: Tribunal competente en las causas contra Diputados y
+  Senadores. -/
   fuero : Organo
+  /-- Art. 71.3: Sala de ese Tribunal a la que el texto atribuye la
+  competencia; `none` si la atribuye al Tribunal sin precisar Sala. -/
+  salaFuero : Option Sala
   /-- Art. 71.4: la asignación la fija la Cámara respectiva. -/
   asignacionFijadaPorCamara : Bool
   /-- Art. 72.1: ámbitos de autonomía de las Cámaras. -/
@@ -335,6 +369,8 @@ structure Reglas where
   /-- Art. 75.2: cabe delegar en las Comisiones Legislativas Permanentes la
   aprobación de proyectos o proposiciones de ley. -/
   delegacionEnComision : Bool
+  /-- Art. 75.2: clases de Comisión en las que cabe delegar. -/
+  comisionesDelegables : List ClaseComision
   /-- Art. 75.2: el Pleno puede recabar en cualquier momento el debate y la
   votación. -/
   plenoPuedeAvocar : Bool
@@ -344,6 +380,8 @@ structure Reglas where
   titularesInvestigacion : List TitularInvestigacion
   /-- Art. 76.1: las conclusiones vinculan a los Tribunales. -/
   conclusionesVinculanTribunales : Bool
+  /-- Art. 76.1: las conclusiones afectan a las resoluciones judiciales. -/
+  conclusionesAfectanResolucionesJudiciales : Bool
   /-- Art. 76.1: órgano al que puede comunicarse el resultado. -/
   destinatarioInvestigacion : Organo
   /-- Art. 76.2: es obligatorio comparecer a requerimiento de las Cámaras. -/
@@ -410,8 +448,19 @@ INTERPRETACIÓN (art. 69.3): la lista de islas es la del texto reformado en
 editorial del BOE sobre la eficacia diferida de esas dos circunscripciones no
 es texto constitucional y no se modela.
 
+INTERPRETACIÓN (arts. 68.2, 69.5 y 78.1): el texto pide repartos "en
+proporción" sin fijar fórmula ni margen. Como ningún reparto de puestos
+enteros es exactamente proporcional, se admite el que deja a cada parte a no
+más de `toleranciaProporcion` puestos de su cuota exacta, y se fija en uno:
+el entero inmediatamente inferior o superior a la cuota. Se rechaza
+conformarse con que quien pesa más no reciba menos, que admite 297 escaños
+frente a 1 entre dos provincias casi iguales; y se rechaza exigir una fórmula
+concreta (restos mayores, D'Hondt), que es decisión del legislador.
+
 INTERPRETACIÓN (art. 71.3): "la Sala de lo Penal del Tribunal Supremo" se
-registra como el órgano `tribunalSupremo`; `Base` no distingue Salas.
+registra con el órgano `tribunalSupremo` de `Base` en `fuero` y la Sala en
+`salaFuero`. Se rechaza tener por competente a cualquier Sala o al Pleno del
+Tribunal.
 
 INTERPRETACIÓN (art. 73.1): "de septiembre a diciembre" y "de febrero a
 junio" incluyen los dos meses extremos enteros. Se rechaza excluir el mes
@@ -453,6 +502,7 @@ def vigente : Reglas where
   diputadosPorPoblacion := 1
   exigeMinimoInicial := true
   restoProporcionalPoblacion := true
+  toleranciaProporcion := 1
   criterioCongreso := .proporcional
   mandatoCongreso := anios 4
   disolucionTerminaMandatoCongreso := true
@@ -486,6 +536,7 @@ def vigente : Reglas where
   detencionSoloFlagrante := true
   exigeSuplicatorio := true
   fuero := .tribunalSupremo
+  salaFuero := some .penal
   asignacionFijadaPorCamara := true
   autonomias := [.reglamentoPropio, .presupuestoPropio, .estatutoPersonalCortes]
   deComunAcuerdo := [.estatutoPersonalCortes]
@@ -505,11 +556,13 @@ def vigente : Reglas where
   mayoriaCongresoFinal74 := .absoluta
   formasFuncionamiento := [.pleno, .comisiones]
   delegacionEnComision := true
+  comisionesDelegables := [.legislativaPermanente]
   plenoPuedeAvocar := true
   indelegables := [.reformaConstitucional, .cuestionesInternacionales, .leyOrganica,
     .leyDeBases, .presupuestosGenerales]
   titularesInvestigacion := [.congreso, .senado, .ambasConjuntamente]
   conclusionesVinculanTribunales := false
+  conclusionesAfectanResolucionesJudiciales := false
   destinatarioInvestigacion := .ministerioFiscal
   comparecenciaObligatoria := true
   peticionesPorEscrito := true
@@ -542,6 +595,24 @@ def vigente : Reglas where
 /-- Norma a la que remite un apartado del Capítulo, si remite a alguna. -/
 def Reglas.remision (r : Reglas) (ref : Ref) : Option Remision :=
   (r.remisiones.find? (·.1 == ref)).map (·.2)
+
+/-! ## Proporción (arts. 68.2, 69.5 y 78.1) -/
+
+/-- Suma de los pesos de las partes de un reparto. -/
+def pesoTotal (partes : List (Nat × Nat)) : Nat := (partes.map (·.1)).sum
+
+/-- Suma de los puestos asignados a las partes de un reparto. -/
+def asignadoTotal (partes : List (Nat × Nat)) : Nat := (partes.map (·.2)).sum
+
+/-- Un reparto de puestos entre partes `(peso, asignado)` está en proporción a
+los pesos, con la tolerancia dada, si lo asignado a cada parte no se aparta
+más de `tolerancia` puestos de su cuota exacta
+`asignadoTotal * peso / pesoTotal`. La comparación se hace multiplicando por
+`pesoTotal`, sin dividir. Helper de los arts. 68.2, 69.5 y 78.1. -/
+def enProporcion (tolerancia : Nat) (partes : List (Nat × Nat)) : Bool :=
+  partes.all fun x =>
+    x.2 * pesoTotal partes ≤ asignadoTotal partes * x.1 + tolerancia * pesoTotal partes &&
+    asignadoTotal partes * x.1 ≤ x.2 * pesoTotal partes + tolerancia * pesoTotal partes
 
 /-! ## Las Cortes Generales (art. 66) -/
 
@@ -618,29 +689,51 @@ def Reglas.minimoInicialRespetado (r : Reglas) (p : Reparto) : Bool :=
   (p.minimoInicial ≥ 1 && p.provincias.all fun c => c.escanos ≥ p.minimoInicial)
 
 /-- Art. 68.2: "distribuyendo los demás en proporción a la población".
-
-INTERPRETACIÓN: el texto no fija la fórmula de proporción. Se comprueba la
-condición necesaria que cumple toda fórmula proporcional sobre un mínimo
-igual para todas: una provincia con más habitantes no recibe menos escaños
-que otra con menos. Se rechaza exigir una fórmula concreta (restos mayores,
-D'Hondt), que es decisión del legislador. -/
+Condición necesaria de toda fórmula proporcional sobre un mínimo igual para
+todas: una provincia con más habitantes no recibe menos escaños que otra con
+menos. No basta por sí sola; la proporción la exige
+`Reglas.repartoProporcional`. -/
 def Reglas.repartoMonotono (r : Reglas) (p : Reparto) : Bool :=
   !r.restoProporcionalPoblacion ||
   p.provincias.all fun a => p.provincias.all fun b =>
     !(a.habitantes > b.habitantes) || a.escanos ≥ b.escanos
 
+/-- Art. 68.2: escaños que cada provincia recibe antes de repartir "los
+demás": el mínimo inicial, si las reglas lo exigen. -/
+def Reglas.baseReparto (r : Reglas) (p : Reparto) : Nat :=
+  if r.exigeMinimoInicial then p.minimoInicial else 0
+
+/-- Art. 68.2: "los demás" Diputados de cada provincia, con su población. -/
+def Reglas.demasEscanos (r : Reglas) (p : Reparto) : List (Nat × Nat) :=
+  p.provincias.map fun c => (c.habitantes, c.escanos - r.baseReparto p)
+
+/-- Art. 68.2: "distribuyendo los demás en proporción a la población": los
+escaños que cada provincia recibe por encima del mínimo inicial no se apartan
+de su cuota exacta de población más de la tolerancia de las reglas.
+
+INTERPRETACIÓN: la proporción se mide sobre "los demás", es decir, sobre los
+escaños que quedan tras descontar el mínimo inicial de cada provincia, y
+entre las provincias. Los Diputados de Ceuta y Melilla los fija el texto y
+quedan fuera de la cuenta. Se rechaza medirla sobre el total de escaños de
+cada provincia, que haría desproporcionado todo reparto con mínimo inicial. -/
+def Reglas.repartoProporcional (r : Reglas) (p : Reparto) : Bool :=
+  !r.restoProporcionalPoblacion || enProporcion r.toleranciaProporcion (r.demasEscanos p)
+
 /-- Arts. 68.1 y 68.2: el reparto es válido si el total está en rango, cada
-provincia tiene el mínimo inicial, los demás escaños siguen a la población y
-cada población nombrada tiene exactamente los Diputados que le da el texto. -/
+provincia tiene el mínimo inicial, los demás escaños se distribuyen en
+proporción a la población y cada población nombrada tiene exactamente los
+Diputados que le da el texto. -/
 def Reglas.repartoValido (r : Reglas) (p : Reparto) : Bool :=
   r.tamanoCongresoValido p.total && r.minimoInicialRespetado p &&
-  r.repartoMonotono p && r.poblacionesRepartoValidas p
+  r.repartoMonotono p && r.repartoProporcional p && r.poblacionesRepartoValidas p
 
 /-- Arts. 68.4 y 69.6: el mandato termina a los años fijados desde la elección
-o el día de la disolución. -/
+o el día de la disolución. El tiempo transcurrido se recibe en años, así que
+la duración solo se compara si las reglas la expresan en años. -/
 def mandatoTerminado (duracion : Plazo) (disolucionTermina : Bool)
     (aniosDesdeEleccion : Nat) (disuelta : Bool) : Bool :=
-  aniosDesdeEleccion ≥ duracion.cantidad || (disolucionTermina && disuelta)
+  (duracion.unidad == .anios && aniosDesdeEleccion ≥ duracion.cantidad) ||
+  (disolucionTermina && disuelta)
 
 /-- Art. 68.4: ¿ha terminado el mandato de los Diputados? -/
 def Reglas.mandatoCongresoTerminado (r : Reglas) (aniosDesdeEleccion : Nat)
@@ -681,6 +774,7 @@ INTERPRETACIÓN: "entre los treinta días y sesenta días" incluye los dos
 extremos, y los plazos se cuentan en días naturales. Se rechaza excluir el
 día trigésimo o el sexagésimo. -/
 def Reglas.eleccionesEnPlazo (r : Reglas) (c : Calendario) : Bool :=
+  r.eleccionesDesde.unidad == .dias && r.eleccionesHasta.unidad == .dias &&
   r.eleccionesDesde.cantidad ≤ c.diaElecciones &&
   c.diaElecciones ≤ r.eleccionesHasta.cantidad
 
@@ -691,9 +785,18 @@ INTERPRETACIÓN: "deberá ser convocado dentro de los veinticinco días
 siguientes" se refiere al día para el que se le convoca, no al día en que se
 firma la convocatoria. Se rechaza la lectura que se conforma con dictar en
 plazo una convocatoria para fecha posterior, que dejaría el plazo sin
-efecto. -/
+efecto.
+
+INTERPRETACIÓN: "los veinticinco días siguientes a la celebración de las
+elecciones" empiezan el día posterior al de las elecciones: el primero de
+ellos es el día siguiente y el último el vigésimo quinto. Se rechaza contar
+el propio día de las elecciones como uno de los "siguientes".
+
+El calendario se cuenta en días, así que los plazos solo se comparan si las
+reglas los expresan en días. -/
 def Reglas.congresoElectoEnPlazo (r : Reglas) (c : Calendario) : Bool :=
-  c.diaElecciones ≤ c.diaCongresoElecto &&
+  r.convocatoriaCongresoElecto.unidad == .dias &&
+  c.diaElecciones < c.diaCongresoElecto &&
   c.diaCongresoElecto ≤ c.diaElecciones + r.convocatoriaCongresoElecto.cantidad
 
 /-- Art. 68.6: el calendario cumple los dos plazos. -/
@@ -750,6 +853,38 @@ exista en ella. -/
 def Reglas.designante (r : Reglas) (existe : Designante → Bool) : Option Designante :=
   r.designantes.find? existe
 
+/-- Un grupo de la Asamblea legislativa de una Comunidad Autónoma y los
+Senadores designados a propuesta suya (art. 69.5). -/
+structure GrupoDesignacion where
+  miembros : Nat
+  senadores : Nat
+  deriving DecidableEq, Repr
+
+/-- La designación de Senadores por una Comunidad Autónoma (art. 69.5). -/
+structure Designacion where
+  /-- Habitantes del territorio de la Comunidad. -/
+  habitantes : Nat
+  /-- Órgano que designa. -/
+  organo : Designante
+  grupos : List GrupoDesignacion
+  deriving Repr
+
+/-- Art. 69.5: la designación es válida si la hace el órgano que corresponde
+en esa Comunidad, designa exactamente los Senadores que da su población y
+asegura la representación proporcional.
+
+INTERPRETACIÓN: la "adecuada representación proporcional" se refiere a los
+grupos de la Asamblea legislativa: los Senadores designados se reparten entre
+ellos en proporción a sus miembros, dentro de la tolerancia de las reglas. Se
+rechaza leerla como proporción territorial o de población, que el propio
+apartado ya fija con el Senador por millón de habitantes. -/
+def Reglas.designacionValida (r : Reglas) (existe : Designante → Bool) (d : Designacion) :
+    Bool :=
+  r.designante existe == some d.organo &&
+  (d.grupos.map (·.senadores)).sum == r.senadoresDesignados d.habitantes &&
+  (!r.designacionProporcional ||
+    enProporcion r.toleranciaProporcion (d.grupos.map fun g => (g.miembros, g.senadores)))
+
 /-- Art. 69.6: ¿ha terminado el mandato de los Senadores? -/
 def Reglas.mandatoSenadoTerminado (r : Reglas) (aniosDesdeEleccion : Nat)
     (disuelta : Bool) : Bool :=
@@ -765,10 +900,20 @@ def Reglas.incursoEnCausa (r : Reglas) (cargos : List Cargo) : Bool :=
   cargos.any fun c => r.inelegibles.contains c &&
     !cargos.any fun e => r.excepcionesInelegibilidad.contains (c, e)
 
-/-- Art. 70.1: la ley electoral respeta el contenido mínimo ("en todo caso")
-si sus causas comprenden todas las del texto. Puede añadir otras. -/
+/-- Art. 70.1.b: cargos que el texto exceptúa de alguna causa. -/
+def Reglas.exceptuados (r : Reglas) : List Cargo := r.excepcionesInelegibilidad.map (·.2)
+
+/-- Art. 70.1: la ley electoral es conforme si sus causas comprenden todas
+las del texto ("en todo caso") y no alcanzan a los cargos que el texto
+exceptúa.
+
+INTERPRETACIÓN: "con la excepción de los miembros del Gobierno" limita a la
+ley electoral, además de recortar el mínimo: una ley que hace causa de
+inelegibilidad o incompatibilidad la condición de miembro del Gobierno no
+respeta la excepción. Se rechaza leerla como simple exclusión del mínimo que
+la ley podría volver a incluir a su arbitrio. -/
 def Reglas.leyElectoralConforme (r : Reglas) (causasLey : List Cargo) : Bool :=
-  r.inelegibles.all causasLey.contains
+  r.inelegibles.all causasLey.contains && !r.exceptuados.any causasLey.contains
 
 /-- Art. 71.1: ¿responde un Diputado o Senador por una opinión? -/
 def Reglas.respondePorOpinion (r : Reglas) (enEjercicioDeFunciones : Bool) : Bool :=
@@ -787,6 +932,11 @@ extenderla a quien ya no es Diputado ni Senador. -/
 def Reglas.puedeSerProcesado (r : Reglas) (duranteMandato autorizadoPorCamara : Bool) :
     Bool :=
   !(r.exigeSuplicatorio && duranteMandato) || autorizadoPorCamara
+
+/-- Art. 71.3: ¿es competente esa Sala de ese órgano en las causas contra
+Diputados y Senadores? -/
+def Reglas.competenteEnCausa (r : Reglas) (o : Organo) (s : Sala) : Bool :=
+  r.fuero == o && r.salaFuero.all (· == s)
 
 /-- Art. 71.4: órgano que fija la asignación de los miembros de una Cámara. -/
 def Reglas.fijaAsignacion (r : Reglas) (c : Camara) : Option Organo :=
@@ -902,9 +1052,14 @@ structure ComisionMixta where
   deriving Repr
 
 /-- Art. 74.2: la Comisión se compone de igual número de Diputados y
-Senadores. -/
+Senadores.
+
+INTERPRETACIÓN: una Comisión "compuesta de ... Diputados y Senadores" tiene al
+menos uno de cada clase. Se rechaza tener por paritaria a la Comisión vacía,
+que abriría la decisión final del Congreso sin intento real de acuerdo. -/
 def Reglas.comisionValida (r : Reglas) (c : ComisionMixta) : Bool :=
-  !r.comisionMixtaParitaria || c.diputados == c.senadores
+  c.diputados ≥ 1 && c.senadores ≥ 1 &&
+  (!r.comisionMixtaParitaria || c.diputados == c.senadores)
 
 /-- La tramitación de una decisión del art. 74.2: Cámara que la inició,
 votación inicial, Comisión Mixta si no hubo acuerdo y decisión final del
@@ -947,18 +1102,34 @@ que toca estas materias? -/
 def Reglas.delegable (r : Reglas) (materias : List Materia) : Bool :=
   r.delegacionEnComision && !materias.any r.indelegables.contains
 
+/-- Art. 75.2: ¿cabe delegar la aprobación de leyes en esa clase de
+Comisión? -/
+def Reglas.comisionDelegable (r : Reglas) (clase : ClaseComision) : Bool :=
+  r.comisionesDelegables.contains clase
+
 /-- Arts. 75.2 y 75.3: ¿puede la Comisión aprobar el texto con competencia
-legislativa plena? Hace falta delegación válida y que el Pleno no haya
-recabado el debate y la votación. -/
-def Reglas.apruebaComision (r : Reglas) (materias : List Materia)
+legislativa plena? Hace falta que sea de la clase en la que cabe delegar,
+delegación válida y que el Pleno no haya recabado el debate y la votación. -/
+def Reglas.apruebaComision (r : Reglas) (clase : ClaseComision) (materias : List Materia)
     (delegado plenoRecaba : Bool) : Bool :=
-  delegado && r.delegable materias && !(r.plenoPuedeAvocar && plenoRecaba)
+  r.comisionDelegable clase && delegado && r.delegable materias &&
+  !(r.plenoPuedeAvocar && plenoRecaba)
 
 /-! ## Investigación y peticiones (arts. 76 y 77) -/
 
 /-- Art. 76.1: ¿puede nombrar una Comisión de investigación? -/
 def Reglas.puedeInvestigar (r : Reglas) (t : TitularInvestigacion) : Bool :=
   r.titularesInvestigacion.contains t
+
+/-- Art. 76.1: ¿está un Tribunal vinculado por las conclusiones de una
+Comisión de investigación? -/
+def Reglas.tribunalVinculado (r : Reglas) : Bool := r.conclusionesVinculanTribunales
+
+/-- Art. 76.1: ¿conserva su contenido una resolución judicial, según la
+contradigan o no las conclusiones de una Comisión de investigación? -/
+def Reglas.resolucionJudicialSubsiste (r : Reglas) (contradichaPorConclusiones : Bool) :
+    Bool :=
+  !(r.conclusionesAfectanResolucionesJudiciales && contradichaPorConclusiones)
 
 /-- Art. 76.1: ¿puede comunicarse el resultado de la investigación a este
 órgano para el ejercicio de las acciones oportunas? -/
@@ -996,16 +1167,15 @@ structure GrupoEnDiputacion where
   deriving DecidableEq, Repr
 
 /-- Art. 78.1: la composición es válida si alcanza el mínimo de miembros y
-respeta la proporción.
-
-INTERPRETACIÓN: "en proporción a su importancia numérica" no fija fórmula.
-Se comprueba la condición necesaria: un grupo con más miembros no tiene
-menos puestos que otro con menos. Se rechaza exigir una fórmula concreta de
-reparto. -/
+respeta la proporción: un grupo con más miembros no tiene menos puestos que
+otro con menos, y los puestos de cada grupo no se apartan de su cuota exacta
+más de la tolerancia de las reglas. -/
 def Reglas.diputacionValida (r : Reglas) (grupos : List GrupoEnDiputacion) : Bool :=
   (grupos.map (·.puestos)).sum ≥ r.minDiputacionPermanente &&
   (!r.diputacionProporcional ||
-    grupos.all fun a => grupos.all fun b => !(a.miembros > b.miembros) || a.puestos ≥ b.puestos)
+    ((grupos.all fun a => grupos.all fun b =>
+        !(a.miembros > b.miembros) || a.puestos ≥ b.puestos) &&
+      enProporcion r.toleranciaProporcion (grupos.map fun g => (g.miembros, g.puestos))))
 
 /-- Art. 78.2: ¿puede la Diputación Permanente ejercer la función en esa
 situación de la Cámara? -/
@@ -1028,9 +1198,8 @@ def Reglas.debeDarCuenta (r : Reglas) (camaraReunida : Bool) : Bool :=
 /-! ## Acuerdos, voto y publicidad (arts. 79 y 80) -/
 
 /-- Art. 79.1: hay quórum si asiste más de la fracción exigida de los
-miembros. -/
-def Reglas.hayQuorum (r : Reglas) (v : Votacion) : Bool :=
-  r.quorum.2 * v.presentes > r.quorum.1 * v.miembros
+miembros. Es `Votacion.hayQuorum` de `Base` con la fracción de las reglas. -/
+def Reglas.hayQuorum (r : Reglas) (v : Votacion) : Bool := v.hayQuorum r.quorum
 
 /-- Una mayoría especial que se invoca para un acuerdo (art. 79.2). -/
 structure MayoriaEspecial where
@@ -1052,31 +1221,70 @@ def Reglas.mayoriaAplicable (r : Reglas) : Option MayoriaEspecial → Mayoria
   | some e => if r.especialAdmitida e then e.mayoria else r.mayoriaGeneral
   | none => r.mayoriaGeneral
 
+/-- Art. 79.1: la Cámara adopta un acuerdo por la mayoría `m` si está reunida
+reglamentariamente, la votación es coherente y con quórum (`Votacion.valida`
+de `Base`, con la fracción de las reglas) y alcanza esa mayoría. -/
+def Reglas.acuerdoCon (r : Reglas) (m : Mayoria) (reunidaReglamentariamente : Bool)
+    (v : Votacion) : Bool :=
+  (!r.exigeReunionReglamentaria || reunidaReglamentariamente) && v.valida r.quorum &&
+  m.alcanzada v
+
 /-- Arts. 79.1 y 79.2: el acuerdo es válido si la Cámara está reunida
-reglamentariamente, hay quórum y la votación alcanza la mayoría que rige. -/
+reglamentariamente, hay quórum y la votación alcanza la mayoría que rige.
+
+La mayoría general es la `Mayoria.simple` de `Base`: más votos a favor que en
+contra entre los presentes. Con esa lectura la abstención no cuenta en
+contra, y un solo voto a favor aprueba el acuerdo si el resto del quórum se
+abstiene (`acuerdoValido_abstencion_del_quorum`). La lectura alternativa de
+"mayoría de los miembros presentes", más de la mitad de los presentes, lo
+impediría; `Base` la rechaza y aquí se deja constancia de la consecuencia. -/
 def Reglas.acuerdoValido (r : Reglas) (reunidaReglamentariamente : Bool) (v : Votacion)
     (especial : Option MayoriaEspecial := none) : Bool :=
-  (!r.exigeReunionReglamentaria || reunidaReglamentariamente) && r.hayQuorum v &&
-  (r.mayoriaAplicable especial).alcanzada v
+  r.acuerdoCon (r.mayoriaAplicable especial) reunidaReglamentariamente v
 
 /-- Art. 79.3: ¿cuenta el voto? Solo el emitido por el propio Diputado o
 Senador. -/
 def Reglas.votoValido (r : Reglas) (emitidoPorElTitular : Bool) : Bool :=
   !r.votoPersonalIndelegable || emitidoPorElTitular
 
-/-- Art. 80: ¿es pública la sesión plenaria? Lo es salvo acuerdo en contrario
-de la Cámara por la mayoría exigida, o disposición del Reglamento.
+/-- El acuerdo de una Cámara contrario a la publicidad de una sesión plenaria
+(art. 80). -/
+structure AcuerdoEnContrario where
+  /-- Vía por la que se adopta. -/
+  base : BaseAcuerdoEnContrario
+  reunidaReglamentariamente : Bool
+  votacion : Votacion
+  /-- Hecho del caso: el Reglamento de la Cámara prevé el acuerdo y este se
+  adopta conforme a él. Solo cuenta en la vía del Reglamento. -/
+  conformeAlReglamento : Bool := false
+  deriving Repr
+
+/-- Art. 80: ¿vale el acuerdo en contrario? Por la vía propia, es un acuerdo
+de la Cámara con la mayoría que fija el artículo. Por la vía del Reglamento,
+es un acuerdo de la Cámara por la regla general del art. 79, previsto en el
+Reglamento y adoptado conforme a él.
 
 INTERPRETACIÓN: "adoptado por mayoría absoluta o con arreglo al Reglamento"
-ofrece dos vías alternativas. Se rechaza leerlas como requisitos
-acumulativos. -/
-def Reglas.sesionPublica (r : Reglas) (acuerdoEnContrario : Option Votacion)
-    (reglamentoLaHaceSecreta : Bool) : Bool :=
-  r.plenosPublicos &&
-  !(match acuerdoEnContrario with
-    | some v => r.mayoriaSesionSecreta.alcanzada v
-    | none => false) &&
-  !(r.secretaPorReglamento && reglamentoLaHaceSecreta)
+califica de dos maneras alternativas cómo se adopta el "acuerdo en contrario
+de cada Cámara": en las dos hay acuerdo. Se rechaza leerlas como requisitos
+acumulativos, y se rechaza que el Reglamento cierre por sí solo la sesión sin
+acuerdo alguno de la Cámara.
+
+INTERPRETACIÓN: el acuerdo adoptado "con arreglo al Reglamento" sigue siendo
+un acuerdo de la Cámara y se somete al art. 79: reunión reglamentaria, quórum
+y mayoría general. Se rechaza que el Reglamento pueda rebajar esas
+condiciones o fijarle otra mayoría, que el art. 79.2 solo le permite para la
+elección de personas. -/
+def Reglas.acuerdoEnContrarioValido (r : Reglas) (a : AcuerdoEnContrario) : Bool :=
+  match a.base with
+  | .mayoriaPropia => r.acuerdoCon r.mayoriaSesionSecreta a.reunidaReglamentariamente a.votacion
+  | .reglamento => r.secretaPorReglamento && a.conformeAlReglamento &&
+      r.acuerdoValido a.reunidaReglamentariamente a.votacion
+
+/-- Art. 80: ¿es pública la sesión plenaria? Lo es salvo acuerdo en contrario
+de la Cámara, válido por una de las dos vías. -/
+def Reglas.sesionPublica (r : Reglas) (acuerdo : Option AcuerdoEnContrario) : Bool :=
+  r.plenosPublicos && !acuerdo.any r.acuerdoEnContrarioValido
 
 /-! ## Consecuencias -/
 
@@ -1125,7 +1333,7 @@ theorem repartoValido_rango (r : Reglas) (p : Reparto) (h : r.repartoValido p) :
     r.minDiputados ≤ p.total ∧ p.total ≤ r.maxDiputados := by
   simp only [Reglas.repartoValido, Reglas.tamanoCongresoValido, Bool.and_eq_true,
     decide_eq_true_eq] at h
-  exact h.1.1.1
+  exact h.1.1.1.1
 
 /-- El mínimo inicial acota el número de provincias: en un reparto válido,
 mínimo por provincias no supera el máximo de Diputados. Con el máximo vigente
@@ -1136,32 +1344,103 @@ theorem repartoValido_cota_provincias (r : Reglas) (p : Reparto)
   have hr := (repartoValido_rango r p h).2
   simp only [Reglas.repartoValido, Reglas.minimoInicialRespetado, hm, Bool.and_eq_true,
     Bool.not_true, Bool.false_or, decide_eq_true_eq, List.all_eq_true] at h
-  have hs := sum_ge_of_all_ge (·.escanos) p.minimoInicial p.provincias h.1.1.2.2
+  have hs := sum_ge_of_all_ge (·.escanos) p.minimoInicial p.provincias h.1.1.1.2.2
   simp only [Reparto.total, Reparto.escanosProvincias] at hr
   omega
+
+/-- En un reparto válido toda provincia tiene al menos el mínimo inicial. -/
+theorem repartoValido_provincia_minimo (r : Reglas) (p : Reparto)
+    (hm : r.exigeMinimoInicial = true) (h : r.repartoValido p) :
+    ∀ c ∈ p.provincias, c.escanos ≥ p.minimoInicial := by
+  simp only [Reglas.repartoValido, Reglas.minimoInicialRespetado, hm, Bool.and_eq_true,
+    Bool.not_true, Bool.false_or, decide_eq_true_eq, List.all_eq_true] at h
+  exact h.1.1.1.2.2
 
 /-- En un reparto válido toda provincia tiene al menos un Diputado. -/
 theorem repartoValido_provincia_representada (r : Reglas) (p : Reparto)
     (hm : r.exigeMinimoInicial = true) (h : r.repartoValido p) :
     ∀ c ∈ p.provincias, c.escanos ≥ 1 := by
+  have hmin := repartoValido_provincia_minimo r p hm h
   simp only [Reglas.repartoValido, Reglas.minimoInicialRespetado, hm, Bool.and_eq_true,
     Bool.not_true, Bool.false_or, decide_eq_true_eq, List.all_eq_true] at h
   intro c hc
-  have := h.1.1.2.2 c hc
+  have := hmin c hc
+  have := h.1.1.1.2.1
+  omega
+
+/-- En un reparto en proporción, lo asignado a cada parte queda a no más de
+la tolerancia de su cuota exacta, comparadas sin dividir. -/
+theorem enProporcion_cota (tol : Nat) (partes : List (Nat × Nat))
+    (h : enProporcion tol partes) (x : Nat × Nat) (hx : x ∈ partes) :
+    x.2 * pesoTotal partes ≤ asignadoTotal partes * x.1 + tol * pesoTotal partes ∧
+    asignadoTotal partes * x.1 ≤ x.2 * pesoTotal partes + tol * pesoTotal partes := by
+  simp only [enProporcion, List.all_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact h x hx
+
+/-- En un reparto en proporción, dos partes de igual peso no difieren en más
+del doble de la tolerancia. -/
+theorem enProporcion_pesos_iguales (tol : Nat) (partes : List (Nat × Nat))
+    (h : enProporcion tol partes) (a b : Nat × Nat) (ha : a ∈ partes) (hb : b ∈ partes)
+    (hw : a.1 = b.1) (hp : 0 < pesoTotal partes) : a.2 ≤ b.2 + 2 * tol := by
+  have h1 := (enProporcion_cota tol partes h a ha).1
+  have h2 := (enProporcion_cota tol partes h b hb).2
+  rw [hw] at h1
+  apply Nat.le_of_mul_le_mul_right _ hp
+  rw [Nat.add_mul, Nat.mul_assoc]
+  omega
+
+/-- Con cualesquiera reglas que exijan la proporción, en un reparto válido
+dos provincias de igual población no difieren en más del doble de la
+tolerancia. -/
+theorem repartoValido_provincias_iguales (r : Reglas) (p : Reparto)
+    (hm : r.exigeMinimoInicial = true) (hprop : r.restoProporcionalPoblacion = true)
+    (h : r.repartoValido p) (a b : ProvinciaReparto) (ha : a ∈ p.provincias)
+    (hb : b ∈ p.provincias) (hw : a.habitantes = b.habitantes)
+    (hp : 0 < (p.provincias.map (·.habitantes)).sum) :
+    a.escanos ≤ b.escanos + 2 * r.toleranciaProporcion := by
+  have hmin := repartoValido_provincia_minimo r p hm h
+  simp only [Reglas.repartoValido, Reglas.repartoProporcional, hprop, Bool.and_eq_true,
+    Bool.not_true, Bool.false_or] at h
+  have hpeso : pesoTotal (r.demasEscanos p) = (p.provincias.map (·.habitantes)).sum := by
+    simp [pesoTotal, Reglas.demasEscanos, List.map_map, Function.comp_def]
+  have := enProporcion_pesos_iguales r.toleranciaProporcion (r.demasEscanos p) h.1.2
+    (a.habitantes, a.escanos - r.baseReparto p) (b.habitantes, b.escanos - r.baseReparto p)
+    (List.mem_map.2 ⟨a, ha, rfl⟩) (List.mem_map.2 ⟨b, hb, rfl⟩) hw (hpeso ▸ hp)
+  have hbase : r.baseReparto p = p.minimoInicial := by simp [Reglas.baseReparto, hm]
+  have := hmin a ha
+  have := hmin b hb
+  simp only [hbase] at *
   omega
 
 /-- Un reparto de 348 Diputados en tres provincias más Ceuta y Melilla es
 válido; deja de serlo si Ceuta recibe dos Diputados, si falta Melilla, o si
 la provincia más poblada recibe menos que otra. -/
 example :
-    vigente.repartoValido ⟨2, [⟨6000000, 200⟩, ⟨3000000, 100⟩, ⟨90000, 48⟩],
+    vigente.repartoValido ⟨2, [⟨6000000, 206⟩, ⟨3000000, 104⟩, ⟨1000000, 36⟩],
       [(.ceuta, 1), (.melilla, 1)]⟩ = true ∧
-    vigente.repartoValido ⟨2, [⟨6000000, 200⟩, ⟨3000000, 100⟩, ⟨90000, 48⟩],
+    vigente.repartoValido ⟨2, [⟨6000000, 206⟩, ⟨3000000, 104⟩, ⟨1000000, 36⟩],
       [(.ceuta, 2), (.melilla, 1)]⟩ = false ∧
-    vigente.repartoValido ⟨2, [⟨6000000, 200⟩, ⟨3000000, 100⟩, ⟨90000, 48⟩],
+    vigente.repartoValido ⟨2, [⟨6000000, 206⟩, ⟨3000000, 104⟩, ⟨1000000, 36⟩],
       [(.ceuta, 1)]⟩ = false ∧
-    vigente.repartoValido ⟨2, [⟨6000000, 100⟩, ⟨3000000, 200⟩, ⟨90000, 48⟩],
+    vigente.repartoValido ⟨2, [⟨6000000, 104⟩, ⟨3000000, 206⟩, ⟨1000000, 36⟩],
       [(.ceuta, 1), (.melilla, 1)]⟩ = false := by decide
+
+/-- La monotonía no basta: 297 escaños frente a 1 entre dos provincias casi
+iguales respetan el rango, el mínimo y el orden de poblaciones, pero no la
+proporción, y el reparto no es válido. Repartidos 149 y 149, sí. -/
+example :
+    vigente.repartoMonotono ⟨1, [⟨1000001, 297⟩, ⟨1000000, 1⟩],
+      [(.ceuta, 1), (.melilla, 1)]⟩ = true ∧
+    vigente.repartoValido ⟨1, [⟨1000001, 297⟩, ⟨1000000, 1⟩],
+      [(.ceuta, 1), (.melilla, 1)]⟩ = false ∧
+    vigente.repartoValido ⟨1, [⟨1000001, 149⟩, ⟨1000000, 149⟩],
+      [(.ceuta, 1), (.melilla, 1)]⟩ = true := by decide
+
+/-- Las unidades de los plazos cuentan: con la ventana electoral expresada en
+meses, ningún calendario contado en días la cumple. -/
+example (c : Calendario) :
+    ({ vigente with eleccionesDesde := meses 30 } : Reglas).calendarioValido c = false := by
+  simp [Reglas.calendarioValido, Reglas.eleccionesEnPlazo]
 
 /-- Un Congreso de 350 Diputados está en rango; uno de 299 o de 401, no. -/
 example : vigente.tamanoCongresoValido 350 = true ∧
@@ -1173,7 +1452,7 @@ ella termina al cumplirse los cuatro años y no antes. -/
 theorem mandato_congreso_vigente (a : Nat) :
     vigente.mandatoCongresoTerminado a true = true ∧
     (vigente.mandatoCongresoTerminado a false = true ↔ a ≥ 4) := by
-  simp [Reglas.mandatoCongresoTerminado, mandatoTerminado, vigente]
+  simp [Reglas.mandatoCongresoTerminado, mandatoTerminado, vigente, anios]
 
 /-- El español en pleno uso de sus derechos políticos es elector y elegible
 aunque se encuentre fuera de España. -/
@@ -1182,33 +1461,52 @@ theorem elector_fuera_de_espana :
     vigente.electorYElegible ⟨true, false, false⟩ = false ∧
     vigente.electorYElegible ⟨false, true, false⟩ = false := by decide
 
-/-- Con cualesquiera reglas, un calendario válido reúne al Congreso electo, a
-más tardar, al sumar el plazo máximo de elecciones y el de convocatoria. -/
+/-- Con cualesquiera reglas, un calendario válido reúne al Congreso electo
+después del primer día posible de elecciones y, a más tardar, al sumar el
+plazo máximo de elecciones y el de convocatoria. -/
 theorem calendarioValido_cota (r : Reglas) (c : Calendario) (h : r.calendarioValido c) :
-    r.eleccionesDesde.cantidad ≤ c.diaCongresoElecto ∧
+    r.eleccionesDesde.cantidad < c.diaCongresoElecto ∧
     c.diaCongresoElecto ≤
       r.eleccionesHasta.cantidad + r.convocatoriaCongresoElecto.cantidad := by
   simp only [Reglas.calendarioValido, Reglas.eleccionesEnPlazo,
     Reglas.congresoElectoEnPlazo, Bool.and_eq_true, decide_eq_true_eq] at h
   omega
 
+/-- Con cualesquiera reglas, en un calendario válido el Congreso electo se
+reúne después del día de las elecciones, nunca ese mismo día. -/
+theorem calendarioValido_dia_siguiente (r : Reglas) (c : Calendario)
+    (h : r.calendarioValido c) : c.diaElecciones < c.diaCongresoElecto := by
+  simp only [Reglas.calendarioValido, Reglas.congresoElectoEnPlazo, Bool.and_eq_true,
+    decide_eq_true_eq] at h
+  exact h.2.1.2
+
 /-- Con el texto vigente, entre la terminación del mandato y la reunión del
-Congreso electo pasan como mínimo 30 días y como máximo 85. -/
+Congreso electo pasan como mínimo 31 días y como máximo 85. -/
 theorem calendario_vigente (c : Calendario) (h : vigente.calendarioValido c) :
-    30 ≤ c.diaCongresoElecto ∧ c.diaCongresoElecto ≤ 85 :=
+    31 ≤ c.diaCongresoElecto ∧ c.diaCongresoElecto ≤ 85 :=
   calendarioValido_cota vigente c h
 
-/-- La cota de 85 días se alcanza: elecciones el día 60 y Congreso el 85. -/
+/-- La cota de 85 días se alcanza: elecciones el día 60 y Congreso el 85. El
+Congreso electo no puede reunirse el mismo día de las elecciones, y sí el
+siguiente. -/
 example : vigente.calendarioValido ⟨60, 85⟩ = true ∧
     vigente.calendarioValido ⟨60, 86⟩ = false ∧
-    vigente.calendarioValido ⟨29, 40⟩ = false := by decide
+    vigente.calendarioValido ⟨29, 40⟩ = false ∧
+    vigente.calendarioValido ⟨30, 30⟩ = false ∧
+    vigente.calendarioValido ⟨30, 31⟩ = true := by decide
 
-/-- Siempre existe un calendario válido si la ventana de elecciones no está
-vacía. -/
+/-- Siempre existe un calendario válido si los plazos están en días, la
+ventana de elecciones no está vacía y el plazo de convocatoria es de al menos
+un día: elecciones el primer día posible y Congreso al día siguiente. -/
 theorem calendario_posible (r : Reglas)
-    (h : r.eleccionesDesde.cantidad ≤ r.eleccionesHasta.cantidad) :
-    r.calendarioValido ⟨r.eleccionesDesde.cantidad, r.eleccionesDesde.cantidad⟩ = true := by
-  simp [Reglas.calendarioValido, Reglas.eleccionesEnPlazo, Reglas.congresoElectoEnPlazo, h]
+    (hd : r.eleccionesDesde.unidad = .dias) (hh : r.eleccionesHasta.unidad = .dias)
+    (hc : r.convocatoriaCongresoElecto.unidad = .dias)
+    (h : r.eleccionesDesde.cantidad ≤ r.eleccionesHasta.cantidad)
+    (h1 : 0 < r.convocatoriaCongresoElecto.cantidad) :
+    r.calendarioValido ⟨r.eleccionesDesde.cantidad, r.eleccionesDesde.cantidad + 1⟩ = true := by
+  simp only [Reglas.calendarioValido, Reglas.eleccionesEnPlazo, Reglas.congresoElectoEnPlazo,
+    hd, hh, hc, Bool.and_eq_true, decide_eq_true_eq, beq_self_eq_true, true_and]
+  omega
 
 /-! ### Art. 69 -/
 
@@ -1284,6 +1582,28 @@ theorem designante_vigente :
     vigente.designante (· == .organoColegiadoSuperior) = some .organoColegiadoSuperior := by
   decide
 
+/-- Una Comunidad de 3,2 millones de habitantes designa cuatro Senadores. Con
+grupos de 60, 40 y 10 miembros, repartirlos 2, 2 y 0 asegura la representación
+proporcional; dárselos todos al grupo mayor, no. Tampoco vale designar tres,
+ni que designe el órgano colegiado superior si existe Asamblea. -/
+example :
+    vigente.designacionValida (fun _ => true)
+      ⟨3200000, .asambleaLegislativa, [⟨60, 2⟩, ⟨40, 2⟩, ⟨10, 0⟩]⟩ = true ∧
+    vigente.designacionValida (fun _ => true)
+      ⟨3200000, .asambleaLegislativa, [⟨60, 4⟩, ⟨40, 0⟩, ⟨10, 0⟩]⟩ = false ∧
+    vigente.designacionValida (fun _ => true)
+      ⟨3200000, .asambleaLegislativa, [⟨60, 2⟩, ⟨40, 1⟩, ⟨10, 0⟩]⟩ = false ∧
+    vigente.designacionValida (fun _ => true)
+      ⟨3200000, .organoColegiadoSuperior, [⟨60, 2⟩, ⟨40, 2⟩, ⟨10, 0⟩]⟩ = false := by decide
+
+/-- Con cualesquiera reglas, una designación válida designa exactamente los
+Senadores que corresponden a la población de la Comunidad. -/
+theorem designacionValida_numero (r : Reglas) (existe : Designante → Bool) (d : Designacion)
+    (h : r.designacionValida existe d) :
+    (d.grupos.map (·.senadores)).sum = r.senadoresDesignados d.habitantes := by
+  simp only [Reglas.designacionValida, Bool.and_eq_true, beq_iff_eq] at h
+  exact h.1.2
+
 /-! ### Arts. 70 y 71 -/
 
 /-- Un Magistrado en activo incurre en causa; un Ministro no, aunque sea alto
@@ -1301,14 +1621,33 @@ example : vigente.incursoEnCausa [.miembroGobierno, .militarOPoliciaEnActivo] = 
   decide
 
 /-- Una ley electoral que omite una de las causas del art. 70.1 no es
-conforme; una que añade otras, sí. -/
+conforme; la que las comprende todas, sí; y la que además alcanza a los
+miembros del Gobierno no respeta la excepción de la letra b. -/
 example :
     vigente.leyElectoralConforme [.componenteTribunalConstitucional,
       .altoCargoAdministracionEstado, .defensorDelPueblo, .magistradoJuezFiscalEnActivo,
       .militarOPoliciaEnActivo] = false ∧
     vigente.leyElectoralConforme [.componenteTribunalConstitucional,
       .altoCargoAdministracionEstado, .defensorDelPueblo, .magistradoJuezFiscalEnActivo,
-      .militarOPoliciaEnActivo, .miembroJuntaElectoral, .miembroGobierno] = true := by decide
+      .militarOPoliciaEnActivo, .miembroJuntaElectoral] = true ∧
+    vigente.leyElectoralConforme [.componenteTribunalConstitucional,
+      .altoCargoAdministracionEstado, .defensorDelPueblo, .magistradoJuezFiscalEnActivo,
+      .militarOPoliciaEnActivo, .miembroJuntaElectoral, .miembroGobierno] = false := by decide
+
+/-- Con el texto vigente, ninguna ley electoral conforme hace causa de la
+condición de miembro del Gobierno. -/
+theorem leyElectoralConforme_excepcion (causas : List Cargo)
+    (h : vigente.leyElectoralConforme causas) : causas.contains .miembroGobierno = false := by
+  simp only [Reglas.leyElectoralConforme, Bool.and_eq_true] at h
+  simpa [Reglas.exceptuados, vigente] using h.2
+
+/-- En las causas contra Diputados y Senadores es competente la Sala de lo
+Penal del Tribunal Supremo: no otra Sala del mismo Tribunal ni otro órgano. -/
+theorem fuero_vigente :
+    vigente.competenteEnCausa .tribunalSupremo .penal = true ∧
+    vigente.competenteEnCausa .tribunalSupremo .otra = false ∧
+    vigente.competenteEnCausa .juecesYTribunales .penal = false ∧
+    vigente.competenteEnCausa .tribunalConstitucional .penal = false := by decide
 
 /-- Durante el mandato, la detención exige flagrante delito y el
 procesamiento exige autorización de la Cámara. Fuera del mandato no rigen. -/
@@ -1421,7 +1760,8 @@ theorem aprobada74_iniciativa (r : Reglas) (t : Tramite74) (h : r.aprobada74 t) 
 
 /-- El Senado no puede bloquear: rechazados el texto inicial y el de la
 Comisión Mixta en el Senado, el Congreso decide por mayoría absoluta. Sin la
-Comisión, o con una Comisión no paritaria, la misma votación no basta. -/
+Comisión, con una Comisión no paritaria o con una Comisión vacía, la misma
+votación no basta. -/
 example :
     vigente.aprobada74
       { decision := art 94 1, iniciadaPor := .congreso
@@ -1436,7 +1776,19 @@ example :
       { decision := art 94 1, iniciadaPor := .congreso
         inicial := ⟨⟨350, 350, 180, 170⟩, ⟨266, 266, 120, 146⟩⟩
         comision := some ⟨8, 6, ⟨⟨350, 350, 180, 170⟩, ⟨266, 266, 120, 146⟩⟩⟩
+        congresoFinal := some ⟨350, 350, 176, 174⟩ } = false ∧
+    vigente.aprobada74
+      { decision := art 94 1, iniciadaPor := .congreso
+        inicial := ⟨⟨350, 350, 180, 170⟩, ⟨266, 266, 120, 146⟩⟩
+        comision := some ⟨0, 0, ⟨⟨350, 350, 180, 170⟩, ⟨266, 266, 120, 146⟩⟩⟩
         congresoFinal := some ⟨350, 350, 176, 174⟩ } = false := by decide
+
+/-- Con cualesquiera reglas, una Comisión Mixta válida tiene al menos un
+Diputado y un Senador. -/
+theorem comisionValida_no_vacia (r : Reglas) (c : ComisionMixta) (h : r.comisionValida c) :
+    1 ≤ c.diputados ∧ 1 ≤ c.senadores := by
+  simp only [Reglas.comisionValida, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact h.1
 
 /-! ### Arts. 75 a 78 -/
 
@@ -1460,9 +1812,23 @@ theorem delegable_append (r : Reglas) (a b : List Materia) (h : r.delegable (a +
 
 /-- Si el Pleno recaba el texto, la Comisión no lo aprueba, sea cual sea la
 materia. -/
-theorem avocacion_vigente (ms : List Materia) (delegado : Bool) :
-    vigente.apruebaComision ms delegado true = false := by
+theorem avocacion_vigente (k : ClaseComision) (ms : List Materia) (delegado : Bool) :
+    vigente.apruebaComision k ms delegado true = false := by
   simp [Reglas.apruebaComision, vigente]
+
+/-- Solo una Comisión Legislativa Permanente aprueba leyes por delegación:
+con la misma delegación sobre una ley ordinaria, una Comisión de
+investigación, una Comisión Mixta u otra Comisión no la aprueban. -/
+theorem delegacion_solo_legislativa_permanente (k : ClaseComision) :
+    vigente.apruebaComision k [.ordinaria] true false = true ↔ k = .legislativaPermanente := by
+  cases k <;> decide
+
+/-- Las conclusiones de una Comisión de investigación no vinculan a los
+Tribunales ni afectan a las resoluciones judiciales, las contradigan o no. -/
+theorem investigacion_y_jurisdiccion (contradicha : Bool) :
+    vigente.tribunalVinculado = false ∧
+    vigente.resolucionJudicialSubsiste contradicha = true := by
+  cases contradicha <;> decide
 
 /-- Una petición colectiva por escrito es admisible; la que presenta
 directamente una manifestación no lo es aunque vaya por escrito. -/
@@ -1481,11 +1847,31 @@ theorem diputacionValida_minimo (r : Reglas) (gs : List GrupoEnDiputacion)
   exact h.1
 
 /-- 21 puestos repartidos 10, 8 y 3 entre grupos de 170, 140 y 40 valen; 20
-puestos no, ni dar más puestos al grupo menor. -/
+puestos no, ni dar más puestos al grupo menor. Entre dos grupos iguales, 21 y
+0 no es proporción; 11 y 10, sí. -/
 example :
     vigente.diputacionValida [⟨170, 10⟩, ⟨140, 8⟩, ⟨40, 3⟩] = true ∧
     vigente.diputacionValida [⟨170, 10⟩, ⟨140, 8⟩, ⟨40, 2⟩] = false ∧
-    vigente.diputacionValida [⟨170, 8⟩, ⟨140, 10⟩, ⟨40, 3⟩] = false := by decide
+    vigente.diputacionValida [⟨170, 8⟩, ⟨140, 10⟩, ⟨40, 3⟩] = false ∧
+    vigente.diputacionValida [⟨175, 21⟩, ⟨175, 0⟩] = false ∧
+    vigente.diputacionValida [⟨175, 11⟩, ⟨175, 10⟩] = true := by decide
+
+/-- Con cualesquiera reglas que exijan la proporción, en una Diputación
+Permanente válida dos grupos de igual tamaño no difieren en más del doble de
+la tolerancia. -/
+theorem diputacionValida_grupos_iguales (r : Reglas) (gs : List GrupoEnDiputacion)
+    (hprop : r.diputacionProporcional = true) (h : r.diputacionValida gs)
+    (a b : GrupoEnDiputacion) (ha : a ∈ gs) (hb : b ∈ gs) (hw : a.miembros = b.miembros)
+    (hp : 0 < (gs.map (·.miembros)).sum) :
+    a.puestos ≤ b.puestos + 2 * r.toleranciaProporcion := by
+  simp only [Reglas.diputacionValida, hprop, Bool.and_eq_true, Bool.not_true,
+    Bool.false_or] at h
+  have hpeso : pesoTotal (gs.map fun g => (g.miembros, g.puestos)) =
+      (gs.map (·.miembros)).sum := by
+    simp [pesoTotal, List.map_map, Function.comp_def]
+  exact enProporcion_pesos_iguales r.toleranciaProporcion _ h.2.2
+    (a.miembros, a.puestos) (b.miembros, b.puestos)
+    (List.mem_map.2 ⟨a, ha, rfl⟩) (List.mem_map.2 ⟨b, hb, rfl⟩) hw (hpeso ▸ hp)
 
 /-- La Diputación Permanente asume las facultades de los arts. 86 y 116 solo
 con la Cámara disuelta o con el mandato expirado. -/
@@ -1517,39 +1903,71 @@ theorem diputacion_continuidad :
 de los miembros. -/
 theorem hayQuorum_vigente (v : Votacion) :
     vigente.hayQuorum v = true ↔ 2 * v.presentes > v.miembros := by
-  simp [Reglas.hayQuorum, vigente]
+  simp [Reglas.hayQuorum, Votacion.hayQuorum, vigente]
+
+/-- Con el texto vigente, una votación puede producir acuerdo exactamente
+cuando es coherente y asiste más de la mitad de los miembros. -/
+theorem valida_vigente (v : Votacion) :
+    v.valida vigente.quorum = true ↔ v.coherente ∧ 2 * v.presentes > v.miembros := by
+  simp [Votacion.valida, Votacion.hayQuorum, vigente]
+
+/-- El quórum de las reglas es el de `Base`: con cualesquiera reglas, todo
+acuerdo válido se adoptó sobre una votación `Votacion.valida` para la
+fracción `quorum`. -/
+theorem acuerdoValido_valida (r : Reglas) (b : Bool) (v : Votacion)
+    (e : Option MayoriaEspecial) (h : r.acuerdoValido b v e) : v.valida r.quorum = true := by
+  simp only [Reglas.acuerdoValido, Reglas.acuerdoCon, Bool.and_eq_true] at h
+  exact h.1.2
 
 /-- Todo acuerdo válido, cualquiera que sea la mayoría que lo rija, se adoptó
 en reunión reglamentaria y con más de la mitad de los miembros presentes. -/
 theorem acuerdoValido_quorum (b : Bool) (v : Votacion) (e : Option MayoriaEspecial)
     (h : vigente.acuerdoValido b v e) : b = true ∧ 2 * v.presentes > v.miembros := by
-  simp only [Reglas.acuerdoValido, Bool.and_eq_true, hayQuorum_vigente] at h
-  refine ⟨?_, h.1.2⟩
+  have hv := (valida_vigente v).1 (acuerdoValido_valida vigente b v e h)
+  simp only [Reglas.acuerdoValido, Reglas.acuerdoCon, Bool.and_eq_true] at h
+  refine ⟨?_, hv.2⟩
   simpa [vigente] using h.1.1
 
-/-- Regla general vigente: reunión reglamentaria, más de la mitad de los
-miembros presentes y más votos a favor que en contra. -/
+/-- Regla general vigente: reunión reglamentaria, votación coherente, más de
+la mitad de los miembros presentes y más votos a favor que en contra. -/
 theorem acuerdoValido_general (v : Votacion) :
     vigente.acuerdoValido true v = true ↔
-      2 * v.presentes > v.miembros ∧ v.aFavor > v.enContra := by
-  simp [Reglas.acuerdoValido, Reglas.mayoriaAplicable, Reglas.hayQuorum, vigente]
+      v.coherente ∧ 2 * v.presentes > v.miembros ∧ v.aFavor > v.enContra := by
+  have hr : (!vigente.exigeReunionReglamentaria || true) = true := by decide
+  have hm : vigente.mayoriaAplicable none = .simple := by decide
+  simp only [Reglas.acuerdoValido, Reglas.acuerdoCon, hr, hm, Bool.and_eq_true, true_and,
+    valida_vigente, Mayoria.alcanzada_simple, and_assoc]
 
 /-- Si nadie se abstiene, un acuerdo válido por la regla general reúne más de
 la cuarta parte de los miembros de la Cámara. -/
 theorem acuerdoValido_sin_abstenciones (v : Votacion)
     (hs : v.aFavor + v.enContra = v.presentes) (h : vigente.acuerdoValido true v) :
     4 * v.aFavor > v.miembros := by
-  have := (acuerdoValido_general v).1 h
+  obtain ⟨_, h1, h2⟩ := (acuerdoValido_general v).1 h
   omega
 
 /-- Con el quórum mínimo y sin votos en contra, un solo voto a favor basta,
 cualquiera que sea el tamaño de la Cámara: la abstención no cuenta como voto
 en contra. -/
-theorem acuerdoValido_quorum_minimo (n : Nat) :
+theorem acuerdoValido_quorum_minimo (n : Nat) (hn : 0 < n) :
     vigente.acuerdoValido true ⟨n, n / 2 + 1, 1, 0⟩ = true := by
   rw [acuerdoValido_general]
-  simp only []
-  omega
+  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> simp only [] <;> omega
+
+/-- Constancia de la lectura del art. 79.2 que hace `Base`: en un Congreso de
+350, con el quórum justo de 176 presentes, un voto a favor, ninguno en contra
+y 175 abstenciones, el acuerdo es válido, aunque el voto a favor no llega a
+la mitad de los presentes. Con un voto en contra más, no lo es. -/
+theorem acuerdoValido_abstencion_del_quorum :
+    vigente.acuerdoValido true ⟨350, 176, 1, 0⟩ = true ∧
+    ¬ (2 * 1 > 176) ∧
+    vigente.acuerdoValido true ⟨350, 176, 1, 1⟩ = false := by decide
+
+/-- Una votación incoherente no produce acuerdo: más votos que presentes, o
+más presentes que miembros. -/
+example :
+    vigente.acuerdoValido true ⟨350, 176, 200, 0⟩ = false ∧
+    vigente.acuerdoValido true ⟨350, 400, 300, 0⟩ = false := by decide
 
 /-- Con una mayoría absoluta impuesta por la Constitución o por ley orgánica,
 el acuerdo de una votación coherente vale exactamente cuando los votos a
@@ -1560,14 +1978,13 @@ theorem acuerdoValido_absoluta (v : Votacion) (hc : v.coherente) (f : Norma)
       2 * v.aFavor > v.miembros := by
   have hadm : vigente.especialAdmitida ⟨f, .absoluta, false⟩ = true := by
     rcases hf with rfl | rfl <;> decide
-  simp only [Reglas.acuerdoValido, Reglas.mayoriaAplicable, hadm, ite_true, Bool.and_eq_true,
-    hayQuorum_vigente, Mayoria.alcanzada_absoluta]
-  have : (!vigente.exigeReunionReglamentaria || true) = true := by decide
-  simp only [this, true_and]
+  have hr : (!vigente.exigeReunionReglamentaria || true) = true := by decide
+  simp only [Reglas.acuerdoValido, Reglas.acuerdoCon, Reglas.mayoriaAplicable, hadm, ite_true,
+    hr, Bool.and_eq_true, true_and, valida_vigente, Mayoria.alcanzada_absoluta]
   obtain ⟨h1, h2⟩ := hc
   constructor
   · exact fun h => h.2
-  · intro h; exact ⟨by omega, h⟩
+  · intro h; exact ⟨⟨⟨h1, h2⟩, by omega⟩, h⟩
 
 /-- Un Reglamento no puede imponer mayoría especial a un acuerdo que no sea
 elección de personas: rige la general. Para elegir personas, sí. -/
@@ -1590,13 +2007,47 @@ example :
 /-- El voto delegado no cuenta. -/
 theorem voto_delegado : vigente.votoValido false = false := by decide
 
-/-- La sesión plenaria es pública salvo acuerdo por mayoría absoluta o
-disposición del Reglamento. -/
+/-- La sesión plenaria es pública salvo acuerdo de la Cámara por mayoría
+absoluta o con arreglo al Reglamento. Sin acuerdo es pública. Por la vía
+propia cierran 176 votos de 350 y no 175. Por la vía del Reglamento hace
+falta que el acuerdo sea conforme a él y que la Cámara lo adopte: no basta
+la previsión reglamentaria con una votación perdida, ni una votación ganada
+sin previsión reglamentaria. -/
 theorem publicidad_vigente :
-    vigente.sesionPublica none false = true ∧
-    vigente.sesionPublica (some ⟨350, 350, 176, 174⟩) false = false ∧
-    vigente.sesionPublica (some ⟨350, 300, 175, 125⟩) false = true ∧
-    vigente.sesionPublica none true = false := by decide
+    vigente.sesionPublica none = true ∧
+    vigente.sesionPublica (some ⟨.mayoriaPropia, true, ⟨350, 350, 176, 174⟩, false⟩) = false ∧
+    vigente.sesionPublica (some ⟨.mayoriaPropia, true, ⟨350, 300, 175, 125⟩, false⟩) = true ∧
+    vigente.sesionPublica (some ⟨.reglamento, true, ⟨350, 300, 175, 125⟩, true⟩) = false ∧
+    vigente.sesionPublica (some ⟨.reglamento, true, ⟨350, 300, 125, 175⟩, true⟩) = true ∧
+    vigente.sesionPublica (some ⟨.reglamento, true, ⟨350, 300, 175, 125⟩, false⟩) = true ∧
+    vigente.sesionPublica (some ⟨.reglamento, false, ⟨350, 300, 175, 125⟩, true⟩) = true := by
+  decide
+
+/-- Con cualesquiera reglas que declaren públicos los Plenos, sin acuerdo en
+contrario la sesión es pública: el Reglamento no la cierra por sí solo. -/
+theorem sesionPublica_sin_acuerdo (r : Reglas) (h : r.plenosPublicos = true) :
+    r.sesionPublica none = true := by
+  simp [Reglas.sesionPublica, h]
+
+/-- Con cualesquiera reglas que declaren públicos los Plenos, una sesión no
+pública tiene detrás un acuerdo en contrario válido, y por tanto una votación
+con quórum de la Cámara, sea cual sea su base. -/
+theorem sesion_no_publica_exige_acuerdo (r : Reglas) (h : r.plenosPublicos = true)
+    (a : Option AcuerdoEnContrario) (hs : r.sesionPublica a = false) :
+    ∃ x, a = some x ∧ r.acuerdoEnContrarioValido x = true ∧
+      x.votacion.valida r.quorum = true := by
+  cases a with
+  | none => simp [Reglas.sesionPublica, h] at hs
+  | some x =>
+    have hx : r.acuerdoEnContrarioValido x = true := by
+      simpa [Reglas.sesionPublica, h] using hs
+    refine ⟨x, rfl, hx, ?_⟩
+    unfold Reglas.acuerdoEnContrarioValido at hx
+    split at hx
+    · simp only [Reglas.acuerdoCon, Bool.and_eq_true] at hx
+      exact hx.1.2
+    · simp only [Bool.and_eq_true] at hx
+      exact acuerdoValido_valida r _ _ _ hx.2
 
 /-! ## Invariantes -/
 
@@ -1627,6 +2078,14 @@ def invariantes : List (Invariante Reglas) := [
     descripcion := "El plazo mínimo para las elecciones no supera el máximo."
     articulos := [art 68 6]
     vale := fun r => r.eleccionesDesde.cantidad ≤ r.eleccionesHasta.cantidad },
+  { nombre := "convocatoria_congreso_posible"
+    descripcion := "El plazo para reunir al Congreso electo es de al menos un día."
+    articulos := [art 68 6]
+    vale := fun r => 0 < r.convocatoriaCongresoElecto.cantidad },
+  { nombre := "proporcion_alcanzable"
+    descripcion := "La tolerancia de los repartos en proporción es de al menos un puesto."
+    articulos := [art 68 2, art 69 5, art 78 1]
+    vale := fun r => 0 < r.toleranciaProporcion },
   { nombre := "plazos_electorales_en_dias"
     descripcion := "Los tres plazos del art. 68.6 se expresan en días."
     articulos := [art 68 6]
@@ -1664,6 +2123,10 @@ def invariantes : List (Invariante Reglas) := [
     articulos := [art 70 1]
     vale := fun r => r.excepcionesInelegibilidad.all fun (c, e) =>
       r.inelegibles.contains c && !r.inelegibles.contains e },
+  { nombre := "investigacion_respeta_jurisdiccion"
+    descripcion := "Las conclusiones de una Comisión de investigación no vinculan a los Tribunales ni afectan a las resoluciones judiciales."
+    articulos := [art 76 1]
+    vale := fun r => !r.tribunalVinculado && r.resolucionJudicialSubsiste true },
   { nombre := "comun_acuerdo_dentro_de_la_autonomia"
     descripcion := "Lo que se regula de común acuerdo es un ámbito de autonomía."
     articulos := [art 72 1]
@@ -1722,7 +2185,11 @@ def invariantes : List (Invariante Reglas) := [
   { nombre := "indelegables_no_vacian_la_delegacion"
     descripcion := "La reforma constitucional es indelegable y la ley ordinaria, delegable."
     articulos := [art 75 2, art 75 3]
-    vale := fun r => !r.delegable [.reformaConstitucional] && r.delegable [.ordinaria] }
+    vale := fun r => !r.delegable [.reformaConstitucional] && r.delegable [.ordinaria] },
+  { nombre := "publicidad_solo_cede_ante_acuerdo"
+    descripcion := "Los Plenos son públicos mientras la Cámara no adopte un acuerdo en contrario."
+    articulos := [art 80]
+    vale := fun r => r.sesionPublica none }
 ]
 
 /-- El texto vigente cumple todos los invariantes del Capítulo. -/
@@ -1742,6 +2209,7 @@ def cobertura : List Cobertura := [
     ``Reglas.remision]⟩,
   ⟨art 68 2, .formalizado [``Reglas.circunscripcionCongreso, ``Reglas.repartoValido,
     ``Reglas.minimoInicialRespetado, ``Reglas.repartoMonotono,
+    ``Reglas.repartoProporcional, ``Reglas.toleranciaProporcion,
     ``Reglas.poblacionesRepartoValidas]⟩,
   ⟨art 68 3, .declarativo
     "Criterio de representación proporcional sin fórmula fijada; se registra el criterio."
@@ -1757,13 +2225,14 @@ def cobertura : List Cobertura := [
   ⟨art 69 3, .formalizado [``Reglas.senadoresDe, ``Reglas.senadoresInsulares]⟩,
   ⟨art 69 4, .formalizado [``Reglas.senadoresDe, ``Reglas.senadoresElectos]⟩,
   ⟨art 69 5, .formalizado [``Reglas.senadoresDesignados, ``Reglas.senadoresTotales,
-    ``Reglas.designante, ``Reglas.designacionProporcional]⟩,
+    ``Reglas.designante, ``Reglas.designacionProporcional, ``Reglas.designacionValida,
+    ``Reglas.toleranciaProporcion]⟩,
   ⟨art 69 6, .formalizado [``Reglas.mandatoSenadoTerminado]⟩,
   ⟨art 70 1, .formalizado [``Reglas.incursoEnCausa, ``Reglas.leyElectoralConforme]⟩,
   ⟨art 70 2, .formalizado [``Reglas.controlActas, ``Reglas.remision]⟩,
   ⟨art 71 1, .formalizado [``Reglas.respondePorOpinion]⟩,
   ⟨art 71 2, .formalizado [``Reglas.puedeSerDetenido, ``Reglas.puedeSerProcesado]⟩,
-  ⟨art 71 3, .formalizado [``Reglas.fuero]⟩,
+  ⟨art 71 3, .formalizado [``Reglas.fuero, ``Reglas.salaFuero, ``Reglas.competenteEnCausa]⟩,
   ⟨art 71 4, .formalizado [``Reglas.fijaAsignacion]⟩,
   ⟨art 72 1, .formalizado [``Reglas.decisionAutonoma, ``Reglas.reglamentoAprobado]⟩,
   ⟨art 72 2, .formalizado [``Reglas.eligePresidente, ``Reglas.presideSesionConjunta,
@@ -1776,23 +2245,24 @@ def cobertura : List Cobertura := [
   ⟨art 74 2, .formalizado [``Reglas.inicia74, ``Reglas.acuerdo74, ``Reglas.comisionValida,
     ``Reglas.aprobada74]⟩,
   ⟨art 75 1, .formalizado [``Reglas.funcionaEn]⟩,
-  ⟨art 75 2, .formalizado [``Reglas.delegable, ``Reglas.apruebaComision]⟩,
+  ⟨art 75 2, .formalizado [``Reglas.delegable, ``Reglas.comisionDelegable,
+    ``Reglas.apruebaComision]⟩,
   ⟨art 75 3, .formalizado [``Reglas.indelegables, ``Reglas.delegable]⟩,
-  ⟨art 76 1, .formalizado [``Reglas.puedeInvestigar, ``Reglas.conclusionesVinculanTribunales,
-    ``Reglas.comunicableA]⟩,
+  ⟨art 76 1, .formalizado [``Reglas.puedeInvestigar, ``Reglas.tribunalVinculado,
+    ``Reglas.resolucionJudicialSubsiste, ``Reglas.comunicableA]⟩,
   ⟨art 76 2, .formalizado [``Reglas.debeComparecer, ``Reglas.remision]⟩,
   ⟨art 77 1, .formalizado [``Reglas.peticionAdmisible]⟩,
   ⟨art 77 2, .formalizado [``Reglas.debeExplicarse]⟩,
-  ⟨art 78 1, .formalizado [``Reglas.diputacionValida]⟩,
+  ⟨art 78 1, .formalizado [``Reglas.diputacionValida, ``Reglas.toleranciaProporcion]⟩,
   ⟨art 78 2, .formalizado [``Reglas.diputacionPresididaPorPresidenteCamara,
     ``Reglas.diputacionPuede]⟩,
   ⟨art 78 3, .formalizado [``Reglas.diputacionEnFunciones]⟩,
   ⟨art 78 4, .formalizado [``Reglas.debeDarCuenta]⟩,
-  ⟨art 79 1, .formalizado [``Reglas.hayQuorum, ``Reglas.acuerdoValido]⟩,
+  ⟨art 79 1, .formalizado [``Reglas.hayQuorum, ``Reglas.acuerdoCon, ``Reglas.acuerdoValido]⟩,
   ⟨art 79 2, .formalizado [``Reglas.mayoriaAplicable, ``Reglas.especialAdmitida,
     ``Reglas.acuerdoValido]⟩,
   ⟨art 79 3, .formalizado [``Reglas.votoValido]⟩,
-  ⟨art 80, .formalizado [``Reglas.sesionPublica]⟩
+  ⟨art 80, .formalizado [``Reglas.acuerdoEnContrarioValido, ``Reglas.sesionPublica]⟩
 ]
 
 #guard coberturaCompleta (articulos 66 80) cobertura

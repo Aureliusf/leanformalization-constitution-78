@@ -479,10 +479,27 @@ def Reglas.indemnizable (r : Reglas) (c : CausaDano) : Bool := r.causasIndemniza
 117.3, 117.5, 119, 120.1, 121, 122, 123.2, 124.3, 125, 126 y 127). -/
 def Reglas.reserva (r : Reglas) (m : Materia) : Option Norma := r.reservas.lookup m
 
-/-- ¿Puede una norma de esta clase regular la materia? Solo la clase
-reservada. -/
+/-- ¿Puede una norma de esta clase regular la materia (arts. 117.2, 117.3,
+117.5, 119, 120.1, 121, 122, 123.2, 124.3, 125, 126 y 127)? La reserva de ley
+orgánica solo la cubre la ley orgánica; la reserva de "la ley" la cubren la
+ley ordinaria y la orgánica; una materia sin reserva admite cualquier norma.
+
+INTERPRETACIÓN: la reserva a "la ley" fija un rango mínimo y no excluye a la
+ley orgánica: el art. 122.1 lleva a la ley orgánica del poder judicial el
+"estatuto jurídico de los Jueces y Magistrados", del que forman parte las
+causas de remoción que el art. 117.2 remite a "la ley". Se rechaza la lectura
+de igualdad estricta, que vedaría a la ley orgánica toda materia de ley
+ordinaria.
+
+INTERPRETACIÓN: "la ley" a secas es aquí la ley de las Cortes, ordinaria u
+orgánica. Se rechaza decidir en este Título si un decreto-ley o un decreto
+legislativo cubren la reserva: depende de los arts. 82 y 86, que pertenecen a
+otro Título, y la función los rechaza. -/
 def Reglas.puedeRegular (r : Reglas) (n : Norma) (m : Materia) : Bool :=
-  r.reserva m == some n
+  match r.reserva m with
+  | none => true
+  | some .leyOrdinaria => n == .leyOrdinaria || n == .leyOrganica
+  | some reservada => n == reservada
 
 /-! ## Consejo General del Poder Judicial (art. 122) -/
 
@@ -827,6 +844,33 @@ theorem reservas_organicas (m : Materia) :
       m = .vocalesJudiciales := by
   cases m <;> decide
 
+/-- Art. 122.1: la ley orgánica puede regular las causas de remoción del
+art. 117.2 y las demás materias que el Título remite a "la ley"; la ley
+ordinaria no puede regular las del art. 122, y un reglamento ninguna. -/
+example :
+    vigente.puedeRegular .leyOrganica .causasDeRemocion = true ∧
+    vigente.puedeRegular .leyOrdinaria .causasDeRemocion = true ∧
+    vigente.puedeRegular .leyOrdinaria .estatutoJudicial = false ∧
+    vigente.puedeRegular .reglamento .causasDeRemocion = false := by decide
+
+/-- La ley orgánica puede regular toda materia reservada del Título VI. -/
+theorem ley_organica_regula_todo (m : Materia) :
+    vigente.puedeRegular .leyOrganica m = true := by
+  cases m <;> decide
+
+/-- La ley ordinaria puede regular exactamente las materias que el texto no
+reserva a ley orgánica. -/
+theorem ley_ordinaria_regula (m : Materia) :
+    vigente.puedeRegular .leyOrdinaria m = (vigente.reserva m != some .leyOrganica) := by
+  cases m <;> decide
+
+/-- La reserva de ley orgánica es estricta con cualesquiera reglas: solo la
+ley orgánica regula la materia. -/
+theorem reserva_organica_estricta (r : Reglas) (n : Norma) (m : Materia)
+    (h : r.reserva m = some .leyOrganica) :
+    r.puedeRegular n m = (n == .leyOrganica) := by
+  simp [Reglas.puedeRegular, h]
+
 /-! ## Invariantes -/
 
 /-- Propiedades del Título VI que el comprobador vigila ante una enmienda. -/
@@ -913,11 +957,19 @@ def invariantes : List (Invariante Reglas) := [
     articulos := [art 122 1, art 122 2, art 122 3]
     vale := fun r => Materia.todas.all (fun m => (r.reserva m).isSome) &&
       [Materia.organizacionJudicial, .estatutoJudicial, .estatutoConsejo,
-        .vocalesJudiciales].all (r.puedeRegular .leyOrganica) }
+        .vocalesJudiciales].all fun m =>
+          r.puedeRegular .leyOrganica m && !r.puedeRegular .leyOrdinaria m }
 ]
 
 /-- El texto vigente cumple todos los invariantes del Título VI. -/
 theorem invariantes_vigente : invariantes.all (·.vale vigente) = true := by decide
+
+/-- Rebajar a ley ordinaria el estatuto de Jueces y Magistrados rompe el
+invariante de las reservas. -/
+example :
+    ((invariantes.filter (!·.vale { vigente with
+        reservas := (Materia.estatutoJudicial, Norma.leyOrdinaria) :: vigente.reservas })).map
+      (·.nombre)) = ["reservas_completas"] := by decide
 
 /-- Un Consejo de veinte vocales con trece judiciales rompe el invariante de
 las cuotas. -/

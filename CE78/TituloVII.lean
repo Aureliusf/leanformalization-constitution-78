@@ -113,6 +113,10 @@ inductive FuncionPresupuestaria where
   | examen | enmienda | aprobacion
   deriving DecidableEq, Repr
 
+/-- Las tres funciones que el art. 134.1 da a las Cortes. -/
+def FuncionPresupuestaria.todas : List FuncionPresupuestaria :=
+  [.examen, .enmienda, .aprobacion]
+
 /-- Contenido necesario de los Presupuestos (art. 134.2). -/
 inductive Contenido where
   | totalidadGastos
@@ -282,6 +286,10 @@ structure Reglas where
   /-- Art. 135.3: esos créditos no admiten enmienda ni modificación mientras
   se ajusten a las condiciones de la ley de emisión. -/
   creditosDeudaIntangibles : Bool
+  /-- Art. 135.3, tercer párrafo: el volumen de deuda pública del conjunto de
+  las Administraciones no puede superar el valor de referencia del Tratado de
+  Funcionamiento de la Unión Europea. -/
+  limiteVolumenDeuda : Bool
   /-- Art. 135.4: límites que pueden superarse en los supuestos
   excepcionales. -/
   limitesSuperables : List Incumplimiento
@@ -336,8 +344,14 @@ de fomento y no una reserva de ley; no entra en `reservas`. Se rechaza
 contarla como reserva.
 
 INTERPRETACIÓN (art. 132.2): "los recursos naturales de la zona económica y la
-plataforma continental" son los recursos de una y de otra. Se rechaza leer que
-la plataforma continental misma, y no sus recursos, es el bien demanial.
+plataforma continental" son los recursos de una y de otra: "de" rige los dos
+términos coordinados, y la zona económica y la plataforma son espacios sobre
+los que el Estado tiene derechos de explotación, no territorio, a diferencia
+del mar territorial, que la lista nombra por sí mismo. Se rechaza la lectura
+alternativa, también gramatical, que coordina "la plataforma continental" con
+"los recursos naturales" como quinto bien de la lista y hace demanial la
+plataforma misma y no sus recursos. El dato es `demanioNecesario`; una enmienda
+o una revisión de la lectura lo cambia ahí.
 
 INTERPRETACIÓN (art. 133.1): "exclusivamente" impide que otra Administración
 tenga potestad originaria. La potestad de Comunidades Autónomas y
@@ -357,8 +371,15 @@ constitucional de autorización por ley.
 
 INTERPRETACIÓN (art. 135.4): la oración "que escapen al control del Estado y
 perjudiquen considerablemente..." califica a su antecedente inmediato, las
-"situaciones de emergencia extraordinaria". Se rechaza exigirla también a las
-catástrofes naturales y a la recesión económica.
+"situaciones de emergencia extraordinaria". Es una relativa especificativa,
+sin coma que la separe de ese antecedente, y la concordancia no decide: el
+plural "escapen" concuerda igual con "situaciones" sola que con los tres
+supuestos coordinados. Se rechaza la lectura alternativa, que la exige también
+a las catástrofes naturales y a la recesión económica; es la que desarrolla el
+art. 11.3 de la Ley Orgánica 2/2012, pero esa ley no es texto constitucional y
+el art. 135.5 a) le remite precisamente "los supuestos excepcionales". El dato
+es `excepcionesCualificadas`: la lectura alternativa es poner en él los tres
+supuestos, y `excepcionApreciada` la evalúa sin más cambios.
 
 INTERPRETACIÓN (art. 135.4): solo pueden superarse "los límites de déficit
 estructural y de volumen de deuda pública". Se rechaza que la excepción
@@ -414,6 +435,7 @@ def vigente : Reglas where
   servicioDeudaSiempreIncluido := true
   prioridadAbsolutaDeuda := true
   creditosDeudaIntangibles := true
+  limiteVolumenDeuda := true
   limitesSuperables := [.deficitEstructural, .volumenDeuda]
   excepciones := [.catastrofeNatural, .recesionEconomica, .emergenciaExtraordinaria]
   excepcionesCualificadas := [.emergenciaExtraordinaria]
@@ -609,10 +631,11 @@ def Reglas.proyectoRegular (r : Reglas) (p : Proyecto) : Bool :=
   p.efectosTributarios.all fun e => r.efectoAdmisible e.1 e.2
 
 /-- Art. 134.1: la aprobación corresponde a este órgano, por la norma debida,
-y comprende las tres funciones de las Cortes. -/
+y las reglas le dan las tres funciones del texto: "examen, enmienda y
+aprobación". -/
 def Reglas.aprobacionValida (r : Reglas) (por : Organo) (norma : Norma) : Bool :=
   por == r.apruebaPresupuestos && norma == r.normaPresupuestos &&
-  r.funcionesCortes.contains .aprobacion
+  FuncionPresupuestaria.todas.all r.funcionesCortes.contains
 
 /-! ### Prórroga (art. 134.4)
 
@@ -763,7 +786,8 @@ def Reglas.incurre (r : Reglas) (p : Parametros) (c : Cuentas) (g : Conjunto) :
   | .deudaSinAutorizacion =>
       r.deudaConAutorizacion.contains c.administracion && c.emiteDeuda &&
         !c.deudaAutorizadaPorLey
-  | .volumenDeuda => !p.valorReferenciaDeuda.respetado g.deudaPublica g.pibEstado
+  | .volumenDeuda =>
+      r.limiteVolumenDeuda && !p.valorReferenciaDeuda.respetado g.deudaPublica g.pibEstado
 
 /-- Incumplimientos del art. 135 en que incurren las cuentas. -/
 def Reglas.incumplimientos (r : Reglas) (p : Parametros) (c : Cuentas) (g : Conjunto) :
@@ -1318,6 +1342,41 @@ example :
         .incumple ∧
     vigente.dictamen p { c with deficitEstructural := 20 } g none = .cumple := by decide
 
+/-- Art. 135.3, tercer párrafo: una deuda del conjunto de las Administraciones
+por encima del valor de referencia es un incumplimiento en el texto vigente, y
+deja de serlo si una enmienda suprime el límite. Las cifras son de ejemplo. -/
+example :
+    let p : Parametros := ⟨some ⟨3, 100⟩, ⟨2, 100⟩, ⟨1, 100⟩, ⟨60, 100⟩⟩
+    let c : Cuentas := ⟨.estado, 1000, 0, 0, 0, false, false⟩
+    let g : Conjunto := ⟨700, 1000⟩
+    vigente.incumplimientos p c g = [.volumenDeuda] ∧
+    vigente.dictamen p c g none = .incumple ∧
+    ({ vigente with limiteVolumenDeuda := false }).incumplimientos p c g = [] ∧
+    ({ vigente with limiteVolumenDeuda := false }).dictamen p c g none = .cumple := by decide
+
+/-- Art. 135.3, tercer párrafo: sin el límite en las reglas, ninguna cuenta
+incurre en exceso de volumen de deuda. -/
+theorem sin_limite_de_deuda (r : Reglas) (p : Parametros) (c : Cuentas) (g : Conjunto)
+    (h : r.limiteVolumenDeuda = false) : r.incurre p c g .volumenDeuda = false := by
+  simp [Reglas.incurre, h]
+
+/-- Art. 135.3, tercer párrafo: con el límite, se incurre exactamente cuando
+la deuda del conjunto supera el valor de referencia. -/
+theorem con_limite_de_deuda (r : Reglas) (p : Parametros) (c : Cuentas) (g : Conjunto)
+    (h : r.limiteVolumenDeuda = true) :
+    r.incurre p c g .volumenDeuda =
+      !p.valorReferenciaDeuda.respetado g.deudaPublica g.pibEstado := by
+  simp [Reglas.incurre, h]
+
+/-- Art. 134.1: las Cortes aprueban los Presupuestos por ley ordinaria; si una
+enmienda les quita el examen y la enmienda, la aprobación deja de ser la del
+art. 134.1. -/
+example :
+    vigente.aprobacionValida .cortesGenerales .leyOrdinaria = true ∧
+    vigente.aprobacionValida .gobierno .leyOrdinaria = false ∧
+    ({ vigente with funcionesCortes := [.aprobacion] }).aprobacionValida
+      .cortesGenerales .leyOrdinaria = false := by decide
+
 /-- Una emergencia extraordinaria solo vale si escapa al control del Estado y
 perjudica considerablemente; a la recesión no se le pide. -/
 example :
@@ -1422,6 +1481,11 @@ def invariantes : List (Invariante Reglas) := [
     articulos := [art 134 1]
     vale := fun r => r.elaboraPresupuestos != r.apruebaPresupuestos &&
       r.funcionesCortes.contains .aprobacion },
+  { nombre := "limite_de_deuda"
+    descripcion := "El volumen de deuda pública del conjunto de las \
+      Administraciones tiene límite constitucional."
+    articulos := [art 135 3]
+    vale := fun r => r.limiteVolumenDeuda },
   { nombre := "presentacion_dentro_del_ejercicio"
     descripcion := "La antelación de la presentación se mide en meses y cabe dentro \
       de la vigencia de los Presupuestos anteriores."
@@ -1541,7 +1605,8 @@ def cobertura : List Cobertura := [
     [``Reglas.estabilidadVincula]⟩,
   ⟨art 135 2, .formalizado [``Parametros.deficitDentro, ``Reglas.incurre,
     ``Reglas.dictamen]⟩,
-  ⟨art 135 3, .formalizado [``Reglas.incurre, ``Reglas.creditoServicioDeuda,
+  ⟨art 135 3, .formalizado [``Reglas.incurre, ``Reglas.limiteVolumenDeuda,
+    ``Reglas.creditoServicioDeuda,
     ``Reglas.respetaPrioridad, ``Reglas.creditoDeudaEnmendable]⟩,
   ⟨art 135 4, .formalizado [``Reglas.excepcionApreciada, ``Reglas.dictamen]⟩,
   ⟨art 135 5, .formalizado [``Reglas.contenidoLeyOrganica135,

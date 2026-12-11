@@ -34,16 +34,20 @@ def Constitucion.mayoriasCongreso (c : Constitucion) : List (Ref × Mayoria) := 
   (art 81 2, c.leyes.mayoriaOrganica),
   (art 90 2, c.leyes.mayoriaLevantamiento),
   (art 99 3, c.tituloIV.mayoriaPrimera),
+  (art 99 3, c.tituloIV.mayoriaSegunda),
   (art 102 2, c.tituloIV.mayoriaAcusacion),
+  (art 112, c.tituloV.mayoriaConfianza),
   (art 113 1, c.tituloV.mayoriaCensura),
   (art 116 4, c.tituloV.sitio.mayoria),
   (art 122 3, c.tituloVI.mayoriaVocales),
   (art 135 4, c.tituloVII.mayoriaExcepcion),
   (art 150 3, c.competencias.mayoriaArmonizacion),
+  (art 151 2, c.competencias.mayoriaRatificacion151),
   (art 159 1, c.tituloIX.mayoriaPropuesta),
   (art 167 1, c.tituloX.mayoriaOrdinaria),
   (art 167 2, c.tituloX.mayoriaCongresoSubsidiaria),
   (art 168 1, c.tituloX.mayoriaPrincipio),
+  (art 168 2, c.tituloX.mayoriaRatificacion),
   (art 168 2, c.tituloX.mayoriaTextoAgravado)]
 
 /-- Mayorías que el texto pide al Senado. -/
@@ -52,28 +56,43 @@ def Constitucion.mayoriasSenado (c : Constitucion) : List (Ref × Mayoria) := [
   (art 90 2, c.leyes.mayoriaVeto),
   (art 122 3, c.tituloVI.mayoriaVocales),
   (art 150 3, c.competencias.mayoriaArmonizacion),
+  (art 151 2, c.competencias.mayoriaRatificacion151),
   (art 155 1, c.competencias.mayoria155),
   (art 159 1, c.tituloIX.mayoriaPropuesta),
   (art 167 1, c.tituloX.mayoriaOrdinaria),
   (art 167 2, c.tituloX.mayoriaSenadoSubsidiaria),
   (art 168 1, c.tituloX.mayoriaPrincipio),
+  (art 168 2, c.tituloX.mayoriaRatificacion),
   (art 168 2, c.tituloX.mayoriaTextoAgravado)]
 
-/-- Reservas de ley orgánica repartidas por los Títulos, con su apartado. -/
-def Constitucion.reservasOrganicas (c : Constitucion) : List (Ref × Norma) := [
-  (art 8 2, c.preliminar.normaOrganizacionMilitar),
-  (art 55 2, c.tituloI.normaIndividual),
-  (art 57 5, c.tituloII.normaSucesion),
-  (art 87 3, c.leyes.normaIniciativaPopular),
-  (art 92 3, c.leyes.normaReferendum),
-  (art 93, c.tratados.normaCesion),
-  (art 116 1, c.tituloV.normaEstados),
-  (art 141 1, c.organizacion.normaLimites),
-  (art 144, c.organizacion.norma144),
-  (art 147 3, c.organizacion.normaReforma),
-  (art 150 2, c.competencias.normaTransferencia),
-  (art 157 3, c.competencias.normaFinanciacion),
-  (transitoria 5, c.disposiciones.normaAutorizacionCiudades)]
+/-- Reservas de ley orgánica repartidas por los Títulos: el apartado que
+reserva y si el Título correspondiente sigue reservándolo a ley orgánica. Cada
+Título guarda sus reservas con la forma que le conviene (un campo, una tabla
+por apartado, una tabla por materia); aquí se leen todas igual. -/
+def Constitucion.reservasOrganicas (c : Constitucion) : List (Ref × Bool) := [
+  (art 8 2, c.preliminar.normaOrganizacionMilitar == .leyOrganica),
+  (art 54, c.tituloI.defensor.regulacion == .leyOrganica),
+  (art 55 2, c.tituloI.normaIndividual == .leyOrganica),
+  (art 57 5, c.tituloII.normaSucesion == .leyOrganica),
+  (art 69 2, c.camaras.remisiones.lookup (art 69 2) == some .leyOrganica),
+  (art 87 3, c.leyes.normaIniciativaPopular == .leyOrganica),
+  (art 92 3, c.leyes.normaReferendum == .leyOrganica),
+  (art 93, c.tratados.normaCesion == .leyOrganica),
+  (art 104 2, c.tituloIV.normaReservada (art 104 2) == some .leyOrganica),
+  (art 107, c.tituloIV.normaReservada (art 107) == some .leyOrganica),
+  (art 116 1, c.tituloV.normaEstados == .leyOrganica),
+  (art 122 1, c.tituloVI.reserva .organizacionJudicial == some .leyOrganica),
+  (art 122 2, c.tituloVI.reserva .estatutoConsejo == some .leyOrganica),
+  (art 122 3, c.tituloVI.reserva .vocalesJudiciales == some .leyOrganica),
+  (art 135 5, c.tituloVII.reservaDe (art 135 5) == some .leyOrganica),
+  (art 136 4, c.tituloVII.reservaDe (art 136 4) == some .leyOrganica),
+  (art 141 1, c.organizacion.normaLimites == .leyOrganica),
+  (art 144, c.organizacion.norma144 == .leyOrganica),
+  (art 147 3, c.organizacion.normaReforma == .leyOrganica),
+  (art 150 2, c.competencias.normaTransferencia == .leyOrganica),
+  (art 157 3, c.competencias.normaFinanciacion == .leyOrganica),
+  (art 165, c.tituloIX.reservadaALeyOrganica .funcionamiento),
+  (transitoria 5, c.disposiciones.normaAutorizacionCiudades == .leyOrganica)]
 
 private def esParteTituloI : Parte → Bool
   | .titulo t | .capitulo t _ | .seccion t _ _ => t == 1
@@ -97,7 +116,7 @@ def invariantesCruzados : List (Invariante Constitucion) := [
     articulos := [art 113 2, art 113 1, art 68 1]
     vale := fun c => [c.camaras.minDiputados, c.camaras.maxDiputados].all fun n =>
       1 ≤ c.tituloV.firmasMinimas n && c.tituloV.firmasMinimas n ≤ n &&
-      c.tituloV.firmasMinimas n ≤ c.tituloV.mayoriaCensura.minimo n },
+      c.tituloV.firmasMinimas n < c.tituloV.mayoriaCensura.minimo n },
   { nombre := "censura_equivale_a_investidura"
     descripcion := "La censura inviste a su candidato con la misma mayoría que la primera votación de investidura."
     articulos := [art 113 1, art 114 2, art 99 3]
@@ -114,9 +133,10 @@ def invariantesCruzados : List (Invariante Constitucion) := [
       c.tituloV.confianzaAnte == c.tituloV.responsableAnte &&
       c.tituloV.censuraAnte == c.tituloV.responsableAnte },
   { nombre := "nombramiento_presidente_coherente"
-    descripcion := "Quien nombra al Presidente del Gobierno es el Jefe del Estado en los arts. 62, 99 y 114."
-    articulos := [art 56 1, art 62, art 99 3, art 114 2]
-    vale := fun c => c.tituloIV.nombraPresidente == c.tituloII.jefeDelEstado &&
+    descripcion := "Quien propone y nombra al Presidente del Gobierno es el Jefe del Estado en los arts. 62, 99 y 114, y el art. 62 d) se lo atribuye."
+    articulos := [art 56 1, art 62, art 99 1, art 99 3, art 114 2]
+    vale := fun c => c.tituloII.atribuciones.contains .presidenteDelGobierno &&
+      c.tituloIV.nombraPresidente == c.tituloII.jefeDelEstado &&
       c.tituloV.nombraPresidente == c.tituloII.jefeDelEstado &&
       c.tituloIV.proponeCandidato == c.tituloII.jefeDelEstado },
   { nombre := "monarquia_con_rey"
@@ -154,9 +174,12 @@ def invariantesCruzados : List (Invariante Constitucion) := [
       1 ≤ c.tituloIX.senadoresRecurso &&
       2 * c.tituloIX.senadoresRecurso < c.senadoresElectos },
   { nombre := "defensor_legitimado"
-    descripcion := "El Defensor del Pueblo del art. 54 está legitimado para la inconstitucionalidad y el amparo."
+    descripcion := "El Defensor del Pueblo, alto comisionado de las Cortes para la defensa de los derechos del Título I (art. 54), está legitimado para la inconstitucionalidad y el amparo."
     articulos := [art 54, art 162 1]
-    vale := fun c => c.tituloIX.organosInconstitucionalidad.contains .defensorDelPueblo &&
+    vale := fun c => c.tituloI.defensor.comisionadoDe == .cortesGenerales &&
+      c.tituloI.defensor.designadoPor == .cortesGenerales &&
+      c.tituloI.defensor.ambito == .titulo 1 &&
+      c.tituloIX.organosInconstitucionalidad.contains .defensorDelPueblo &&
       c.tituloIX.organosAmparo.contains .defensorDelPueblo },
   { nombre := "amparo_remisiones"
     descripcion := "Las remisiones entre el art. 53 y el art. 161 se corresponden y el amparo es del Tribunal Constitucional."
@@ -179,28 +202,25 @@ def invariantesCruzados : List (Invariante Constitucion) := [
     articulos := [art 86 1, art 53 1]
     vale := fun c => c.tituloI.vinculantes.all fun p =>
       c.leyes.partesVedadasDecretoLey.any (TituloI.dentroDe p ·) },
-  { nombre := "reservas_de_ley_organica"
-    descripcion := "Las reservas de ley orgánica de los demás Títulos lo siguen siendo y la ley orgánica exige al menos mayoría absoluta."
-    articulos := [art 81 1, art 81 2, art 8 2, art 55 2, art 57 5, art 93, art 116 1, art 147 3]
-    vale := fun c => c.reservasOrganicas.all (·.2 == .leyOrganica) &&
-      c.leyes.mayoriaOrganica.exigeAlMenos .absoluta },
   { nombre := "iniciativa_de_reforma_remite_al_87"
-    descripcion := "Quien tiene la iniciativa legislativa del art. 87.1 tiene la de reforma; la popular no."
-    articulos := [art 166, art 87 1, art 87 3]
-    vale := fun c => c.leyes.iniciativa.all (c.tituloX.iniciativa.contains ·) &&
-      !c.tituloX.iniciativaPopular },
+    descripcion := "Quien tiene la iniciativa legislativa de los arts. 87.1 y 87.2 puede iniciar la reforma; el cuerpo electoral del art. 87.3, no."
+    articulos := [art 166, art 87 1, art 87 2, art 87 3]
+    vale := fun c => c.leyes.iniciativa.all c.tituloX.puedeIniciar &&
+      (c.leyes.viasAsambleas.isEmpty || c.tituloX.puedeIniciar .asambleaAutonomica) &&
+      !c.tituloX.puedeIniciar .cuerpoElectoral },
   { nombre := "tres_quintos_de_los_organos"
     descripcion := "Las Cámaras proponen vocales del Consejo y Magistrados del Tribunal Constitucional por la misma mayoría."
     articulos := [art 122 3, art 159 1]
     vale := fun c => c.tituloVI.mayoriaVocales == c.tituloIX.mayoriaPropuesta },
   { nombre := "sorteo_del_tribunal"
-    descripcion := "Los grupos del sorteo de la D.T. 9.ª son tantos como partes de renovación del art. 159.3, del mismo tamaño y con el mismo período."
+    descripcion := "Las cuotas que la D.T. 9.ª agrupa son las del art. 159.1 y los grupos del sorteo son tantos como partes de renovación del art. 159.3, del mismo tamaño y con el mismo período."
     articulos := [transitoria 9, art 159 1, art 159 3]
     vale := fun c =>
-      let grupos := c.disposiciones.gruposSorteo
-        [(.congreso, c.tituloIX.cuotaCongreso), (.senado, c.tituloIX.cuotaSenado),
+      let composicion := [(.congreso, c.tituloIX.cuotaCongreso), (.senado, c.tituloIX.cuotaSenado),
          (.gobierno, c.tituloIX.cuotaGobierno),
          (.consejoGeneralPoderJudicial, c.tituloIX.cuotaConsejo)]
+      let grupos := c.disposiciones.gruposSorteo composicion
+      c.disposiciones.cuotasConformes composicion &&
       grupos.length == c.tituloIX.partesRenovacion &&
       grupos.all (·.miembros == c.disposiciones.tamanoGrupoSorteo) &&
       c.disposiciones.tamanoGrupoSorteo * c.tituloIX.partesRenovacion == c.tituloIX.miembros &&
@@ -222,13 +242,28 @@ def invariantesCruzados : List (Invariante Constitucion) := [
       c.tituloVII.apruebaPresupuestos == .cortesGenerales &&
       c.tituloVII.elaboraPresupuestos == .gobierno },
   { nombre := "referendum_de_reforma_solicitable"
-    descripcion := "La fracción que pide el referéndum del art. 167.3 cabe en ambas Cámaras y no llega a la mayoría que aprueba la reforma."
-    articulos := [art 167 3, art 167 1, art 68 1]
+    descripcion := "La fracción que pide el referéndum del art. 167.3 cabe en ambas Cámaras y es menor que la mayoría que aprueba la reforma."
+    articulos := [art 167 3, art 167 1, art 68 1, art 69 2]
     vale := fun c => [c.camaras.minDiputados, c.camaras.maxDiputados, c.senadoresElectos].all
       fun n => c.tituloX.bastanParaReferendum n n &&
         !c.tituloX.bastanParaReferendum 0 n &&
-        c.tituloX.bastanParaReferendum (c.tituloX.mayoriaOrdinaria.minimo n) n }
+        c.tituloX.bastanParaReferendum (c.tituloX.mayoriaOrdinaria.minimo n - 1) n }
 ]
+
+/-- Arts. 81.1 y concordantes: un invariante por cada reserva de ley orgánica
+de `reservasOrganicas`, para que el informe señale el apartado exacto que una
+enmienda contradice. -/
+def invariantesReservas : List (Invariante Constitucion) :=
+  (List.range vigente.reservasOrganicas.length).map fun i =>
+    let ref := (vigente.reservasOrganicas[i]?.map (·.1)).getD (art 81 1)
+    { nombre := s!"reserva_organica[{ref}]"
+      descripcion := s!"La materia del {ref} sigue reservada a ley orgánica."
+      articulos := [ref, art 81 1]
+      vale := fun c => (c.reservasOrganicas[i]?.map (·.2)).getD false }
+
+/-- El texto vigente mantiene todas las reservas de ley orgánica. -/
+theorem invariantesReservas_vigente :
+    invariantesReservas.all (·.vale vigente) = true := by decide
 
 /-- El texto vigente cumple los invariantes entre Títulos. -/
 theorem invariantesCruzados_vigente :
@@ -236,11 +271,11 @@ theorem invariantesCruzados_vigente :
 
 /-- Todos los invariantes del proyecto: los de cada Título y los cruzados. -/
 def invariantes : List (Invariante Constitucion) :=
-  invariantesDeTitulos ++ invariantesCruzados
+  invariantesDeTitulos ++ invariantesCruzados ++ invariantesReservas
 
 /-- El texto vigente cumple todos los invariantes. -/
 theorem invariantes_vigente : invariantes.all (·.vale vigente) = true := by
   simp only [invariantes, List.all_append, invariantesDeTitulos_vigente,
-    invariantesCruzados_vigente, Bool.and_self]
+    invariantesCruzados_vigente, invariantesReservas_vigente, Bool.and_self]
 
 end CE78

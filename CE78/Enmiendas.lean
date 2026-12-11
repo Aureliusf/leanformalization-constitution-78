@@ -64,6 +64,13 @@ theorem corona_agravada :
   ["tituloIX.cuotas_tribunal_cuadran", "tituloIX.renovacion_por_partes_exactas",
    "sorteo_del_tribunal"]
 #guard rotos tribunalQuince == ["sorteo_del_tribunal"]
+#guard rotos senadoUnoPorProvincia == ["recurso_de_minoria"]
+#guard rotos censuraDestructiva ==
+  ["tituloV.censura_constructiva", "censura_equivale_a_investidura"]
+#guard rotos estadosPorLeyOrdinaria ==
+  ["tituloV.estados_por_ley_organica", "reserva_organica[Art. 116.1]"]
+#guard rotos iniciativaPopularDeReforma ==
+  ["tituloX.sin_iniciativa_popular_de_reforma", "iniciativa_de_reforma_remite_al_87"]
 #guard (todas.map (·.nombre)).eraseDups.length == todas.length
 
 end CE78.Enmiendas

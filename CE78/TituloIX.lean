@@ -183,6 +183,13 @@ structure Reglas where
   /-- Art. 162.1 b): toda persona que invoque un interés legítimo puede
   recurrir en amparo. -/
   amparoPorInteresLegitimo : Bool
+  /-- Art. 162.1 a): cualquier persona puede interponer el recurso de
+  inconstitucionalidad. El texto no la nombra entre los legitimados. -/
+  accionPopularInconstitucionalidad : Bool
+  /-- Art. 162.1 b): los grupos de Diputados o Senadores que alcanzan el número
+  de la letra a) pueden, como tales, recurrir en amparo. El texto no los nombra
+  en la letra b). -/
+  amparoDeGruposParlamentarios : Bool
   /-- Art. 163: la cuestión de inconstitucionalidad puede tener efectos
   suspensivos. -/
   cuestionSuspensiva : Bool
@@ -228,7 +235,15 @@ INTERPRETACIÓN (art. 161.1 a): "leyes y disposiciones normativas con fuerza
 de ley" son las leyes orgánicas, ordinarias y autonómicas, los Estatutos de
 Autonomía, los decretos-leyes y los decretos legislativos. Se rechaza incluir
 aquí los tratados y los reglamentos parlamentarios, que el texto no llama
-leyes ni les atribuye fuerza de ley; su control llega por la letra d).
+leyes ni les atribuye fuerza de ley; su control llega por la letra d), que
+deja a la ley orgánica atribuir "las demás materias". La lectura alternativa
+es la del art. 27.2 de la Ley Orgánica 2/1979, del Tribunal Constitucional,
+que declara susceptibles de declaración de inconstitucionalidad los tratados
+internacionales y los Reglamentos de las Cámaras y de las Cortes Generales, y
+tiene apoyo en que esas normas no se subordinan a la ley. Se rechaza como
+lectura del texto constitucional porque esa ley no lo es. El dato es
+`normasConFuerzaDeLey`: la lectura alternativa es añadirle `.tratado` y
+`.reglamentoParlamentario`, y `fuerzaDeLey` la evalúa sin más cambios.
 
 INTERPRETACIÓN (arts. 161.1 a y 163): "fuerza de ley" (161.1 a, 164.1) y
 "rango de ley" (161.1 a, 163) designan el mismo conjunto de normas. Se
@@ -281,6 +296,8 @@ def vigente : Reglas where
   senadoresRecurso := 50
   organosAmparo := [.defensorDelPueblo, .ministerioFiscal]
   amparoPorInteresLegitimo := true
+  accionPopularInconstitucionalidad := false
+  amparoDeGruposParlamentarios := false
   cuestionSuspensiva := false
   publicacionEnBoletin := true
   publicaVotosParticulares := true
@@ -450,18 +467,22 @@ declarada inconstitucional? No: conserva el valor de cosa juzgada. -/
 def Reglas.revisaCosaJuzgada (r : Reglas) : Bool := !r.cosaJuzgadaResiste
 
 /-- Art. 161.1 b): ¿cabe amparo por violación del derecho del artículo `n`?
-`tutelados` son los artículos a los que alcanza el precepto de remisión
-(art. 53.2), que pertenece al Título I y se recibe como dato. -/
-def Reglas.amparable (_r : Reglas) (tutelados : List Nat) (n : Nat) : Bool :=
-  tutelados.contains n
+Solo si el Tribunal tiene la competencia del recurso de amparo. `tutelados`
+son los artículos a los que alcanza el precepto de remisión (art. 53.2), que
+pertenece al Título I y se recibe como dato. -/
+def Reglas.amparable (r : Reglas) (tutelados : List Nat) (n : Nat) : Bool :=
+  r.competencias.contains .recursoDeAmparo && tutelados.contains n
 
 /-- Art. 161.1 c): ¿cabe conflicto de competencia entre estos dos entes?
-Entre el Estado y una Comunidad, o entre dos Comunidades distintas. -/
-def Reglas.conflictoAdmisible (r : Reglas) : Ente → Ente → Bool
+Solo si el Tribunal tiene la competencia de los conflictos, y entonces entre
+el Estado y una Comunidad, o entre dos Comunidades distintas. -/
+def Reglas.conflictoAdmisible (r : Reglas) (a b : Ente) : Bool :=
+  r.competencias.contains .conflictoDeCompetencia &&
+  match a, b with
   | .estado, .estado => false
   | .estado, .comunidad _ => r.conflictoEstadoComunidad
   | .comunidad _, .estado => r.conflictoEstadoComunidad
-  | .comunidad a, .comunidad b => r.conflictoEntreComunidades && a != b
+  | .comunidad x, .comunidad y => r.conflictoEntreComunidades && x != y
 
 /-! ## Impugnación de disposiciones autonómicas (art. 161.2) -/
 
@@ -539,18 +560,27 @@ INTERPRETACIÓN: "50 Diputados, 50 Senadores" son al menos cincuenta de la
 misma Cámara. Diputados y Senadores no se suman entre sí. Se rechaza exigir
 exactamente cincuenta.
 
+INTERPRETACIÓN: la lista de la letra a) es cerrada y no nombra a las
+personas, así que en el texto vigente ninguna puede interponer el recurso de
+inconstitucionalidad, invoque o no un interés legítimo. La exclusión es el
+dato `accionPopularInconstitucionalidad`, que una enmienda puede cambiar.
+
 INTERPRETACIÓN: en el amparo, los Diputados o Senadores agrupados no tienen
 legitimación como grupo; cada uno la tiene como persona que invoque un
-interés legítimo. -/
+interés legítimo. La exclusión es el dato `amparoDeGruposParlamentarios`; si
+una enmienda lo activa, el grupo necesita el mismo número que la letra a)
+fija para su Cámara, que es el único que el texto da. -/
 def Reglas.legitimado (r : Reglas) : Recurso → Recurrente → Bool
   | .inconstitucionalidad, .organo o => r.organosInconstitucionalidad.contains o
   | .inconstitucionalidad, .diputados n => decide (n ≥ r.diputadosRecurso)
   | .inconstitucionalidad, .senadores n => decide (n ≥ r.senadoresRecurso)
-  | .inconstitucionalidad, .persona _ => false
+  | .inconstitucionalidad, .persona _ => r.accionPopularInconstitucionalidad
   | .amparo, .organo o => r.organosAmparo.contains o
   | .amparo, .persona interes => r.amparoPorInteresLegitimo && interes
-  | .amparo, .diputados _ => false
-  | .amparo, .senadores _ => false
+  | .amparo, .diputados n =>
+    r.amparoDeGruposParlamentarios && decide (n ≥ r.diputadosRecurso)
+  | .amparo, .senadores n =>
+    r.amparoDeGruposParlamentarios && decide (n ≥ r.senadoresRecurso)
 
 /-- Arts. 162.2 y 165: ¿está la materia reservada a ley orgánica? -/
 def Reglas.reservadaALeyOrganica (r : Reglas) (m : MateriaOrganica) : Bool :=
@@ -826,6 +856,34 @@ theorem conflicto_simetrico (r : Reglas) (a b : Ente) :
       have hxy : (x != y) = (y != x) := by unfold bne; rw [BEq.comm]
       simp only [Reglas.conflictoAdmisible, hxy]
 
+/-- Art. 161.1 b) y c): sin la competencia en la lista del art. 161.1 no hay
+amparo ni conflicto que admitir, con cualesquiera reglas. -/
+theorem sin_competencia_no_hay_proceso (r : Reglas) :
+    (r.competencias.contains .recursoDeAmparo = false →
+      ∀ tutelados n, r.amparable tutelados n = false) ∧
+    (r.competencias.contains .conflictoDeCompetencia = false →
+      ∀ a b, r.conflictoAdmisible a b = false) := by
+  constructor
+  · intro h tutelados n
+    rw [Reglas.amparable, h, Bool.false_and]
+  · intro h a b
+    unfold Reglas.conflictoAdmisible; rw [h, Bool.false_and]
+
+/-- Art. 161.1 b) y c): en el texto vigente cabe amparo por un artículo
+tutelado y conflicto entre el Estado y una Comunidad; una enmienda que quite
+la competencia de la lista los cierra. La lista de artículos es de ejemplo. -/
+example :
+    let sinAmparo : Reglas :=
+      { vigente with competencias := [.recursoDeInconstitucionalidad, .conflictoDeCompetencia] }
+    let sinConflicto : Reglas :=
+      { vigente with competencias := [.recursoDeInconstitucionalidad, .recursoDeAmparo] }
+    vigente.amparable [14, 15] 14 = true ∧ vigente.amparable [14, 15] 33 = false ∧
+    sinAmparo.amparable [14, 15] 14 = false ∧
+    vigente.conflictoAdmisible .estado (.comunidad 1) = true ∧
+    vigente.conflictoAdmisible (.comunidad 1) (.comunidad 2) = true ∧
+    sinConflicto.conflictoAdmisible .estado (.comunidad 1) = false ∧
+    sinConflicto.conflictoAdmisible (.comunidad 1) (.comunidad 2) = false := by decide
+
 /-- Art. 161.1 c): nadie tiene un conflicto consigo mismo, con cualesquiera
 reglas. -/
 theorem sin_conflicto_propio (r : Reglas) (a : Ente) : r.conflictoAdmisible a a = false := by
@@ -926,10 +984,36 @@ theorem legitimado_mono (r : Reglas) (n m : Nat) (hnm : n ≤ m) :
   simp only [Reglas.legitimado, decide_eq_true_eq]
   constructor <;> intro h <;> omega
 
-/-- Art. 162.1: ninguna persona, ni con interés legítimo, puede interponer el
-recurso de inconstitucionalidad, con cualesquiera reglas. -/
-theorem sin_accion_popular_de_inconstitucionalidad (r : Reglas) (i : Bool) :
-    r.legitimado .inconstitucionalidad (.persona i) = false := rfl
+/-- Art. 162.1 a): en el texto vigente ninguna persona, ni con interés
+legítimo, puede interponer el recurso de inconstitucionalidad. -/
+theorem sin_accion_popular_de_inconstitucionalidad (i : Bool) :
+    vigente.legitimado .inconstitucionalidad (.persona i) = false := by
+  cases i <;> decide
+
+/-- Art. 162.1 a): con cualesquiera reglas, una persona está legitimada para
+el recurso de inconstitucionalidad exactamente cuando las reglas abren la
+acción popular. -/
+theorem accion_popular_segun_reglas (r : Reglas) (i : Bool) :
+    r.legitimado .inconstitucionalidad (.persona i) = r.accionPopularInconstitucionalidad :=
+  rfl
+
+/-- Art. 162.1 b): en el texto vigente ningún grupo de Diputados o Senadores
+está legitimado como tal para el amparo, sea cual sea su tamaño. -/
+theorem sin_amparo_de_grupo (n : Nat) :
+    vigente.legitimado .amparo (.diputados n) = false ∧
+    vigente.legitimado .amparo (.senadores n) = false := by
+  simp [Reglas.legitimado, vigente]
+
+/-- Una enmienda que abra la acción popular legitima a cualquier persona, y
+una que abra el amparo de grupo legitima a cincuenta Diputados y no a
+cuarenta y nueve. -/
+example :
+    ({ vigente with accionPopularInconstitucionalidad := true }).legitimado
+      .inconstitucionalidad (.persona false) = true ∧
+    ({ vigente with amparoDeGruposParlamentarios := true }).legitimado
+      .amparo (.diputados 50) = true ∧
+    ({ vigente with amparoDeGruposParlamentarios := true }).legitimado
+      .amparo (.diputados 49) = false := by decide
 
 /-- Art. 162.1: los órganos legitimados en cada recurso son exactamente los
 del texto; el Defensor del Pueblo es el único legitimado en ambos. -/
@@ -1058,7 +1142,8 @@ def invariantes : List (Invariante Reglas) := [
     articulos := [art 162 1]
     vale := fun r => !r.legitimado .inconstitucionalidad (.diputados 1) &&
       !r.legitimado .inconstitucionalidad (.senadores 1) &&
-      !r.legitimado .inconstitucionalidad (.persona true) },
+      !r.legitimado .inconstitucionalidad (.persona true) &&
+      !r.legitimado .inconstitucionalidad (.persona false) },
   { nombre := "defensor_legitimado_en_ambos"
     descripcion := "El Defensor del Pueblo está legitimado para los dos recursos, y en amparo también quien invoca interés legítimo."
     articulos := [art 162 1]
@@ -1087,6 +1172,13 @@ def invariantes : List (Invariante Reglas) := [
 
 /-- El texto vigente cumple todos los invariantes del Título IX. -/
 theorem invariantes_vigente : invariantes.all (·.vale vigente) = true := by decide
+
+/-- Una enmienda que abra a cualquier persona el recurso de
+inconstitucionalidad rompe el invariante de la legitimación de minorías. -/
+example :
+    ((invariantes.filter
+        (!·.vale { vigente with accionPopularInconstitucionalidad := true })).map (·.nombre)) =
+      ["legitimacion_de_minorias"] := by decide
 
 /-- Una enmienda que eleve a trece el número de miembros rompe a la vez las
 cuotas y la renovación por terceras partes. -/

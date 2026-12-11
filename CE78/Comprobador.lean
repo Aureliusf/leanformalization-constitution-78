@@ -19,6 +19,9 @@ structure Informe where
   procedimiento : TituloX.Procedimiento
   /-- Arts. 167.3 y 168.3: referéndum obligatorio (si no, solo a solicitud). -/
   referendumObligatorio : Bool
+  /-- Art. 167.3: fracción de una Cámara que puede pedir el referéndum, según
+  el texto anterior a la enmienda. -/
+  fraccionReferendum : Nat × Nat
   /-- Invariantes que valían antes y no valen después. -/
   rotos : List (Invariante Constitucion)
   /-- Invariantes que no valían antes y valen después. -/
@@ -37,6 +40,7 @@ def comprobarCon (invs : List (Invariante Constitucion)) (c : Constitucion)
   { enmienda := e.nombre
     procedimiento := proc
     referendumObligatorio := c.tituloX.hayReferendum proc []
+    fraccionReferendum := c.tituloX.fraccionReferendum
     rotos := rotos
     ganados := invs.filter fun i => !i.vale c && i.vale c'
     conservados := (invs.filter fun i => i.vale c && i.vale c').length
@@ -93,8 +97,12 @@ def Informe.toString (i : Informe) : String :=
   let proc := match i.procedimiento with
     | .ordinario => "ordinario (art. 167)"
     | .agravado => "agravado (art. 168)"
-  let ref := if i.referendumObligatorio then "obligatorio"
-    else "solo si lo pide una décima parte de una Cámara (art. 167.3)"
+  let ref := match i.procedimiento, i.referendumObligatorio with
+    | .agravado, true => "obligatorio (art. 168.3)"
+    | .ordinario, true => "obligatorio"
+    | .ordinario, false =>
+      s!"solo si lo pide {i.fraccionReferendum.1}/{i.fraccionReferendum.2} de los miembros de una Cámara (art. 167.3)"
+    | .agravado, false => "no previsto para el procedimiento agravado"
   let lista (titulo : String) (l : List (Invariante Constitucion)) : String :=
     if l.isEmpty then s!"{titulo}: ninguno\n"
     else s!"{titulo}:\n" ++ String.join (l.map fun inv =>

@@ -60,6 +60,23 @@ inductive Refrendante where
   | presidenteCongreso
   deriving DecidableEq, Repr
 
+/-- Art. 99.1: supuestos que abren el procedimiento de investidura.
+
+INTERPRETACIÓN: "los demás supuestos constitucionales en que así proceda" son
+la pérdida de una cuestión de confianza (art. 114.1, que remite al art. 99) y
+la dimisión o el fallecimiento del Presidente (art. 101.1, que hacen cesar al
+Gobierno sin designar sucesor). Se rechaza incluir la moción de censura del
+art. 114.2: su candidato "se entenderá investido" sin pasar por este
+procedimiento. -/
+inductive SupuestoApertura where
+  /-- "Después de cada renovación del Congreso de los Diputados". -/
+  | renovacionCongreso
+  /-- Art. 114.1: el Congreso niega su confianza al Gobierno. -/
+  | perdidaConfianza
+  | dimisionPresidente
+  | fallecimientoPresidente
+  deriving DecidableEq, Repr
+
 /-- Art. 101.1: causas de cese del Gobierno. -/
 inductive CausaCese where
   | eleccionesGenerales
@@ -70,6 +87,7 @@ inductive CausaCese where
 
 /-- Art. 102: foro ante el que se exige la responsabilidad criminal. -/
 inductive Foro where
+  /-- "La Sala de lo Penal del Tribunal Supremo". -/
   | salaPenalTribunalSupremo
   | otro
   deriving DecidableEq, Repr
@@ -175,6 +193,10 @@ structure Reglas where
   responsabilidadDirectaMiembros : Bool
   /-- Art. 98.3: actividades que un miembro del Gobierno no puede ejercer. -/
   incompatibles : List Actividad
+  /-- Art. 99.1: supuestos que abren la investidura ("después de cada
+  renovación del Congreso de los Diputados, y en los demás supuestos
+  constitucionales en que así proceda"). -/
+  supuestosApertura : List SupuestoApertura
   /-- Art. 99.1: quién propone candidato. -/
   proponeCandidato : Organo
   /-- Art. 99.1: la propuesta exige consulta previa con los representantes
@@ -309,6 +331,8 @@ def vigente : Reglas where
   responsabilidadDirectaMiembros := true
   incompatibles := [.otraFuncionRepresentativa, .funcionPublicaAjena,
     .actividadProfesional, .actividadMercantil]
+  supuestosApertura := [.renovacionCongreso, .perdidaConfianza, .dimisionPresidente,
+    .fallecimientoPresidente]
   proponeCandidato := .rey
   consultaPrevia := true
   viaPresidenteCongreso := true
@@ -485,6 +509,10 @@ def horasDe (p : Plazo) : Nat :=
 /-- Un candidato, identificado por un número. -/
 abbrev Candidato := Nat
 
+/-- Art. 99.1: ¿abre este supuesto el procedimiento de investidura? -/
+def Reglas.abre (r : Reglas) (s : SupuestoApertura) : Bool :=
+  r.supuestosApertura.contains s
+
 /-- Art. 99.1: una propuesta de candidato. -/
 structure Propuesta where
   candidato : Candidato
@@ -503,9 +531,30 @@ def Reglas.propuestaValida (r : Reglas) (p : Propuesta) : Bool :=
   (!r.consultaPrevia || p.consultaGrupos) &&
   (!r.viaPresidenteCongreso || p.porPresidenteCongreso)
 
+/-- Arts. 99.2, 99.3 y 79.1: ¿cuenta esta votación como votación de
+investidura? La celebra la Cámara de la investidura, reunida con quórum, y su
+resultado es coherente. `quorum` es la fracción del art. 79.1, que fija el
+Título III.
+
+INTERPRETACIÓN (arts. 99.3 y 79.1): una votación sin quórum, o de otra Cámara,
+no es un acuerdo del Congreso y la máquina la ignora: ni inviste, ni cuenta
+como votación fracasada, ni arranca el reloj del art. 99.5. Se rechaza
+tratarla como una votación perdida, que consumiría un turno del candidato y
+pondría en marcha el plazo de disolución sin que la Cámara haya acordado
+nada. -/
+def Reglas.votacionCuenta (r : Reglas) (quorum : Nat × Nat) (camara : Organo)
+    (v : Votacion) : Bool :=
+  camara == r.camaraInvestidura && v.valida quorum
+
 /-- Fase del procedimiento de investidura. -/
 inductive Fase where
-  /-- A la espera de propuesta (art. 99.1 o 99.4). -/
+  /-- No hay investidura abierta: falta el supuesto del art. 99.1. -/
+  | cerrado
+  /-- Se produjo el supuesto `s`; a la espera de la primera propuesta
+  (art. 99.1). -/
+  | abierto (s : SupuestoApertura)
+  /-- Fracasó un candidato; a la espera de una propuesta sucesiva
+  (art. 99.4). -/
   | sinCandidato
   /-- Hay candidato propuesto, que aún no ha expuesto su programa. -/
   | propuesto (c : Candidato)
@@ -514,15 +563,24 @@ inductive Fase where
   /-- No alcanzó la mayoría en la primera votación, celebrada en la hora
   `primera`; pendiente de la segunda (art. 99.3). -/
   | pendienteSegunda (c : Candidato) (primera : Nat)
-  /-- El Congreso otorgó la confianza: el Rey le nombra Presidente. -/
+  /-- La Cámara otorgó la confianza: procede el nombramiento (art. 99.3). -/
   | investido (c : Candidato)
-  /-- Venció el plazo: disolución y elecciones (art. 99.5). -/
+  /-- Venció el plazo del art. 99.5 sin investidura: la disolución procede,
+  pero aún no se ha ejecutado. -/
+  | disolucionPendiente
+  /-- Disolución ejecutada y elecciones convocadas (art. 99.5). -/
   | disuelto
   deriving DecidableEq, Repr
 
-/-- La fase es final: investidura o disolución. -/
+/-- La fase es final: investidura o disolución ejecutada. -/
 def Fase.terminal : Fase → Bool
   | .investido _ | .disuelto => true
+  | _ => false
+
+/-- La investidura ya no admite candidatos: hay investido, hay disolución, o
+la disolución está pendiente de ejecutarse. -/
+def Fase.resuelta : Fase → Bool
+  | .investido _ | .disuelto | .disolucionPendiente => true
   | _ => false
 
 /-- Estado de la investidura: la fase y el reloj del art. 99.5, que guarda la
@@ -532,17 +590,24 @@ structure Investidura where
   reloj : Option Nat
   deriving DecidableEq, Repr
 
-/-- El procedimiento empieza sin candidato y con el reloj parado. -/
-def Investidura.inicial : Investidura := ⟨.sinCandidato, none⟩
+/-- Antes del supuesto de apertura no hay procedimiento, y el reloj está
+parado. -/
+def Investidura.inicial : Investidura := ⟨.cerrado, none⟩
 
 /-- Lo que puede ocurrir en un instante. -/
 inductive Accion where
-  /-- Art. 99.1. -/
+  /-- Art. 99.1: se produce un supuesto que abre la investidura. -/
+  | apertura (s : SupuestoApertura)
+  /-- Arts. 99.1 y 99.4: propuesta de candidato. -/
   | propuesta (p : Propuesta)
-  /-- Art. 99.2: exposición del programa y solicitud de confianza. -/
-  | exposicion
-  /-- Art. 99.3: votación del Congreso. -/
-  | votacion (v : Votacion)
+  /-- Art. 99.2: exposición del programa y solicitud de confianza, ante la
+  Cámara `ante`. -/
+  | exposicion (ante : Organo)
+  /-- Art. 99.3: votación de la Cámara `camara`. -/
+  | votacion (camara : Organo) (v : Votacion)
+  /-- Art. 99.5: se intenta ejecutar la disolución. `vedada` es un hecho del
+  caso: el art. 116.5 la prohíbe en ese instante (lo decide el Título V). -/
+  | disolucion (vedada : Bool)
   /-- Solo pasa el tiempo. -/
   | espera
   deriving DecidableEq, Repr
@@ -569,19 +634,44 @@ def Reglas.vencido (r : Reglas) (e : Investidura) (hora : Nat) : Bool :=
   | some t0 => decide (hora ≥ t0 + horasDe r.plazoDisolucion)
   | none => false
 
-/-- Art. 99: función de transición de la investidura.
+/-- Art. 99: función de transición de la investidura. `quorum` es la fracción
+del art. 79.1.
 
-Las fases finales no cambian. Vencido el plazo, cualquier suceso lleva a la
-disolución (99.5). Si no, la propuesta válida fija candidato (99.1), el
-candidato expone (99.2), la primera votación inviste con la mayoría de la
-primera o deja pendiente la segunda, y la segunda inviste con su mayoría o
-devuelve a la espera de nueva propuesta (99.3 y 99.4). Un suceso que no toca
-en la fase actual no cambia nada.
+Las fases finales no cambian. Vencido el plazo, cualquier suceso deja la
+disolución pendiente (99.5), y solo el suceso `disolucion` sin veda la ejecuta.
+Antes del plazo: el supuesto de apertura abre el procedimiento (99.1), la
+propuesta válida fija candidato (99.1 y 99.4), el candidato expone ante la
+Cámara de la investidura (99.2), la primera votación inviste con la mayoría de
+la primera o deja pendiente la segunda, y la segunda inviste con su mayoría o
+devuelve a la espera de una propuesta sucesiva (99.3 y 99.4). Un suceso que no
+toca en la fase actual no cambia nada.
 
-INTERPRETACIÓN (art. 99.3): "cuarenta y ocho horas después de la anterior"
-fija el momento de la segunda votación: una votación en otro instante no es la
-segunda votación y se ignora. Se rechaza leerlo como plazo mínimo ("al menos
-cuarenta y ocho horas").
+INTERPRETACIÓN (art. 99.1): "después de cada renovación del Congreso [...] y
+en los demás supuestos constitucionales en que así proceda" condiciona la
+propuesta: sin un supuesto de `supuestosApertura` no hay procedimiento y la
+propuesta se ignora. Se rechaza que el Rey pueda proponer candidato en
+cualquier momento. La primera propuesta (fase `abierto`) y las sucesivas del
+art. 99.4 (fase `sinCandidato`) son fases distintas.
+
+INTERPRETACIÓN (arts. 99.5 y 116.5): el vencimiento del plazo y la ejecución
+de la disolución son dos pasos. El art. 116.5 ("no podrá procederse a la
+disolución del Congreso mientras estén declarados algunos de los estados")
+es una prohibición expresa y prevalece sobre el mandato del art. 99.5: con la
+veda en vigor la disolución queda pendiente y se ejecuta cuando el suceso
+`disolucion` llega sin veda. Se rechaza que el art. 99.5 ignore la veda y
+disuelva de todos modos.
+
+INTERPRETACIÓN (art. 99.5): vencido el plazo ya no cabe investidura, tampoco
+mientras la disolución está pendiente por la veda: "transcurrido el plazo"
+sin confianza, el texto solo prevé disolver. Se rechaza reabrir las
+votaciones durante la veda, y se rechaza dejar terminar una segunda votación
+pendiente al vencer el plazo.
+
+INTERPRETACIÓN (art. 99.3): "cuarenta y ocho horas después de la anterior" es
+un mínimo: la segunda votación vale desde ese instante, y una votación
+anterior se ignora. Se rechaza leerlo como hora exacta, que dejaría al
+candidato sin segunda votación, y al procedimiento sin más salida que la
+disolución, por un retraso de una hora.
 
 INTERPRETACIÓN (art. 99.3): "la misma propuesta" es el mismo candidato; la
 máquina no admite otro entre la primera votación y la segunda.
@@ -589,31 +679,39 @@ máquina no admite otro entre la primera votación y la segunda.
 INTERPRETACIÓN (art. 99.4): las "sucesivas propuestas" pueden recaer en un
 candidato nuevo o en uno ya rechazado; el texto no lo prohíbe.
 
-INTERPRETACIÓN (art. 99.5): si el plazo vence con una segunda votación
-pendiente, prevalece la disolución: una votación celebrada cuando el plazo ya
-ha transcurrido no inviste. Se rechaza dejar terminar la votación en curso.
-
 INTERPRETACIÓN (art. 99.2): sin exposición del programa no hay votación
 válida; una votación sobre un candidato solo propuesto se ignora y no arranca
-el reloj. -/
-def Reglas.paso (r : Reglas) (e : Investidura) (ev : Evento) : Investidura :=
+el reloj. La exposición ante otra Cámara tampoco vale. -/
+def Reglas.paso (r : Reglas) (quorum : Nat × Nat) (e : Investidura) (ev : Evento) :
+    Investidura :=
   if e.fase.terminal then e
-  else if r.vencido e ev.hora then { e with fase := .disuelto }
+  else if e.fase = .disolucionPendiente then
+    match ev.accion with
+    | .disolucion vedada => if vedada then e else { e with fase := .disuelto }
+    | _ => e
+  else if r.vencido e ev.hora then { e with fase := .disolucionPendiente }
   else match e.fase, ev.accion with
+    | .cerrado, .apertura s => if r.abre s then { e with fase := .abierto s } else e
+    | .abierto _, .propuesta p =>
+      if r.propuestaValida p then { e with fase := .propuesto p.candidato } else e
     | .sinCandidato, .propuesta p =>
       if r.propuestaValida p then { e with fase := .propuesto p.candidato } else e
-    | .propuesto c, .exposicion => { e with fase := .expuesto c }
-    | .propuesto c, .votacion v =>
-      if r.exposicionPrograma then e
+    | .propuesto c, .exposicion ante =>
+      if ante == r.camaraInvestidura then { e with fase := .expuesto c } else e
+    | .propuesto c, .votacion camara v =>
+      if r.exposicionPrograma || !r.votacionCuenta quorum camara v then e
       else { fase := if r.mayoriaPrimera.alcanzada v then .investido c
                      else .pendienteSegunda c ev.hora
              reloj := some (e.reloj.getD ev.hora) }
-    | .expuesto c, .votacion v =>
-      { fase := if r.mayoriaPrimera.alcanzada v then .investido c
-                else .pendienteSegunda c ev.hora
-        reloj := some (e.reloj.getD ev.hora) }
-    | .pendienteSegunda c primera, .votacion v =>
-      if ev.hora = primera + horasDe r.esperaSegunda then
+    | .expuesto c, .votacion camara v =>
+      if r.votacionCuenta quorum camara v then
+        { fase := if r.mayoriaPrimera.alcanzada v then .investido c
+                  else .pendienteSegunda c ev.hora
+          reloj := some (e.reloj.getD ev.hora) }
+      else e
+    | .pendienteSegunda c primera, .votacion camara v =>
+      if r.votacionCuenta quorum camara v &&
+          decide (ev.hora ≥ primera + horasDe r.esperaSegunda) then
         { e with fase := if r.mayoriaSegunda.alcanzada v then .investido c
                          else if r.sucesivasPropuestas then .sinCandidato
                          else .pendienteSegunda c primera }
@@ -621,18 +719,36 @@ def Reglas.paso (r : Reglas) (e : Investidura) (ev : Evento) : Investidura :=
     | _, _ => e
 
 /-- Estado tras una secuencia de sucesos. -/
-def Reglas.ejecuta (r : Reglas) (e : Investidura) (evs : List Evento) : Investidura :=
-  evs.foldl r.paso e
+def Reglas.ejecuta (r : Reglas) (quorum : Nat × Nat) (e : Investidura)
+    (evs : List Evento) : Investidura :=
+  evs.foldl (r.paso quorum) e
 
-/-- Art. 99.5: lo que el Rey hace cuando la investidura acaba en disolución. -/
+/-- Art. 99.5: lo que el Rey hace cuando la investidura acaba en disolución.
+Con la disolución solo pendiente no hay acto todavía. -/
 def Reglas.consecuenciaDisolucion (r : Reglas) (e : Investidura) : Option Disolucion :=
   if e.fase = .disuelto then some r.disolucion else none
 
-/-- Art. 99.3: a quién nombra Presidente el Rey. -/
+/-- Art. 99.3: el candidato investido. -/
 def Investidura.presidente (e : Investidura) : Option Candidato :=
   match e.fase with
   | .investido c => some c
   | _ => none
+
+/-- Art. 99.3: el nombramiento que cierra la investidura: quién es nombrado,
+quién le nombra y qué Cámara le otorgó la confianza. -/
+structure Nombramiento where
+  candidato : Candidato
+  /-- Quién nombra. -/
+  nombra : Organo
+  /-- Cámara que otorgó la confianza. -/
+  confianzaDe : Organo
+  deriving DecidableEq, Repr
+
+/-- Art. 99.3: "el Rey le nombrará Presidente". El órgano que nombra y la
+Cámara salen de las reglas, así que una enmienda que los cambie cambia el
+resultado. -/
+def Reglas.nombramiento (r : Reglas) (e : Investidura) : Option Nombramiento :=
+  e.presidente.map fun c => ⟨c, r.nombraPresidente, r.camaraInvestidura⟩
 
 /-! ### Teoremas de la investidura -/
 
@@ -641,85 +757,165 @@ theorem Fase.terminal_iff (f : Fase) :
     f.terminal = true ↔ (∃ c, f = .investido c) ∨ f = .disuelto := by
   cases f <;> simp [Fase.terminal]
 
+/-- Una fase resuelta es investidura, disolución o disolución pendiente. -/
+theorem Fase.resuelta_iff (f : Fase) :
+    f.resuelta = true ↔
+      (∃ c, f = .investido c) ∨ f = .disuelto ∨ f = .disolucionPendiente := by
+  cases f <;> simp [Fase.resuelta]
+
 /-- Determinismo: la transición es una función, así que el mismo estado y el
 mismo suceso dan un único estado siguiente. -/
-theorem paso_determinista (r : Reglas) (e : Investidura) (ev : Evento)
-    (e₁ e₂ : Investidura) (h₁ : r.paso e ev = e₁) (h₂ : r.paso e ev = e₂) : e₁ = e₂ :=
+theorem paso_determinista (r : Reglas) (q : Nat × Nat) (e : Investidura) (ev : Evento)
+    (e₁ e₂ : Investidura) (h₁ : r.paso q e ev = e₁) (h₂ : r.paso q e ev = e₂) : e₁ = e₂ :=
   h₁.symm.trans h₂
 
 /-- Determinismo sobre secuencias: la misma secuencia de sucesos desde el
 mismo estado acaba en el mismo estado. -/
-theorem ejecuta_determinista (r : Reglas) (e : Investidura) (evs : List Evento)
-    (e₁ e₂ : Investidura) (h₁ : r.ejecuta e evs = e₁) (h₂ : r.ejecuta e evs = e₂) :
-    e₁ = e₂ :=
+theorem ejecuta_determinista (r : Reglas) (q : Nat × Nat) (e : Investidura)
+    (evs : List Evento) (e₁ e₂ : Investidura) (h₁ : r.ejecuta q e evs = e₁)
+    (h₂ : r.ejecuta q e evs = e₂) : e₁ = e₂ :=
   h₁.symm.trans h₂
 
 /-- Las fases finales absorben: ni la investidura ni la disolución se
 deshacen. -/
-theorem paso_terminal (r : Reglas) (e : Investidura) (ev : Evento)
-    (h : e.fase.terminal = true) : r.paso e ev = e := by
+theorem paso_terminal (r : Reglas) (q : Nat × Nat) (e : Investidura) (ev : Evento)
+    (h : e.fase.terminal = true) : r.paso q e ev = e := by
   simp [Reglas.paso, h]
 
-theorem ejecuta_terminal (r : Reglas) (e : Investidura) (evs : List Evento)
-    (h : e.fase.terminal = true) : r.ejecuta e evs = e := by
+theorem ejecuta_terminal (r : Reglas) (q : Nat × Nat) (e : Investidura)
+    (evs : List Evento) (h : e.fase.terminal = true) : r.ejecuta q e evs = e := by
   induction evs with
   | nil => rfl
-  | cons ev evs ih => simpa [Reglas.ejecuta, paso_terminal r e ev h] using ih
+  | cons ev evs ih => simpa [Reglas.ejecuta, paso_terminal r q e ev h] using ih
 
 /-- Investidura y disolución se excluyen: ningún estado es las dos cosas, y un
 candidato investido lo sigue siendo tras cualquier secuencia. -/
-theorem investido_firme (r : Reglas) (e : Investidura) (c : Candidato)
+theorem investido_firme (r : Reglas) (q : Nat × Nat) (e : Investidura) (c : Candidato)
     (evs : List Evento) (h : e.fase = .investido c) :
-    (r.ejecuta e evs).fase = .investido c ∧ (r.ejecuta e evs).fase ≠ .disuelto := by
-  rw [ejecuta_terminal r e evs (by simp [h, Fase.terminal])]
+    (r.ejecuta q e evs).fase = .investido c ∧ (r.ejecuta q e evs).fase ≠ .disuelto := by
+  rw [ejecuta_terminal r q e evs (by simp [h, Fase.terminal])]
   simp [h]
 
 /-- El reloj, una vez en marcha, no se reinicia: ni las nuevas propuestas ni
 las nuevas votaciones cambian la hora de la primera votación. -/
-theorem paso_reloj (r : Reglas) (e : Investidura) (ev : Evento) (t0 : Nat)
-    (h : e.reloj = some t0) : (r.paso e ev).reloj = some t0 := by
+theorem paso_reloj (r : Reglas) (q : Nat × Nat) (e : Investidura) (ev : Evento) (t0 : Nat)
+    (h : e.reloj = some t0) : (r.paso q e ev).reloj = some t0 := by
   unfold Reglas.paso
   repeat' split
   all_goals simp_all
 
-theorem ejecuta_reloj (r : Reglas) (e : Investidura) (evs : List Evento) (t0 : Nat)
-    (h : e.reloj = some t0) : (r.ejecuta e evs).reloj = some t0 := by
+theorem ejecuta_reloj (r : Reglas) (q : Nat × Nat) (e : Investidura) (evs : List Evento)
+    (t0 : Nat) (h : e.reloj = some t0) : (r.ejecuta q e evs).reloj = some t0 := by
   induction evs generalizing e with
   | nil => exact h
-  | cons ev evs ih => exact ih (r.paso e ev) (paso_reloj r e ev t0 h)
+  | cons ev evs ih => exact ih (r.paso q e ev) (paso_reloj r q e ev t0 h)
 
-/-- Art. 99.5: transcurrido el plazo desde la primera votación, cualquier
-suceso deja la investidura en una fase final. Si nadie estaba investido, esa
-fase es la disolución. -/
-theorem vencido_disuelve (r : Reglas) (e : Investidura) (ev : Evento) (t0 : Nat)
-    (hr : e.reloj = some t0) (hv : ev.hora ≥ t0 + horasDe r.plazoDisolucion)
-    (hn : e.fase.terminal = false) : (r.paso e ev).fase = .disuelto := by
-  simp [Reglas.paso, Reglas.vencido, hr, hv, hn]
+/-- Arts. 99.5 y 116.5: con la disolución pendiente, solo el suceso
+`disolucion` sin veda cambia el estado. La veda mantiene la disolución
+pendiente y no reabre la investidura. -/
+theorem veda_mantiene_pendiente (r : Reglas) (q : Nat × Nat) (e : Investidura)
+    (ev : Evento) (h : e.fase = .disolucionPendiente)
+    (hv : ev.accion ≠ .disolucion false) : r.paso q e ev = e := by
+  rcases ev with ⟨hora, acc⟩
+  cases acc with
+  | disolucion vedada => cases vedada <;> simp_all [Reglas.paso, Fase.terminal]
+  | _ => simp [Reglas.paso, h, Fase.terminal]
+
+/-- Arts. 99.5 y 116.5: levantada la veda, la disolución pendiente se
+ejecuta. -/
+theorem levantada_veda_disuelve (r : Reglas) (q : Nat × Nat) (e : Investidura)
+    (hora : Nat) (h : e.fase = .disolucionPendiente) :
+    (r.paso q e ⟨hora, .disolucion false⟩).fase = .disuelto := by
+  simp [Reglas.paso, h, Fase.terminal]
+
+/-- Una fase resuelta sigue resuelta: de la disolución pendiente solo se sale
+hacia la disolución. -/
+theorem paso_resuelta (r : Reglas) (q : Nat × Nat) (e : Investidura) (ev : Evento)
+    (h : e.fase.resuelta = true) : (r.paso q e ev).fase.resuelta = true := by
+  rcases (Fase.resuelta_iff _).mp h with ⟨c, hc⟩ | hd | hp
+  · rw [paso_terminal r q e ev (by simp [hc, Fase.terminal])]; exact h
+  · rw [paso_terminal r q e ev (by simp [hd, Fase.terminal])]; exact h
+  · unfold Reglas.paso
+    simp only [hp, Fase.terminal]
+    repeat' split
+    all_goals simp_all [Fase.resuelta]
+
+theorem ejecuta_resuelta (r : Reglas) (q : Nat × Nat) (e : Investidura)
+    (evs : List Evento) (h : e.fase.resuelta = true) :
+    (r.ejecuta q e evs).fase.resuelta = true := by
+  induction evs generalizing e with
+  | nil => exact h
+  | cons ev evs ih => exact ih (r.paso q e ev) (paso_resuelta r q e ev h)
+
+/-- Art. 99.5: transcurrido el plazo desde la primera votación sin
+investidura, cualquier suceso deja la disolución pendiente. Vencer el plazo
+no disuelve por sí solo. -/
+theorem vencido_deja_pendiente (r : Reglas) (q : Nat × Nat) (e : Investidura)
+    (ev : Evento) (t0 : Nat) (hr : e.reloj = some t0)
+    (hv : ev.hora ≥ t0 + horasDe r.plazoDisolucion) (hn : e.fase.resuelta = false) :
+    (r.paso q e ev).fase = .disolucionPendiente := by
+  have ht : e.fase.terminal = false := by
+    cases hf : e.fase <;> simp_all [Fase.terminal, Fase.resuelta]
+  have hp : e.fase ≠ .disolucionPendiente := by
+    intro hf; simp [hf, Fase.resuelta] at hn
+  simp [Reglas.paso, Reglas.vencido, hr, hv, ht, hp]
 
 /-- Terminación, sin bloqueo indefinido: con el reloj en marcha desde `t0`,
 toda secuencia de sucesos que llegue a la hora `t0 + plazo` acaba en
-Presidente investido o en disolución, pase lo que pase antes y después. -/
-theorem terminacion (r : Reglas) (e : Investidura) (t0 : Nat)
+Presidente investido, en disolución o en disolución pendiente, pase lo que
+pase antes y después. -/
+theorem terminacion (r : Reglas) (q : Nat × Nat) (e : Investidura) (t0 : Nat)
     (antes despues : List Evento) (ev : Evento)
     (hr : e.reloj = some t0) (hv : ev.hora ≥ t0 + horasDe r.plazoDisolucion) :
-    (∃ c, (r.ejecuta e (antes ++ ev :: despues)).fase = .investido c) ∨
-    (r.ejecuta e (antes ++ ev :: despues)).fase = .disuelto := by
-  rw [← Fase.terminal_iff]
-  have hfin : (r.paso (r.ejecuta e antes) ev).fase.terminal = true := by
-    cases ht : (r.ejecuta e antes).fase.terminal with
-    | true => rw [paso_terminal r _ ev ht]; exact ht
+    (∃ c, (r.ejecuta q e (antes ++ ev :: despues)).fase = .investido c) ∨
+    (r.ejecuta q e (antes ++ ev :: despues)).fase = .disuelto ∨
+    (r.ejecuta q e (antes ++ ev :: despues)).fase = .disolucionPendiente := by
+  rw [← Fase.resuelta_iff]
+  have hfin : (r.paso q (r.ejecuta q e antes) ev).fase.resuelta = true := by
+    cases ht : (r.ejecuta q e antes).fase.resuelta with
+    | true => exact paso_resuelta r q _ ev ht
     | false =>
-      rw [vencido_disuelve r _ ev t0 (ejecuta_reloj r e antes t0 hr) hv ht]; rfl
-  have : r.ejecuta e (antes ++ ev :: despues) =
-      r.ejecuta (r.paso (r.ejecuta e antes) ev) despues := by
+      rw [vencido_deja_pendiente r q _ ev t0 (ejecuta_reloj r q e antes t0 hr) hv ht]; rfl
+  have : r.ejecuta q e (antes ++ ev :: despues) =
+      r.ejecuta q (r.paso q (r.ejecuta q e antes) ev) despues := by
     simp [Reglas.ejecuta, List.foldl_append]
-  rw [this, ejecuta_terminal r _ despues hfin]
-  exact hfin
+  rw [this]
+  exact ejecuta_resuelta r q _ despues hfin
 
-/-- La disolución solo llega por el reloj: exige que haya habido una primera
-votación y que el plazo haya transcurrido desde ella. -/
-theorem disolucion_exige_plazo (r : Reglas) (e : Investidura) (ev : Evento)
-    (hn : e.fase ≠ .disuelto) (hd : (r.paso e ev).fase = .disuelto) :
+/-- Terminación con la veda levantada: si además, después de vencer el plazo,
+llega el suceso `disolucion` sin veda del art. 116.5, la secuencia acaba en
+Presidente investido o en disolución. La disolución pendiente solo dura lo
+que dura la veda. -/
+theorem terminacion_levantada_veda (r : Reglas) (q : Nat × Nat) (e : Investidura)
+    (t0 hora : Nat) (antes despues : List Evento) (ev : Evento)
+    (hr : e.reloj = some t0) (hv : ev.hora ≥ t0 + horasDe r.plazoDisolucion) :
+    (∃ c, (r.ejecuta q e (antes ++ ev :: despues ++ [⟨hora, .disolucion false⟩])).fase
+      = .investido c) ∨
+    (r.ejecuta q e (antes ++ ev :: despues ++ [⟨hora, .disolucion false⟩])).fase
+      = .disuelto := by
+  have hsplit : r.ejecuta q e (antes ++ ev :: despues ++ [⟨hora, .disolucion false⟩]) =
+      r.paso q (r.ejecuta q e (antes ++ ev :: despues)) ⟨hora, .disolucion false⟩ := by
+    simp [Reglas.ejecuta, List.foldl_append]
+  rw [hsplit, ← Fase.terminal_iff]
+  rcases terminacion r q e t0 antes despues ev hr hv with ⟨c, hc⟩ | hd | hp
+  · rw [paso_terminal r q _ _ (by simp [hc, Fase.terminal])]; simp [hc, Fase.terminal]
+  · rw [paso_terminal r q _ _ (by simp [hd, Fase.terminal])]; simp [hd, Fase.terminal]
+  · rw [levantada_veda_disuelve r q _ hora hp]; rfl
+
+/-- La disolución solo se ejecuta desde la disolución pendiente, con el
+suceso `disolucion` y sin veda. -/
+theorem disuelto_exige_pendiente (r : Reglas) (q : Nat × Nat) (e : Investidura)
+    (ev : Evento) (hn : e.fase ≠ .disuelto) (hd : (r.paso q e ev).fase = .disuelto) :
+    e.fase = .disolucionPendiente ∧ ev.accion = .disolucion false := by
+  unfold Reglas.paso at hd
+  repeat' split at hd
+  all_goals simp_all
+
+/-- La disolución pendiente solo llega por el reloj: exige que haya habido una
+primera votación y que el plazo haya transcurrido desde ella. -/
+theorem pendiente_exige_plazo (r : Reglas) (q : Nat × Nat) (e : Investidura)
+    (ev : Evento) (hn : e.fase ≠ .disolucionPendiente)
+    (hd : (r.paso q e ev).fase = .disolucionPendiente) :
     ∃ t0, e.reloj = some t0 ∧ ev.hora ≥ t0 + horasDe r.plazoDisolucion := by
   unfold Reglas.paso at hd
   split at hd
@@ -735,117 +931,243 @@ theorem disolucion_exige_plazo (r : Reglas) (e : Investidura) (ev : Evento)
       all_goals simp_all
 
 /-- Lo que no es una votación no arranca el reloj. -/
-theorem reloj_solo_con_votacion (r : Reglas) (e : Investidura) (ev : Evento)
-    (hr : e.reloj = none) (hv : ∀ v, ev.accion ≠ .votacion v) :
-    (r.paso e ev).reloj = none := by
+theorem reloj_solo_con_votacion (r : Reglas) (q : Nat × Nat) (e : Investidura)
+    (ev : Evento) (hr : e.reloj = none) (hv : ∀ cam v, ev.accion ≠ .votacion cam v) :
+    (r.paso q e ev).reloj = none := by
   unfold Reglas.paso
   repeat' split
   all_goals simp_all
 
 /-- El reloj solo arranca con la primera votación: mientras no se vote, por
 mucho tiempo que pase y por muchas propuestas que haya, no corre plazo y no
-hay disolución. -/
-theorem sin_votacion_no_hay_disolucion (r : Reglas) (evs : List Evento)
-    (hv : ∀ ev ∈ evs, ∀ v, ev.accion ≠ .votacion v) :
-    (r.ejecuta .inicial evs).reloj = none ∧
-    (r.ejecuta .inicial evs).fase ≠ .disuelto := by
+hay disolución, ni ejecutada ni pendiente. -/
+theorem sin_votacion_no_hay_disolucion (r : Reglas) (q : Nat × Nat) (evs : List Evento)
+    (hv : ∀ ev ∈ evs, ∀ cam v, ev.accion ≠ .votacion cam v) :
+    (r.ejecuta q .inicial evs).reloj = none ∧
+    (r.ejecuta q .inicial evs).fase ≠ .disuelto ∧
+    (r.ejecuta q .inicial evs).fase ≠ .disolucionPendiente := by
   suffices h : ∀ e : Investidura, e.reloj = none → e.fase ≠ .disuelto →
-      (r.ejecuta e evs).reloj = none ∧ (r.ejecuta e evs).fase ≠ .disuelto from
-    h .inicial rfl (by simp [Investidura.inicial])
+      e.fase ≠ .disolucionPendiente →
+      (r.ejecuta q e evs).reloj = none ∧ (r.ejecuta q e evs).fase ≠ .disuelto ∧
+      (r.ejecuta q e evs).fase ≠ .disolucionPendiente from
+    h .inicial rfl (by simp [Investidura.inicial]) (by simp [Investidura.inicial])
   induction evs with
-  | nil => intro e hr hf; exact ⟨hr, hf⟩
+  | nil => intro e hr hf hp; exact ⟨hr, hf, hp⟩
   | cons ev evs ih =>
-    intro e hr hf
+    intro e hr hf hp
     have hev := hv ev (List.mem_cons_self ..)
-    refine ih (fun ev' h' => hv ev' (List.mem_cons_of_mem _ h')) (r.paso e ev)
-      (reloj_solo_con_votacion r e ev hr hev) ?_
-    intro hd
-    obtain ⟨t0, ht0, _⟩ := disolucion_exige_plazo r e ev hf hd
-    rw [hr] at ht0; cases ht0
+    refine ih (fun ev' h' => hv ev' (List.mem_cons_of_mem _ h')) (r.paso q e ev)
+      (reloj_solo_con_votacion r q e ev hr hev) ?_ ?_
+    · intro hd
+      exact hp (disuelto_exige_pendiente r q e ev hf hd).1
+    · intro hd
+      obtain ⟨t0, ht0, _⟩ := pendiente_exige_plazo r q e ev hp hd
+      rw [hr] at ht0; cases ht0
+
+/-- Art. 99.1: sin supuesto de apertura no hay investidura. Mientras ningún
+suceso sea una apertura, el procedimiento sigue cerrado, haya las propuestas
+y votaciones que haya. -/
+theorem sin_apertura_sigue_cerrado (r : Reglas) (q : Nat × Nat) (evs : List Evento)
+    (h : ∀ ev ∈ evs, ∀ s, ev.accion ≠ .apertura s) :
+    r.ejecuta q .inicial evs = .inicial := by
+  induction evs with
+  | nil => rfl
+  | cons ev evs ih =>
+    have hev := h ev (List.mem_cons_self ..)
+    have hpaso : r.paso q .inicial ev = .inicial := by
+      unfold Reglas.paso
+      repeat' split
+      all_goals simp_all [Investidura.inicial, Fase.terminal, Reglas.vencido]
+    simpa [Reglas.ejecuta, hpaso] using ih (fun ev' h' => h ev' (List.mem_cons_of_mem _ h'))
 
 /-- Art. 99.3: el candidato que expuso su programa y obtiene la mayoría de la
-primera votación queda investido, salvo que el plazo ya hubiera vencido. -/
-theorem primera_inviste (r : Reglas) (e : Investidura) (c : Candidato) (hora : Nat)
-    (v : Votacion) (hf : e.fase = .expuesto c) (hp : r.vencido e hora = false)
+primera votación, en una votación de la Cámara de la investidura con quórum,
+queda investido, salvo que el plazo ya hubiera vencido. -/
+theorem primera_inviste (r : Reglas) (q : Nat × Nat) (e : Investidura) (c : Candidato)
+    (hora : Nat) (cam : Organo) (v : Votacion) (hf : e.fase = .expuesto c)
+    (hp : r.vencido e hora = false) (hq : r.votacionCuenta q cam v = true)
     (hm : r.mayoriaPrimera.alcanzada v = true) :
-    (r.paso e ⟨hora, .votacion v⟩).fase = .investido c := by
-  simp [Reglas.paso, hf, hp, hm, Fase.terminal]
+    (r.paso q e ⟨hora, .votacion cam v⟩).fase = .investido c := by
+  simp [Reglas.paso, hf, hp, hq, hm, Fase.terminal]
 
-/-- Art. 99.3, texto vigente: la mayoría absoluta en la primera votación
-inviste. En la primera votación de todo el procedimiento el reloj aún está
-parado, así que no hay plazo que pueda haber vencido. -/
-theorem absoluta_en_primera_inviste (c : Candidato) (hora : Nat) (v : Votacion)
-    (h : 2 * v.aFavor > v.miembros) :
-    (vigente.paso ⟨.expuesto c, none⟩ ⟨hora, .votacion v⟩).fase = .investido c :=
-  primera_inviste vigente _ c hora v rfl rfl (by simpa [vigente] using h)
+/-- Art. 99.3, texto vigente: la mayoría absoluta del Congreso en una primera
+votación válida inviste. En la primera votación de todo el procedimiento el
+reloj aún está parado, así que no hay plazo que pueda haber vencido. -/
+theorem absoluta_en_primera_inviste (q : Nat × Nat) (c : Candidato) (hora : Nat)
+    (v : Votacion) (hq : v.valida q = true) (h : 2 * v.aFavor > v.miembros) :
+    (vigente.paso q ⟨.expuesto c, none⟩ ⟨hora, .votacion .congreso v⟩).fase
+      = .investido c :=
+  primera_inviste vigente q _ c hora .congreso v rfl rfl
+    (by simpa [Reglas.votacionCuenta, vigente] using hq) (by simpa [vigente] using h)
 
 /-- Art. 99.3: sin la mayoría de la primera votación no hay investidura en
 ella; queda pendiente la segunda. -/
-theorem primera_sin_mayoria (r : Reglas) (e : Investidura) (c : Candidato) (hora : Nat)
-    (v : Votacion) (hf : e.fase = .expuesto c) (hp : r.vencido e hora = false)
+theorem primera_sin_mayoria (r : Reglas) (q : Nat × Nat) (e : Investidura) (c : Candidato)
+    (hora : Nat) (cam : Organo) (v : Votacion) (hf : e.fase = .expuesto c)
+    (hp : r.vencido e hora = false) (hq : r.votacionCuenta q cam v = true)
     (hm : r.mayoriaPrimera.alcanzada v = false) :
-    (r.paso e ⟨hora, .votacion v⟩).fase = .pendienteSegunda c hora := by
-  simp [Reglas.paso, hf, hp, hm, Fase.terminal]
+    (r.paso q e ⟨hora, .votacion cam v⟩).fase = .pendienteSegunda c hora := by
+  simp [Reglas.paso, hf, hp, hq, hm, Fase.terminal]
 
 /-- Art. 99.3, texto vigente: la mayoría simple no basta en la primera
 votación. Con 170 a favor y 160 en contra de 350 queda pendiente la segunda. -/
 theorem simple_no_basta_en_primera :
     Mayoria.simple.alcanzada ⟨350, 350, 170, 160⟩ = true ∧
-    (vigente.paso ⟨.expuesto 1, none⟩ ⟨0, .votacion ⟨350, 350, 170, 160⟩⟩).fase
+    (vigente.paso (1, 2) ⟨.expuesto 1, none⟩
+      ⟨0, .votacion .congreso ⟨350, 350, 170, 160⟩⟩).fase
       = .pendienteSegunda 1 0 := by decide
 
-/-- Art. 99.3: nadie queda investido sin una votación que alcance la mayoría
-de su turno. -/
-theorem investido_exige_mayoria (r : Reglas) (e : Investidura) (ev : Evento)
-    (c : Candidato) (hn : e.fase.terminal = false)
-    (hi : (r.paso e ev).fase = .investido c) :
-    ∃ v, ev.accion = .votacion v ∧
+/-- Arts. 99.3 y 79.1: nadie queda investido sin una votación de la Cámara de
+la investidura, coherente y con quórum, que alcance la mayoría de su turno. -/
+theorem investido_exige_mayoria (r : Reglas) (q : Nat × Nat) (e : Investidura)
+    (ev : Evento) (c : Candidato) (hn : e.fase.terminal = false)
+    (hi : (r.paso q e ev).fase = .investido c) :
+    ∃ cam v, ev.accion = .votacion cam v ∧ r.votacionCuenta q cam v = true ∧
       (r.mayoriaPrimera.alcanzada v = true ∨ r.mayoriaSegunda.alcanzada v = true) := by
   unfold Reglas.paso at hi
   simp only [hn] at hi
   repeat' split at hi
   all_goals simp_all [Fase.terminal]
+  all_goals exact ⟨_, _, ⟨rfl, rfl⟩, by simp_all, by simp_all⟩
 
-/-- Texto vigente: todo investido reunió, en una votación coherente, más
-votos a favor que en contra. -/
-theorem investido_mas_votos_a_favor (e : Investidura) (ev : Evento) (c : Candidato)
-    (hn : e.fase.terminal = false) (hi : (vigente.paso e ev).fase = .investido c) :
-    ∃ v, ev.accion = .votacion v ∧ (v.coherente → v.aFavor > v.enContra) := by
-  obtain ⟨v, hv, hm⟩ := investido_exige_mayoria vigente e ev c hn hi
-  refine ⟨v, hv, fun hc => ?_⟩
+/-- Art. 79.1: una votación sin quórum, o incoherente, no inviste a nadie,
+con cualesquiera reglas y mayorías. -/
+theorem sin_quorum_no_inviste (r : Reglas) (q : Nat × Nat) (e : Investidura)
+    (hora : Nat) (cam : Organo) (v : Votacion) (c : Candidato)
+    (hn : e.fase.terminal = false) (hq : v.valida q = false) :
+    (r.paso q e ⟨hora, .votacion cam v⟩).fase ≠ .investido c := by
+  intro hi
+  obtain ⟨cam', v', hacc, hcuenta, _⟩ := investido_exige_mayoria r q e _ c hn hi
+  cases hacc
+  simp [Reglas.votacionCuenta, hq] at hcuenta
+
+/-- Arts. 99.2 y 99.3: la confianza la otorga la Cámara de la investidura; la
+votación de otro órgano no inviste. -/
+theorem otra_camara_no_inviste (r : Reglas) (q : Nat × Nat) (e : Investidura)
+    (hora : Nat) (cam : Organo) (v : Votacion) (c : Candidato)
+    (hn : e.fase.terminal = false) (hc : cam ≠ r.camaraInvestidura) :
+    (r.paso q e ⟨hora, .votacion cam v⟩).fase ≠ .investido c := by
+  intro hi
+  obtain ⟨cam', v', hacc, hcuenta, _⟩ := investido_exige_mayoria r q e _ c hn hi
+  cases hacc
+  simp [Reglas.votacionCuenta, hc] at hcuenta
+
+/-- Texto vigente: todo investido reunió, en una votación coherente y con
+quórum, más votos a favor que en contra. -/
+theorem investido_mas_votos_a_favor (q : Nat × Nat) (e : Investidura) (ev : Evento)
+    (c : Candidato) (hn : e.fase.terminal = false)
+    (hi : (vigente.paso q e ev).fase = .investido c) :
+    ∃ cam v, ev.accion = .votacion cam v ∧ v.valida q = true ∧
+      v.aFavor > v.enContra := by
+  obtain ⟨cam, v, hv, hq, hm⟩ := investido_exige_mayoria vigente q e ev c hn hi
+  have hval : v.valida q = true := by
+    simp only [Reglas.votacionCuenta, Bool.and_eq_true] at hq; exact hq.2
+  have hc : v.coherente := by
+    simp only [Votacion.valida, Bool.and_eq_true, decide_eq_true_eq] at hval; exact hval.1
+  refine ⟨cam, v, hv, hval, ?_⟩
   rcases hm with hm | hm
   · exact (Mayoria.alcanzada_simple v).mp (Mayoria.simple_of_absoluta hc hm)
   · exact (Mayoria.alcanzada_simple v).mp hm
 
-/-- Una investidura en segunda votación: 170 a favor y 160 en contra no
-bastan a la hora 0, y bastan 48 horas después. -/
+/-- Una investidura en segunda votación tras la renovación del Congreso: 170
+a favor y 160 en contra no bastan a la hora 20, y bastan 48 horas después. -/
 example :
-    (vigente.ejecuta .inicial [
-      ⟨0, .propuesta ⟨7, .rey, true, true⟩⟩,
-      ⟨10, .exposicion⟩,
-      ⟨20, .votacion ⟨350, 350, 170, 160⟩⟩,
-      ⟨68, .votacion ⟨350, 350, 170, 160⟩⟩]) = ⟨.investido 7, some 20⟩ := by decide
+    (vigente.ejecuta (1, 2) .inicial [
+      ⟨0, .apertura .renovacionCongreso⟩,
+      ⟨1, .propuesta ⟨7, .rey, true, true⟩⟩,
+      ⟨10, .exposicion .congreso⟩,
+      ⟨20, .votacion .congreso ⟨350, 350, 170, 160⟩⟩,
+      ⟨68, .votacion .congreso ⟨350, 350, 170, 160⟩⟩]) = ⟨.investido 7, some 20⟩ := by
+  decide
 
-/-- Una propuesta sin consulta previa no abre el procedimiento. -/
+/-- Art. 99.1: sin supuesto de apertura, una propuesta en regla no fija
+candidato (antes lo fijaba); con él, sí. -/
 example :
-    (vigente.ejecuta .inicial [⟨0, .propuesta ⟨7, .rey, false, true⟩⟩]).fase
-      = .sinCandidato := by decide
+    (vigente.ejecuta (1, 2) .inicial [⟨0, .propuesta ⟨7, .rey, true, true⟩⟩]).fase
+      = .cerrado ∧
+    (vigente.ejecuta (1, 2) .inicial [⟨0, .apertura .dimisionPresidente⟩,
+      ⟨1, .propuesta ⟨7, .rey, true, true⟩⟩]).fase = .propuesto 7 := by decide
 
-/-- Una segunda votación fuera de las 48 horas se ignora, y dos candidatos
-fracasados seguidos de dos meses desde la primera votación acaban en
-disolución. -/
+/-- Una propuesta sin consulta previa no fija candidato. -/
 example :
-    (vigente.ejecuta .inicial [
-      ⟨0, .propuesta ⟨7, .rey, true, true⟩⟩,
-      ⟨10, .exposicion⟩,
-      ⟨20, .votacion ⟨350, 350, 170, 180⟩⟩,
-      ⟨50, .votacion ⟨350, 350, 180, 170⟩⟩,
-      ⟨68, .votacion ⟨350, 350, 170, 180⟩⟩,
+    (vigente.ejecuta (1, 2) .inicial [⟨0, .apertura .renovacionCongreso⟩,
+      ⟨1, .propuesta ⟨7, .rey, false, true⟩⟩]).fase
+      = .abierto .renovacionCongreso := by decide
+
+/-- Art. 79.1: una segunda votación con un solo Diputado presente en un
+Congreso de 350, que vota a favor, no inviste (antes investía): sigue
+pendiente la segunda votación. -/
+example :
+    (vigente.ejecuta (1, 2) ⟨.pendienteSegunda 7 20, some 20⟩ [
+      ⟨68, .votacion .congreso ⟨350, 1, 1, 0⟩⟩]) = ⟨.pendienteSegunda 7 20, some 20⟩ := by
+  decide
+
+/-- Art. 99.3: la segunda votación vale desde las 48 horas. A las 47 se
+ignora; a las 49 inviste (antes se ignoraba y solo quedaba la disolución). -/
+example :
+    (vigente.ejecuta (1, 2) ⟨.pendienteSegunda 7 20, some 20⟩ [
+      ⟨67, .votacion .congreso ⟨350, 350, 170, 160⟩⟩]).fase = .pendienteSegunda 7 20 ∧
+    (vigente.ejecuta (1, 2) ⟨.pendienteSegunda 7 20, some 20⟩ [
+      ⟨69, .votacion .congreso ⟨350, 350, 170, 160⟩⟩]).fase = .investido 7 := by decide
+
+/-- Arts. 99.2 y 99.3: la exposición y la votación son ante el Congreso. La
+votación del Senado no inviste, y si una enmienda lleva la investidura al
+Senado, la misma votación del Congreso deja de investir. -/
+example :
+    (vigente.paso (1, 2) ⟨.expuesto 7, none⟩
+      ⟨20, .votacion .senado ⟨266, 266, 200, 0⟩⟩).fase = .expuesto 7 ∧
+    (vigente.paso (1, 2) ⟨.propuesto 7, none⟩ ⟨10, .exposicion .senado⟩).fase
+      = .propuesto 7 ∧
+    (vigente.paso (1, 2) ⟨.expuesto 7, none⟩
+      ⟨20, .votacion .congreso ⟨350, 350, 200, 0⟩⟩).fase = .investido 7 ∧
+    ({ vigente with camaraInvestidura := .senado }.paso (1, 2) ⟨.expuesto 7, none⟩
+      ⟨20, .votacion .congreso ⟨350, 350, 200, 0⟩⟩).fase = .expuesto 7 := by decide
+
+/-- Art. 99.3, texto vigente: al investido le nombra el Rey, con la confianza
+del Congreso; cambiar `nombraPresidente` cambia el nombramiento. -/
+theorem nombramiento_vigente (c : Candidato) (reloj : Option Nat) :
+    vigente.nombramiento ⟨.investido c, reloj⟩ = some ⟨c, .rey, .congreso⟩ ∧
+    { vigente with nombraPresidente := .congreso }.nombramiento ⟨.investido c, reloj⟩
+      = some ⟨c, .congreso, .congreso⟩ ∧
+    vigente.nombramiento ⟨.disolucionPendiente, reloj⟩ = none := by
+  refine ⟨rfl, rfl, rfl⟩
+
+/-- Dos candidatos fracasados y dos meses desde la primera votación: vencido
+el plazo la disolución queda pendiente, y el suceso `disolucion` sin veda la
+ejecuta. Las 1440 horas son dos meses de 30 días, según el cómputo de
+`horasDe`. -/
+example :
+    (vigente.ejecuta (1, 2) .inicial [
+      ⟨0, .apertura .renovacionCongreso⟩,
+      ⟨1, .propuesta ⟨7, .rey, true, true⟩⟩,
+      ⟨10, .exposicion .congreso⟩,
+      ⟨20, .votacion .congreso ⟨350, 350, 170, 180⟩⟩,
+      ⟨50, .votacion .congreso ⟨350, 350, 180, 170⟩⟩,
+      ⟨68, .votacion .congreso ⟨350, 350, 170, 180⟩⟩,
       ⟨100, .propuesta ⟨8, .rey, true, true⟩⟩,
-      ⟨110, .exposicion⟩,
-      ⟨120, .votacion ⟨350, 350, 160, 190⟩⟩,
-      ⟨168, .votacion ⟨350, 350, 160, 190⟩⟩,
-      ⟨1460, .espera⟩]) = ⟨.disuelto, some 20⟩ := by decide
+      ⟨110, .exposicion .congreso⟩,
+      ⟨120, .votacion .congreso ⟨350, 350, 160, 190⟩⟩,
+      ⟨168, .votacion .congreso ⟨350, 350, 160, 190⟩⟩,
+      ⟨1460, .espera⟩]) = ⟨.disolucionPendiente, some 20⟩ ∧
+    (vigente.ejecuta (1, 2) ⟨.disolucionPendiente, some 20⟩ [
+      ⟨1460, .disolucion false⟩]) = ⟨.disuelto, some 20⟩ := by decide
+
+/-- Arts. 99.5 y 116.5: vencido el plazo con un estado del art. 116 declarado,
+la disolución no se ejecuta (antes la máquina disolvía sin consultarlo), y
+una votación tardía tampoco inviste; levantada la veda, disuelve. Las 1440
+horas del plazo son dos meses de 30 días, según el cómputo de `horasDe`. -/
+example :
+    (vigente.ejecuta (1, 2) ⟨.sinCandidato, some 20⟩ [
+      ⟨1460, .disolucion true⟩]).fase = .disolucionPendiente ∧
+    (vigente.ejecuta (1, 2) ⟨.sinCandidato, some 20⟩ [
+      ⟨1460, .disolucion true⟩,
+      ⟨1470, .disolucion true⟩,
+      ⟨1480, .votacion .congreso ⟨350, 350, 300, 0⟩⟩]).fase = .disolucionPendiente ∧
+    (vigente.ejecuta (1, 2) ⟨.sinCandidato, some 20⟩ [
+      ⟨1460, .disolucion true⟩,
+      ⟨1470, .disolucion true⟩,
+      ⟨2000, .disolucion false⟩]).fase = .disuelto ∧
+    vigente.consecuenciaDisolucion ⟨.disolucionPendiente, some 20⟩ = none := by decide
 
 /-- Art. 99.5, texto vigente: la disolución alcanza a ambas Cámaras y la
 refrenda el Presidente del Congreso. -/
@@ -994,17 +1316,19 @@ la iniciativa. -/
 def Reglas.bastanParaAcusar (r : Reglas) (n miembros : Nat) : Bool :=
   r.fraccionIniciativaAcusacion.2 * n ≥ r.fraccionIniciativaAcusacion.1 * miembros
 
-/-- Arts. 102.1 y 102.2: ¿puede plantearse la acusación? La cualificada exige
-la iniciativa de la fracción del Congreso y la aprobación por su mayoría; la
-común no exige nada del Congreso en este artículo.
+/-- Arts. 102.1, 102.2 y 79.1: ¿puede plantearse la acusación? La cualificada
+exige la iniciativa de la fracción del Congreso y la aprobación por su
+mayoría, en una votación coherente y con quórum (`quorum` es la fracción del
+art. 79.1, que fija el Título III); la común no exige nada del Congreso en
+este artículo.
 
 INTERPRETACIÓN: "sólo podrá ser planteada por iniciativa de la cuarta parte"
 se cuenta sobre los miembros de derecho del Congreso, como la mayoría
 absoluta del mismo apartado. Se rechaza contarla sobre los presentes. -/
-def Reglas.acusacionPlanteable (r : Reglas) (a : Acusacion) : Bool :=
+def Reglas.acusacionPlanteable (r : Reglas) (quorum : Nat × Nat) (a : Acusacion) : Bool :=
   !r.cualificada a ||
   (r.bastanParaAcusar a.firmantes a.votacion.miembros &&
-    r.mayoriaAcusacion.alcanzada a.votacion)
+    a.votacion.valida quorum && r.mayoriaAcusacion.alcanzada a.votacion)
 
 /-- Art. 102.3: ¿cabe la prerrogativa real de gracia para lo que se exige en
 esta acusación? -/
@@ -1022,27 +1346,43 @@ theorem bastanParaAcusar_mono (r : Reglas) (n n' miembros : Nat) (h : n ≤ n')
   simp only [Reglas.bastanParaAcusar, decide_eq_true_eq] at *
   exact Nat.le_trans hb (Nat.mul_le_mul_left _ h)
 
-/-- Texto vigente: una acusación por traición en el ejercicio de las funciones
-solo prospera con la cuarta parte en la iniciativa y más de la mitad del
-Congreso a favor. -/
-theorem acusacion_cualificada_vigente (a : Acusacion)
+/-- Texto vigente: una acusación por traición o contra la seguridad del
+Estado en el ejercicio de las funciones solo prospera con la cuarta parte en
+la iniciativa y más de la mitad del Congreso a favor, en una votación
+coherente y con quórum. -/
+theorem acusacion_cualificada_vigente (q : Nat × Nat) (a : Acusacion)
     (hd : a.delito = .traicion ∨ a.delito = .contraSeguridadEstado)
-    (hf : a.enEjercicioFunciones = true) (h : vigente.acusacionPlanteable a = true) :
-    4 * a.firmantes ≥ a.votacion.miembros ∧ 2 * a.votacion.aFavor > a.votacion.miembros := by
+    (hf : a.enEjercicioFunciones = true) (h : vigente.acusacionPlanteable q a = true) :
+    4 * a.firmantes ≥ a.votacion.miembros ∧ a.votacion.valida q = true ∧
+    2 * a.votacion.aFavor > a.votacion.miembros := by
   have hq : vigente.cualificada a = true := by
     rcases hd with hd | hd <;> simp [Reglas.cualificada, vigente, hd, hf]
   simp only [Reglas.acusacionPlanteable, hq, Bool.not_true, Bool.false_or,
     Bool.and_eq_true] at h
-  obtain ⟨h1, h2⟩ := h
-  constructor
+  obtain ⟨⟨h1, h2⟩, h3⟩ := h
+  refine ⟨?_, h2, ?_⟩
   · simpa [Reglas.bastanParaAcusar, vigente] using h1
-  · simpa [vigente] using h2
+  · simpa [vigente] using h3
+
+/-- Arts. 102.2 y 79.1, texto vigente: 200 votos a favor con 200 presentes
+aprueban la acusación por traición; los mismos 200 votos con un solo presente
+anotado no son una votación coherente y no la aprueban (antes la aprobaban). -/
+example :
+    vigente.acusacionPlanteable (1, 2) ⟨.traicion, true, 88, ⟨350, 200, 200, 0⟩⟩ = true ∧
+    vigente.acusacionPlanteable (1, 2) ⟨.traicion, true, 88, ⟨350, 1, 200, 0⟩⟩ = false := by
+  decide
+
+/-- Art. 102.1, texto vigente: el foro es la Sala de lo Penal del Tribunal
+Supremo, y ningún otro. -/
+theorem foro_vigente (f : Foro) :
+    vigente.foroCompetente f = true ↔ f = .salaPenalTribunalSupremo := by
+  cases f <;> decide
 
 /-- Texto vigente: fuera del ejercicio de las funciones, o por otro delito, la
 acusación no necesita al Congreso. -/
-theorem acusacion_comun_vigente (a : Acusacion)
+theorem acusacion_comun_vigente (q : Nat × Nat) (a : Acusacion)
     (h : a.delito = .otro ∨ a.enEjercicioFunciones = false) :
-    vigente.acusacionPlanteable a = true := by
+    vigente.acusacionPlanteable q a = true := by
   rcases h with h | h <;> simp [Reglas.acusacionPlanteable, Reglas.cualificada, vigente, h]
 
 /-- Art. 102.3, texto vigente: no cabe la gracia en ninguna acusación contra
@@ -1053,15 +1393,29 @@ theorem sin_gracia_vigente (a : Acusacion) : vigente.graciaAplicable a = false :
 
 /-! ## Administración, seguridad y control (arts. 103–107) -/
 
-/-- Art. 103.1: ¿es este un principio de actuación de la Administración? -/
+/-- Art. 103.1: ¿es este un principio de actuación de la Administración? La
+lista ("eficacia, jerarquía, descentralización, desconcentración y
+coordinación") es cerrada y se evalúa. Queda fuera juzgar si una actuación
+concreta es eficaz, objetiva o conforme a Derecho: eso es textura abierta. -/
 def Reglas.esPrincipio (r : Reglas) (p : Principio) : Bool :=
   r.principiosAdministracion.contains p
+
+/-- Art. 103.1: lo que el apartado exige de la Administración como dato:
+servicio objetivo a los intereses generales, la lista completa de principios
+y sometimiento pleno a la ley y al Derecho. -/
+def Reglas.administracionSometida (r : Reglas) : Bool :=
+  r.objetividad && r.sometimientoPlenoLeyYDerecho &&
+  [Principio.eficacia, .jerarquia, .descentralizacion, .desconcentracion,
+    .coordinacion].all r.esPrincipio
 
 /-- Art. 103.3: ¿rige este principio el acceso a la función pública? -/
 def Reglas.rigeAcceso (r : Reglas) (p : PrincipioAcceso) : Bool :=
   r.principiosAcceso.contains p
 
-/-- Art. 104.1: ¿dependen las Fuerzas y Cuerpos de seguridad de este órgano? -/
+/-- Art. 104.1: ¿dependen las Fuerzas y Cuerpos de seguridad de este órgano?
+La dependencia ("bajo la dependencia del Gobierno") y las dos misiones se
+evalúan. Queda fuera juzgar si una actuación concreta protege los derechos o
+garantiza la seguridad ciudadana. -/
 def Reglas.seguridadDependeDe (r : Reglas) (o : Organo) : Bool :=
   o == r.dependenciaSeguridad
 
@@ -1083,14 +1437,26 @@ las materias dadas. -/
 def Reglas.limitesQueCierran (r : Reglas) (afecta : List LimiteAcceso) : List LimiteAcceso :=
   afecta.filter r.limitesAcceso.contains
 
-/-- Art. 105.b): el acceso procede si el documento no afecta a ninguna
-materia excluida.
-
-INTERPRETACIÓN: "salvo en lo que afecte" excluye del derecho lo afectado; el
-modelo evalúa un documento entero y lo cierra si afecta a alguna materia. El
-acceso parcial a lo no afectado queda a la ley. -/
+/-- Art. 105.b): el acceso a una parte de un archivo o registro procede si
+esa parte no afecta a ninguna materia excluida. `afecta` son las materias a
+las que afecta la parte que se pide. -/
 def Reglas.accesoProcede (r : Reglas) (afecta : List LimiteAcceso) : Bool :=
   (r.limitesQueCierran afecta).isEmpty
+
+/-- Art. 105.b): partes de un documento a las que procede el acceso. Cada
+parte se da por las materias a las que afecta.
+
+INTERPRETACIÓN: "salvo en lo que afecte" excluye del derecho solo lo
+afectado: el límite cierra la parte que afecta a la materia y deja abierta
+la que no. Se rechaza que una parte afectada cierre el documento entero, que
+el texto no dice. Cómo se separan las partes queda a la ley. -/
+def Reglas.partesAccesibles (r : Reglas) (partes : List (List LimiteAcceso)) :
+    List (List LimiteAcceso) :=
+  partes.filter r.accesoProcede
+
+/-- Art. 105.b): ¿procede el acceso, total o parcial, al documento? -/
+def Reglas.accesoParcialProcede (r : Reglas) (partes : List (List LimiteAcceso)) : Bool :=
+  partes.any r.accesoProcede
 
 /-- Art. 105.c): ¿debe el procedimiento dar audiencia al interesado? Solo
 "cuando proceda", que el llamante indica. -/
@@ -1187,6 +1553,21 @@ y sin ninguno el acceso procede. -/
 theorem acceso_vigente (l : LimiteAcceso) :
     vigente.accesoProcede [l] = false ∧ vigente.accesoProcede [] = true := by
   cases l <;> decide
+
+/-- Art. 105.b), texto vigente: un documento con una parte que afecta a la
+intimidad y otra que no afecta a nada no se cierra entero (antes sí): se
+accede a la segunda parte. -/
+example :
+    vigente.partesAccesibles [[.intimidadPersonas], []] = [[]] ∧
+    vigente.accesoParcialProcede [[.intimidadPersonas], []] = true ∧
+    vigente.accesoParcialProcede [[.intimidadPersonas], [.averiguacionDelitos]] = false := by
+  decide
+
+/-- Art. 105.b): una parte que no afecta a ninguna materia es accesible con
+cualesquiera reglas, afecten a lo que afecten las demás partes. -/
+theorem parte_no_afectada_accesible (r : Reglas) (antes despues : List (List LimiteAcceso)) :
+    [] ∈ r.partesAccesibles (antes ++ [] :: despues) := by
+  simp [Reglas.partesAccesibles, Reglas.accesoProcede, Reglas.limitesQueCierran]
 
 /-- Art. 105.b): si el acceso procede para un conjunto de materias, procede
 para cualquier parte de él. -/
@@ -1292,6 +1673,24 @@ def invariantes : List (Invariante Reglas) := [
     vale := fun r => r.propuestaValida ⟨0, .rey, true, true⟩ &&
       !r.propuestaValida ⟨0, .rey, false, true⟩ &&
       !r.propuestaValida ⟨0, .rey, true, false⟩ },
+  { nombre := "investidura_exige_apertura"
+    descripcion := "La investidura se abre tras cada renovación del Congreso y no sin supuesto que la abra."
+    articulos := [art 99 1]
+    -- La fracción de quórum es indiferente aquí: no hay votaciones.
+    vale := fun r => r.abre .renovacionCongreso &&
+      (r.paso (0, 1) .inicial ⟨0, .propuesta ⟨0, r.proponeCandidato, true, true⟩⟩).fase
+        == .cerrado },
+  { nombre := "investidura_con_quorum"
+    descripcion := "Solo inviste una votación de la Cámara de la investidura, coherente y con quórum."
+    articulos := [art 99 2, art 99 3]
+    -- Con todos los miembros a favor y un solo presente anotado, la votación
+    -- alcanza cualquier mayoría pero no es coherente con ninguna fracción.
+    vale := fun r =>
+      (r.paso (0, 1) ⟨.expuesto 0, none⟩
+        ⟨0, .votacion r.camaraInvestidura ⟨2, 1, 2, 0⟩⟩).fase == .expuesto 0 &&
+      (r.paso (0, 1) ⟨.pendienteSegunda 0 0, some 0⟩
+        ⟨horasDe r.esperaSegunda, .votacion r.camaraInvestidura ⟨2, 1, 2, 0⟩⟩).fase
+        == .pendienteSegunda 0 0 },
   { nombre := "segunda_no_mas_dificil"
     descripcion := "La mayoría de la primera votación de investidura implica la de la segunda."
     articulos := [art 99 3]
@@ -1307,12 +1706,17 @@ def invariantes : List (Invariante Reglas) := [
     vale := fun r => decide (0 < horasDe r.esperaSegunda) &&
       decide (horasDe r.esperaSegunda < horasDe r.plazoDisolucion) },
   { nombre := "investidura_sin_bloqueo"
-    descripcion := "Fracasada la investidura, vencido el plazo se disuelven las Cámaras y se convocan elecciones."
+    descripcion := "Fracasada la investidura, vencido el plazo se disuelven las Cámaras y se convocan elecciones, salvo mientras la disolución esté vedada."
     articulos := [art 99 4, art 99 5]
+    -- La fracción de quórum es indiferente aquí: no hay votaciones.
     vale := fun r => r.sucesivasPropuestas && r.disolucion.convocaElecciones &&
       r.disolucion.camaras.contains r.camaraInvestidura &&
-      (r.paso ⟨.sinCandidato, some 0⟩ ⟨horasDe r.plazoDisolucion, .espera⟩).fase
-        == .disuelto },
+      (r.ejecuta (0, 1) ⟨.sinCandidato, some 0⟩ [
+        ⟨horasDe r.plazoDisolucion, .espera⟩,
+        ⟨horasDe r.plazoDisolucion, .disolucion false⟩]).fase == .disuelto &&
+      (r.ejecuta (0, 1) ⟨.sinCandidato, some 0⟩ [
+        ⟨horasDe r.plazoDisolucion, .espera⟩,
+        ⟨horasDe r.plazoDisolucion, .disolucion true⟩]).fase == .disolucionPendiente },
   { nombre := "miembros_a_propuesta_del_presidente"
     descripcion := "Los demás miembros los nombra y separa el Rey a propuesta del Presidente."
     articulos := [art 100, art 98 2]
@@ -1352,7 +1756,17 @@ def invariantes : List (Invariante Reglas) := [
     descripcion := "La potestad reglamentaria que el art. 97 da al Gobierno la controlan los Tribunales."
     articulos := [art 97, art 106 1]
     vale := fun r => !r.competeAlGobierno .potestadReglamentaria ||
-      r.controla .juecesYTribunales .potestadReglamentaria }
+      r.controla .juecesYTribunales .potestadReglamentaria },
+  { nombre := "administracion_sometida_a_derecho"
+    descripcion := "La Administración sirve con objetividad, conforme a los cinco principios y con sometimiento pleno a la ley y al Derecho."
+    articulos := [art 103 1]
+    vale := fun r => r.administracionSometida },
+  { nombre := "seguridad_bajo_el_gobierno"
+    descripcion := "Las Fuerzas y Cuerpos de seguridad dependen del Gobierno y tienen sus dos misiones."
+    articulos := [art 104 1]
+    vale := fun r => r.seguridadDependeDe .gobierno &&
+      r.esMisionSeguridad .protegerLibreEjercicioDerechos &&
+      r.esMisionSeguridad .garantizarSeguridadCiudadana }
 ]
 
 /-- El texto vigente cumple todos los invariantes del Título IV. -/
@@ -1366,9 +1780,10 @@ def cobertura : List Cobertura := [
   ⟨art 98 2, .formalizado [``Reglas.dirige, ``Reglas.responsabilidadDirectaMiembros]⟩,
   ⟨art 98 3, .formalizado [``Reglas.compatible, ``Reglas.infracciones]⟩,
   ⟨art 98 4, .formalizado [``Reglas.normaReservada, ``Reglas.respetaReserva]⟩,
-  ⟨art 99 1, .formalizado [``Reglas.propuestaValida, ``Reglas.paso]⟩,
+  ⟨art 99 1, .formalizado [``Reglas.abre, ``Reglas.propuestaValida, ``Reglas.paso]⟩,
   ⟨art 99 2, .formalizado [``Reglas.exposicionPrograma, ``Reglas.paso]⟩,
-  ⟨art 99 3, .formalizado [``Reglas.paso, ``Investidura.presidente]⟩,
+  ⟨art 99 3, .formalizado [``Reglas.votacionCuenta, ``Reglas.paso,
+    ``Reglas.nombramiento]⟩,
   ⟨art 99 4, .formalizado [``Reglas.sucesivasPropuestas, ``Reglas.paso]⟩,
   ⟨art 99 5, .formalizado [``Reglas.vencido, ``Reglas.paso,
     ``Reglas.consecuenciaDisolucion]⟩,
@@ -1379,17 +1794,17 @@ def cobertura : List Cobertura := [
   ⟨art 102 2, .formalizado [``Reglas.cualificada, ``Reglas.bastanParaAcusar,
     ``Reglas.acusacionPlanteable]⟩,
   ⟨art 102 3, .formalizado [``Reglas.graciaAplicable]⟩,
-  ⟨art 103 1, .declarativo
-    "Principios de actuación de textura abierta; se registran la lista de principios, la objetividad y el sometimiento pleno a la ley y al Derecho."
-    [``Reglas.esPrincipio, ``Reglas.objetividad, ``Reglas.sometimientoPlenoLeyYDerecho]⟩,
+  -- Art. 103.1: se evalúan la lista de principios, la objetividad y el
+  -- sometimiento pleno; queda fuera juzgar una actuación concreta.
+  ⟨art 103 1, .formalizado [``Reglas.esPrincipio, ``Reglas.administracionSometida]⟩,
   ⟨art 103 2, .formalizado [``Reglas.normaReservada, ``Reglas.respetaReserva]⟩,
   ⟨art 103 3, .formalizado [``Reglas.rigeAcceso, ``Reglas.respetaReserva]⟩,
-  ⟨art 104 1, .declarativo
-    "Misión de textura abierta; se registran la dependencia del Gobierno y los dos fines de la misión."
-    [``Reglas.seguridadDependeDe, ``Reglas.esMisionSeguridad]⟩,
+  -- Art. 104.1: se evalúan la dependencia y las dos misiones; queda fuera
+  -- juzgar si una actuación concreta las cumple.
+  ⟨art 104 1, .formalizado [``Reglas.seguridadDependeDe, ``Reglas.esMisionSeguridad]⟩,
   ⟨art 104 2, .formalizado [``Reglas.normaReservada, ``Reglas.respetaReserva]⟩,
   ⟨art 105, .formalizado [``Reglas.audienciaValida, ``Reglas.accesoProcede,
-    ``Reglas.audienciaDebida, ``Reglas.respetaReserva]⟩,
+    ``Reglas.partesAccesibles, ``Reglas.audienciaDebida, ``Reglas.respetaReserva]⟩,
   ⟨art 106 1, .formalizado [``Reglas.controla]⟩,
   ⟨art 106 2, .formalizado [``Reglas.indemnizable, ``Reglas.respetaReserva]⟩,
   ⟨art 107, .formalizado [``Reglas.esSupremoConsultivo, ``Reglas.respetaReserva]⟩

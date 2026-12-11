@@ -184,9 +184,12 @@ structure Solicitud where
 /-- Art. 167.3: la solicitud es válida si llega en plazo y reúne la fracción
 de una Cámara.
 
-INTERPRETACIÓN: el plazo del art. 167.3 se cuenta en días naturales. -/
+INTERPRETACIÓN: el plazo del art. 167.3 se cuenta en días naturales. Si una
+enmienda lo expresa en otra unidad, ninguna solicitud es válida hasta que el
+modelo sepa contarla: se rechaza leer la cantidad como días. -/
 def Reglas.solicitudValida (r : Reglas) (s : Solicitud) : Bool :=
-  s.dia ≤ r.plazoReferendum.cantidad && r.bastanParaReferendum s.firmantes s.miembrosCamara
+  r.plazoReferendum.unidad == .dias && s.dia ≤ r.plazoReferendum.cantidad &&
+  r.bastanParaReferendum s.firmantes s.miembrosCamara
 
 /-! ## Aprobación por el art. 168 -/
 
@@ -219,16 +222,22 @@ def Reglas.hayReferendum (r : Reglas) : Procedimiento → List Solicitud → Boo
 
 /-! ## Límites (arts. 166 y 169) -/
 
-/-- Art. 166: ¿puede este órgano iniciar la reforma? -/
-def Reglas.puedeIniciar (r : Reglas) (o : Organo) : Bool := r.iniciativa.contains o
+/-- Art. 166: ¿puede este órgano iniciar la reforma? El cuerpo electoral
+(iniciativa popular del art. 87.3) solo si la remisión lo alcanza. -/
+def Reglas.puedeIniciar (r : Reglas) (o : Organo) : Bool :=
+  if o == .cuerpoElectoral then r.iniciativaPopular else r.iniciativa.contains o
 
 /-- Art. 169: ¿puede iniciarse la reforma en esta situación? -/
 def Reglas.iniciable (r : Reglas) (s : Situacion) : Bool := !r.vedadas.contains s
 
 /-! ## Consecuencias -/
 
-/-- Toda reforma del Título preliminar va por el art. 168. -/
-theorem art1_agravado : vigente.procedimiento (.parcial [.art 1]) = .agravado := by decide
+/-- Reformar cualquier artículo del Título preliminar (arts. 1 a 9) va por el
+art. 168. -/
+theorem titulo_preliminar_agravado (n : Nat) (h1 : 1 ≤ n) (h9 : n ≤ 9) :
+    vigente.procedimiento (.parcial [.art n]) = .agravado := by
+  have : n = 1 ∨ n = 2 ∨ n = 3 ∨ n = 4 ∨ n = 5 ∨ n = 6 ∨ n = 7 ∨ n = 8 ∨ n = 9 := by omega
+  rcases this with h | h | h | h | h | h | h | h | h <;> subst h <;> decide
 
 /-- Lectura literal: reformar solo el art. 14 va por el art. 167. -/
 theorem art14_ordinario : vigente.procedimiento (.parcial [.art 14]) = .ordinario := by
@@ -239,7 +248,15 @@ base formal del debate sobre la "doble reforma". -/
 theorem art168_ordinario : vigente.procedimiento (.parcial [.art 168]) = .ordinario := by
   decide
 
-/-- Ninguna disposición ni el preámbulo están protegidos por el art. 168. -/
+/-- Ni el preámbulo ni ninguna disposición están protegidos por el art. 168,
+con cualesquiera reglas: solo los artículos pertenecen a un Título. -/
+theorem disposiciones_no_protegidas (r : Reglas) (n : Nat) :
+    r.protege .preambulo = false ∧ r.protege (.adicional n) = false ∧
+    r.protege (.transitoria n) = false ∧ r.protege .derogatoria = false ∧
+    r.protege .final = false := ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+/-- Una reforma que solo toca el preámbulo y las disposiciones va por el
+art. 167. -/
 theorem disposiciones_ordinario :
     vigente.procedimiento (.parcial [.preambulo, .adicional 1, .transitoria 1,
       .derogatoria, .final]) = .ordinario := by decide
@@ -337,9 +354,14 @@ example : vigente.bastanParaReferendum 35 350 = true ∧
 theorem no_iniciable_en_estado (e : EstadoExcepcional) :
     vigente.iniciable (.estado e) = false := by cases e <;> decide
 
-/-- La iniciativa popular no puede iniciar la reforma: el cuerpo electoral no
-está entre los titulares. -/
+/-- La iniciativa popular no puede iniciar la reforma con el texto vigente. -/
 theorem sin_iniciativa_popular : vigente.puedeIniciar .cuerpoElectoral = false := by decide
+
+/-- La iniciativa popular de reforma depende solo de que la remisión del
+art. 166 la alcance, con cualesquiera reglas. -/
+theorem iniciativa_popular_iff (r : Reglas) :
+    r.puedeIniciar .cuerpoElectoral = r.iniciativaPopular := by
+  simp [Reglas.puedeIniciar]
 
 /-! ## Invariantes -/
 
@@ -368,7 +390,7 @@ def invariantes : List (Invariante Reglas) := [
     vale := fun r => r.mayoriaPrincipio.exigeAlMenos r.mayoriaOrdinaria &&
       r.mayoriaTextoAgravado.exigeAlMenos r.mayoriaOrdinaria },
   { nombre := "subsidiaria_mas_exigente"
-    descripcion := "La vía del art. 167.2 pide al Congreso más que la del 167.1."
+    descripcion := "La vía del art. 167.2 pide al Congreso al menos lo que la del 167.1."
     articulos := [art 167 1, art 167 2]
     vale := fun r => r.mayoriaCongresoSubsidiaria.exigeAlMenos r.mayoriaOrdinaria },
   { nombre := "referendum_agravado"
@@ -379,7 +401,15 @@ def invariantes : List (Invariante Reglas) := [
     descripcion := "No se inicia la reforma en guerra ni en los estados del art. 116."
     articulos := [art 169, art 116]
     vale := fun r => [Situacion.guerra, .estado .alarma, .estado .excepcion,
-      .estado .sitio].all (!r.iniciable ·) && r.iniciable .normalidad }
+      .estado .sitio].all (!r.iniciable ·) && r.iniciable .normalidad },
+  { nombre := "sin_iniciativa_popular_de_reforma"
+    descripcion := "El cuerpo electoral no puede iniciar la reforma constitucional."
+    articulos := [art 166, art 87 3]
+    vale := fun r => !r.puedeIniciar .cuerpoElectoral },
+  { nombre := "plazo_referendum_en_dias"
+    descripcion := "El plazo para pedir el referéndum del art. 167.3 se expresa en días."
+    articulos := [art 167 3]
+    vale := fun r => r.plazoReferendum.unidad == .dias }
 ]
 
 /-- El texto vigente cumple todos los invariantes del Título X. -/

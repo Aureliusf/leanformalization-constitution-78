@@ -99,6 +99,17 @@ structure Votacion where
 abbrev Votacion.coherente (v : Votacion) : Prop :=
   v.aFavor + v.enContra ≤ v.presentes ∧ v.presentes ≤ v.miembros
 
+/-- Art. 79.1: hay quórum si asisten más de `q.1/q.2` de los miembros. La
+fracción la fija el Título III (`Camaras.Reglas.quorum`); los demás módulos
+la reciben como parámetro. -/
+def Votacion.hayQuorum (v : Votacion) (q : Nat × Nat) : Bool :=
+  decide (q.2 * v.presentes > q.1 * v.miembros)
+
+/-- Una votación que puede producir un acuerdo de la Cámara: coherente y con
+quórum. -/
+def Votacion.valida (v : Votacion) (q : Nat × Nat) : Bool :=
+  decide v.coherente && v.hayQuorum q
+
 /-- Una mayoría exigida por el texto, como dato que una enmienda puede cambiar.
 
 INTERPRETACIÓN: `absoluta` y `fraccion` se cuentan sobre los miembros de

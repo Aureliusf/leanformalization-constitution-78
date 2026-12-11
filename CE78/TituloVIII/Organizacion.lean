@@ -178,9 +178,15 @@ structure Reglas where
   agrupacionesPermitidas : Bool
   /-- Art. 141.4: formas de la administración propia de las islas. -/
   formasInsulares : List FormaInsular
+  /-- Art. 142: las Haciendas locales "deberán disponer de los medios
+  suficientes" para las funciones que la ley atribuye a su Corporación. -/
+  exigeMediosSuficientes : Bool
   /-- Art. 142: fuentes de las que las Haciendas locales se nutren
   "fundamentalmente". -/
   fuentesFundamentales : List FuenteHacienda
+  /-- Art. 142: fracción (numerador, denominador) de los ingresos que esas
+  fuentes deben superar para nutrir "fundamentalmente" la Hacienda. -/
+  umbralFundamental : Nat × Nat
   /-- Art. 143.1: vías de acceso al autogobierno. -/
   vias143 : List Via143
   /-- Art. 143.2: la iniciativa corresponde a "todas" las Diputaciones
@@ -260,8 +266,10 @@ def vigente : Reglas where
   exigeRepresentativa := true
   agrupacionesPermitidas := true
   formasInsulares := [.cabildo, .consejo]
+  exigeMediosSuficientes := true
   fuentesFundamentales := [.tributosPropios, .participacionEstado,
     .participacionComunidadAutonoma]
+  umbralFundamental := (1, 2)
   vias143 := [.provinciasLimitrofes, .territorioInsular, .provinciaHistorica]
   exigeAcuerdoCorporacion := true
   mayoriaMunicipios := .dosTercios
@@ -399,23 +407,43 @@ def Hacienda.total (h : Hacienda) : Nat := (h.ingresos.map (·.2)).sum
 def Hacienda.de (h : Hacienda) (fs : List FuenteHacienda) : Nat :=
   ((h.ingresos.filter (fs.contains ·.1)).map (·.2)).sum
 
-/-- Art. 142: "deberán disponer de los medios suficientes para el desempeño de
-las funciones que la ley atribuye a las Corporaciones respectivas". -/
+/-- Los ingresos cubren el coste de las funciones atribuidas por la ley. -/
 def Hacienda.suficiente (h : Hacienda) : Bool := h.total ≥ h.costeFunciones
+
+/-- Art. 142: "deberán disponer de los medios suficientes para el desempeño de
+las funciones que la ley atribuye a las Corporaciones respectivas". Se exige
+mientras el texto lo exija.
+
+INTERPRETACIÓN: "medios suficientes" se mide comparando los ingresos con el
+coste de las funciones, que es un dato de entrada. Se rechaza dejar la
+suficiencia sin evaluar por ser el coste difícil de fijar: quien usa el
+comprobador aporta la cifra. -/
+def Reglas.mediosSuficientes (r : Reglas) (h : Hacienda) : Bool :=
+  !r.exigeMediosSuficientes || h.suficiente
 
 /-- Art. 142: "se nutrirán fundamentalmente de tributos propios y de
 participación en los del Estado y de las Comunidades Autónomas".
 
-INTERPRETACIÓN: "fundamentalmente" es más de la mitad de los ingresos,
-sumadas las tres fuentes. Se rechaza la lectura que se conforma con que esas
-fuentes existan, y la que exige que cada una por separado supere a las
-demás. -/
+INTERPRETACIÓN: "fundamentalmente" es de textura abierta y el texto no da
+cifra. Se lee como que las tres fuentes, sumadas, superan la fracción
+`umbralFundamental` de los ingresos, que en el texto vigente se fija en la
+mitad: lo que aporta más que todo lo demás junto es lo fundamental. Se
+rechaza la lectura que se conforma con que esas fuentes existan, que vacía el
+adverbio, y la que exige que cada una por separado supere a las demás, que el
+texto no pide al enumerarlas juntas. La mitad es la lectura mínima del
+adverbio y es discutible; por eso el umbral es un dato de `Reglas` que una
+enmienda o una lectura más exigente puede cambiar.
+
+INTERPRETACIÓN: una Hacienda sin ingresos no se nutre de nada. Se rechaza
+darla por nutrida fundamentalmente de las tres fuentes por vacuidad, y se
+comprueba aparte para que el resultado no dependa del umbral. -/
 def Reglas.nutridaFundamentalmente (r : Reglas) (h : Hacienda) : Bool :=
-  2 * h.de r.fuentesFundamentales > h.total
+  h.total > 0 &&
+  r.umbralFundamental.2 * h.de r.fuentesFundamentales > r.umbralFundamental.1 * h.total
 
 /-- Art. 142: la Hacienda local cumple las dos exigencias. -/
 def Reglas.haciendaConforme (r : Reglas) (h : Hacienda) : Bool :=
-  h.suficiente && r.nutridaFundamentalmente h
+  r.mediosSuficientes h && r.nutridaFundamentalmente h
 
 /-! ## Acceso al autogobierno (art. 143.1) -/
 
@@ -517,20 +545,30 @@ structure Iniciativa where
   mesesCompletos : Nat
   deriving DecidableEq, Repr
 
-/-- Art. 143.2: la iniciativa es válida si reúne los requisitos dentro del
-plazo desde el primer acuerdo.
+/-- Art. 143.2: con `m` meses completos transcurridos desde el primer
+acuerdo, se está todavía dentro del plazo.
 
 INTERPRETACIÓN: el plazo se cuenta en meses completos transcurridos desde el
 primer acuerdo, y se está en plazo mientras no se hayan completado los seis.
 Con esa unidad no se distingue el acuerdo adoptado el último día del plazo
 (en plazo, pero con seis meses completos) del adoptado después: se rechaza
-admitir `mesesCompletos = 6`, que daría por buenos acuerdos tardíos. -/
+admitir `mesesCompletos = 6`, que daría por buenos acuerdos tardíos.
+
+INTERPRETACIÓN: los meses transcurridos se comparan con un plazo expresado en
+meses, la unidad del texto. Con el plazo en otra unidad nada está en plazo;
+se rechaza comparar la cantidad sin su unidad. -/
+def Reglas.enPlazo (r : Reglas) (m : Nat) : Bool :=
+  r.plazoIniciativa.unidad == .meses && decide (m < r.plazoIniciativa.cantidad)
+
+/-- Art. 143.2: la iniciativa es válida si reúne los requisitos dentro del
+plazo desde el primer acuerdo. -/
 def Reglas.iniciativaValida (r : Reglas) (i : Iniciativa) : Bool :=
-  r.requisitos i.provincias && i.mesesCompletos < r.plazoIniciativa.cantidad
+  r.requisitos i.provincias && r.enPlazo i.mesesCompletos
 
 /-! ## El proceso en el tiempo (arts. 143.2 y 143.3) -/
 
-/-- Fase del proceso de iniciativa en un territorio. -/
+/-- Fase del proceso de iniciativa en un territorio. El tiempo se lleva
+siempre en meses completos. -/
 inductive Fase where
   /-- No hay ningún acuerdo. -/
   | sinIniciativa
@@ -538,8 +576,8 @@ inductive Fase where
   | abierta (meses : Nat)
   /-- Los requisitos del art. 143.2 se cumplieron en plazo. -/
   | cumplida
-  /-- La iniciativa no prosperó, hace `anios` años completos. -/
-  | fracasada (anios : Nat)
+  /-- La iniciativa no prosperó, hace `meses` meses completos. -/
+  | fracasada (meses : Nat)
   deriving DecidableEq, Repr
 
 /-- Lo que puede ocurrir en el proceso. -/
@@ -551,10 +589,46 @@ inductive Evento where
   | pasaAnio
   deriving Repr
 
-/-- ¿Es el evento el paso de un año? -/
-def Evento.esPasaAnio : Evento → Bool
-  | .pasaAnio => true
-  | _ => false
+/-- Meses que hace transcurrir un evento: un año son doce meses. -/
+def Evento.meses : Evento → Nat
+  | .acuerdo _ => 0
+  | .pasaMes => 1
+  | .pasaAnio => 12
+
+/-- Meses que hace transcurrir una secuencia de eventos. -/
+def mesesDe (es : List Evento) : Nat := (es.map Evento.meses).sum
+
+/-- Art. 143.3: el plazo de reiteración en meses, convertido con su unidad.
+`none` si está en una unidad que no se mide en meses.
+
+INTERPRETACIÓN: un año son doce meses. Un plazo en días u horas no se
+convierte, porque los meses no tienen duración fija; con él la iniciativa
+fracasada no llega a ser reiterable. Se rechaza comparar la cantidad sin su
+unidad. -/
+def Reglas.mesesReiteracion (r : Reglas) : Option Nat :=
+  match r.plazoReiteracion.unidad with
+  | .meses => some r.plazoReiteracion.cantidad
+  | .anios => some (12 * r.plazoReiteracion.cantidad)
+  | _ => none
+
+/-- Art. 143.3: con `m` meses completos desde el fracaso, la iniciativa puede
+reiterarse. -/
+def Reglas.reiterable (r : Reglas) (m : Nat) : Bool :=
+  match r.mesesReiteracion with
+  | some n => decide (n ≤ m)
+  | none => false
+
+/-- Arts. 143.2 y 143.3: pasa un mes. El proceso abierto vence al completarse
+el plazo; el fracasado acumula tiempo de espera. -/
+def Reglas.pasoMes (r : Reglas) : Fase → Fase
+  | .abierta m => if r.enPlazo (m + 1) then .abierta (m + 1) else .fracasada 0
+  | .fracasada m => .fracasada (m + 1)
+  | f => f
+
+/-- Pasan `k` meses, uno a uno. -/
+def Reglas.pasanMeses (r : Reglas) : Nat → Fase → Fase
+  | 0, f => f
+  | k + 1, f => r.pasanMeses k (r.pasoMes f)
 
 /-- Arts. 143.2 y 143.3: transición del proceso.
 
@@ -566,25 +640,32 @@ el art. 143 no regula.
 INTERPRETACIÓN (art. 143.3): los cinco años se cuentan desde el vencimiento
 del plazo, que es cuando la iniciativa deja de prosperar, y "pasados cinco
 años" se cumple al completarse el quinto. Se rechaza contarlos desde el primer
-acuerdo. -/
-def Reglas.paso (r : Reglas) : Fase → Evento → Fase
-  | .sinIniciativa, .acuerdo ps => if r.requisitos ps then .cumplida else .abierta 0
-  | .abierta m, .acuerdo ps => if r.requisitos ps then .cumplida else .abierta m
-  | .abierta m, .pasaMes =>
-    if m + 1 < r.plazoIniciativa.cantidad then .abierta (m + 1) else .fracasada 0
-  | .fracasada a, .pasaAnio => .fracasada (a + 1)
-  | .fracasada a, .acuerdo ps =>
-    if a ≥ r.plazoReiteracion.cantidad then
-      (if r.requisitos ps then .cumplida else .abierta 0)
-    else .fracasada a
-  | f, _ => f
+acuerdo.
+
+INTERPRETACIÓN: hay un solo reloj, en meses, para las dos fases que cuentan
+tiempo. El paso de un año es el paso de doce meses en cualquier fase: vence
+una iniciativa abierta y suma doce meses a la espera de una fracasada. Se
+rechaza llevar los meses del art. 143.2 y los años del art. 143.3 en relojes
+separados, con los que un año no vencería el plazo de seis meses y sesenta
+meses no cumplirían los cinco años. -/
+def Reglas.paso (r : Reglas) (f : Fase) : Evento → Fase
+  | .pasaMes => r.pasoMes f
+  | .pasaAnio => r.pasanMeses 12 f
+  | .acuerdo ps =>
+    match f with
+    | .sinIniciativa => if r.requisitos ps then .cumplida else .abierta 0
+    | .abierta m => if r.requisitos ps then .cumplida else .abierta m
+    | .fracasada m =>
+      if r.reiterable m then (if r.requisitos ps then .cumplida else .abierta 0)
+      else .fracasada m
+    | .cumplida => .cumplida
 
 /-- El proceso tras una secuencia de eventos. -/
 def Reglas.tras (r : Reglas) (f : Fase) (es : List Evento) : Fase := es.foldl r.paso f
 
 /-- Art. 143.3: ¿puede reiterarse la iniciativa en esta fase? -/
 def Reglas.puedeReiterarse (r : Reglas) : Fase → Bool
-  | .fracasada a => a ≥ r.plazoReiteracion.cantidad
+  | .fracasada m => r.reiterable m
   | _ => false
 
 /-! ## Intervención de las Cortes (art. 144) -/
@@ -866,6 +947,31 @@ example : vigente.haciendaConforme
     ⟨[(.tributosPropios, 30), (.participacionEstado, 20),
       (.participacionComunidadAutonoma, 5), (.otras, 45)], 90⟩ = true := by decide
 
+/-- Art. 142: una Hacienda conforme con el texto vigente cubre el coste de sus
+funciones y se nutre fundamentalmente de las tres fuentes. -/
+theorem hacienda_conforme_suficiente (h : Hacienda) (hc : vigente.haciendaConforme h = true) :
+    h.total ≥ h.costeFunciones ∧ vigente.nutridaFundamentalmente h = true := by
+  simpa [Reglas.haciendaConforme, Reglas.mediosSuficientes, Hacienda.suficiente, vigente]
+    using hc
+
+/-- Art. 142: sin medios suficientes la Hacienda no es conforme, aunque viva
+solo de tributos propios; lo sería si el texto dejara de exigirlos. -/
+example :
+    vigente.haciendaConforme ⟨[(.tributosPropios, 80)], 90⟩ = false ∧
+    { vigente with exigeMediosSuficientes := false }.haciendaConforme
+      ⟨[(.tributosPropios, 80)], 90⟩ = true := by decide
+
+/-- Art. 142: una Hacienda sin ingresos no se nutre de nada, y la mitad exacta
+no es "fundamentalmente". Con un umbral enmendado a dos tercios, el 55 % deja
+de bastar. -/
+example :
+    vigente.nutridaFundamentalmente ⟨[], 0⟩ = false ∧
+    vigente.nutridaFundamentalmente ⟨[(.tributosPropios, 0)], 0⟩ = false ∧
+    vigente.nutridaFundamentalmente ⟨[(.tributosPropios, 50), (.otras, 50)], 0⟩ = false ∧
+    vigente.nutridaFundamentalmente ⟨[(.tributosPropios, 55), (.otras, 45)], 0⟩ = true ∧
+    { vigente with umbralFundamental := (2, 3) }.nutridaFundamentalmente
+      ⟨[(.tributosPropios, 55), (.otras, 45)], 0⟩ = false := by decide
+
 /-! ## Consecuencias: iniciativa autonómica -/
 
 /-- Más apoyos, mismo total: una mayoría alcanzada sigue alcanzada. -/
@@ -896,11 +1002,21 @@ theorem iniciativa_exige_todo (i : Iniciativa) (h : vigente.iniciativaValida i =
   have := requisitos_cada_provincia _ _ h.1 p hp
   simpa [Reglas.provinciaCumple, vigente, recuento, and_assoc] using this
 
-/-- Una iniciativa válida se cumplió antes de completarse el plazo. -/
+/-- Una iniciativa válida se cumplió antes de completarse el plazo, que está
+expresado en meses. -/
 theorem iniciativa_en_plazo (r : Reglas) (i : Iniciativa) (h : r.iniciativaValida i = true) :
-    i.mesesCompletos < r.plazoIniciativa.cantidad := by
-  simp only [Reglas.iniciativaValida, Bool.and_eq_true, decide_eq_true_eq] at h
+    r.plazoIniciativa.unidad = .meses ∧ i.mesesCompletos < r.plazoIniciativa.cantidad := by
+  simp only [Reglas.iniciativaValida, Reglas.enPlazo, Bool.and_eq_true, beq_iff_eq,
+    decide_eq_true_eq] at h
   exact h.2
+
+/-- El plazo se compara con su unidad: con el plazo enmendado a seis años, una
+iniciativa reunida al tercer mes no está en plazo, porque los meses
+transcurridos no se comparan con una cantidad de años. -/
+example :
+    vigente.iniciativaValida ⟨[⟨90, 60, 1000, 501, true⟩], 3⟩ = true ∧
+    { vigente with plazoIniciativa := anios 6 }.iniciativaValida
+      ⟨[⟨90, 60, 1000, 501, true⟩], 3⟩ = false := by decide
 
 /-- Basta una provincia que falle para que no haya requisitos cumplidos. -/
 theorem una_provincia_bloquea (r : Reglas) (ps qs : List DatoProvincia) (p : DatoProvincia)
@@ -965,43 +1081,87 @@ example :
 
 /-! ## Consecuencias: el proceso en el tiempo -/
 
-/-- Art. 143.3: tras un fracaso, mientras no pasen los años del plazo de
+/-- El proceso fracasado acumula los meses que pasan. -/
+theorem pasanMeses_fracasada (r : Reglas) (k m : Nat) :
+    r.pasanMeses k (.fracasada m) = .fracasada (m + k) := by
+  induction k generalizing m with
+  | zero => rfl
+  | succ k ih =>
+    simp only [Reglas.pasanMeses, Reglas.pasoMes]
+    rw [ih]; congr 1; omega
+
+/-- El paso del tiempo no altera una iniciativa cumplida. -/
+theorem pasanMeses_cumplida (r : Reglas) (k : Nat) : r.pasanMeses k .cumplida = .cumplida := by
+  induction k with
+  | zero => rfl
+  | succ k ih => simpa [Reglas.pasanMeses, Reglas.pasoMes] using ih
+
+/-- `k` eventos `pasaMes` son el paso de `k` meses. -/
+theorem tras_meses (r : Reglas) (f : Fase) (k : Nat) :
+    r.tras f (List.replicate k .pasaMes) = r.pasanMeses k f := by
+  induction k generalizing f with
+  | zero => rfl
+  | succ k ih =>
+    simp only [Reglas.tras, List.replicate_succ, List.foldl_cons, Reglas.paso,
+      Reglas.pasanMeses]
+    exact ih _
+
+/-- Un solo reloj: el paso de un año es el de doce meses, en cualquier fase y
+con cualesquiera reglas. -/
+theorem anio_doce_meses (r : Reglas) (f : Fase) :
+    r.paso f .pasaAnio = r.tras f (List.replicate 12 .pasaMes) := by
+  rw [tras_meses]; rfl
+
+/-- Si con más meses la iniciativa aún no es reiterable, con menos tampoco. -/
+theorem reiterable_mono (r : Reglas) {a b : Nat} (h : a ≤ b)
+    (hb : r.reiterable b = false) : r.reiterable a = false := by
+  unfold Reglas.reiterable at hb ⊢
+  cases hn : r.mesesReiteracion with
+  | none => rfl
+  | some n =>
+    rw [hn] at hb
+    simp only [decide_eq_false_iff_not] at hb ⊢
+    omega
+
+/-- Art. 143.3: tras un fracaso, mientras no se complete el plazo de
 reiteración el proceso sigue fracasado, ocurra lo que ocurra: ningún acuerdo
-lo reabre. Vale con cualesquiera reglas. -/
-theorem fracaso_bloquea (r : Reglas) (es : List Evento) (a : Nat)
-    (h : a + es.countP Evento.esPasaAnio < r.plazoReiteracion.cantidad) :
-    r.tras (.fracasada a) es = .fracasada (a + es.countP Evento.esPasaAnio) := by
-  induction es generalizing a with
-  | nil => simp [Reglas.tras]
+lo reabre. El tiempo se cuenta en meses, vengan como meses o como años. Vale
+con cualesquiera reglas. -/
+theorem fracaso_bloquea (r : Reglas) (es : List Evento) (m : Nat)
+    (h : r.reiterable (m + mesesDe es) = false) :
+    r.tras (.fracasada m) es = .fracasada (m + mesesDe es) := by
+  induction es generalizing m with
+  | nil => simp [Reglas.tras, mesesDe]
   | cons e es ih =>
+    have hd : mesesDe (e :: es) = e.meses + mesesDe es := by simp [mesesDe]
+    rw [hd] at h ⊢
     cases e with
     | acuerdo ps =>
-      simp only [List.countP_cons, Evento.esPasaAnio, Bool.false_eq_true, ite_false,
-        Nat.add_zero] at h ⊢
-      have hlt : ¬ a ≥ r.plazoReiteracion.cantidad := by omega
-      have := ih a h
-      simp only [Reglas.tras, List.foldl_cons, Reglas.paso, hlt, ite_false] at this ⊢
+      simp only [Evento.meses, Nat.zero_add] at h ⊢
+      have hm : r.reiterable m = false := reiterable_mono r (Nat.le_add_right _ _) h
+      have := ih m h
+      simp only [Reglas.tras, List.foldl_cons, Reglas.paso, hm, Bool.false_eq_true,
+        ↓reduceIte] at this ⊢
       exact this
     | pasaMes =>
-      simp only [List.countP_cons, Evento.esPasaAnio, Bool.false_eq_true, ite_false,
-        Nat.add_zero] at h ⊢
-      have := ih a h
-      simp only [Reglas.tras, List.foldl_cons, Reglas.paso] at this ⊢
-      exact this
+      have := ih (m + 1) (by rw [Nat.add_assoc]; exact h)
+      simp only [Reglas.tras, List.foldl_cons, Reglas.paso, Reglas.pasoMes,
+        Evento.meses] at this ⊢
+      rw [this, Nat.add_assoc]
     | pasaAnio =>
-      simp only [List.countP_cons, Evento.esPasaAnio, ite_true] at h ⊢
-      have := ih (a + 1) (by omega)
-      simp only [Reglas.tras, List.foldl_cons, Reglas.paso] at this ⊢
-      rw [this]; congr 1; omega
+      have := ih (m + 12) (by rw [Nat.add_assoc]; exact h)
+      simp only [Reglas.tras, List.foldl_cons, Reglas.paso, pasanMeses_fracasada,
+        Evento.meses] at this ⊢
+      rw [this, Nat.add_assoc]
 
-/-- Con las reglas vigentes, un fracaso bloquea la iniciativa cinco años: con
-menos de cinco años transcurridos el proceso no puede estar abierto ni
-cumplido. -/
-theorem fracaso_bloquea_cinco_anios (es : List Evento)
-    (h : es.countP Evento.esPasaAnio < 5) :
-    vigente.puedeReiterarse (vigente.tras (.fracasada 0) es) = false := by
-  rw [fracaso_bloquea vigente es 0 (by simpa [vigente] using h)]
-  simp [Reglas.puedeReiterarse, vigente]; omega
+/-- Con las reglas vigentes, un fracaso bloquea la iniciativa cinco años:
+mientras los eventos sumen menos de sesenta meses, la fase sigue siendo
+`fracasada`, haya los acuerdos que haya. -/
+theorem fracaso_bloquea_cinco_anios (es : List Evento) (h : mesesDe es < 60) :
+    vigente.tras (.fracasada 0) es = .fracasada (mesesDe es) := by
+  have := fracaso_bloquea vigente es 0
+    (by simp [Reglas.reiterable, Reglas.mesesReiteracion, vigente]; omega)
+  simpa using this
 
 /-- Pasados los cinco años, un acuerdo reabre el proceso. -/
 example : vigente.tras (.fracasada 0)
@@ -1010,47 +1170,72 @@ example : vigente.tras (.fracasada 0)
 
 /-- Y a los cuatro años no. -/
 example : vigente.tras (.fracasada 0)
-    [.pasaAnio, .pasaAnio, .pasaAnio, .pasaAnio, .acuerdo []] = .fracasada 4 := by decide
+    [.pasaAnio, .pasaAnio, .pasaAnio, .pasaAnio, .acuerdo []] = .fracasada 48 := by decide
+
+/-- Los cinco años se cumplen igual contados mes a mes: sesenta meses reabren
+el proceso y cincuenta y nueve no. -/
+example :
+    vigente.tras (.fracasada 0) (List.replicate 60 .pasaMes ++ [.acuerdo []]) = .abierta 0 ∧
+    vigente.tras (.fracasada 0) (List.replicate 59 .pasaMes ++ [.acuerdo []])
+      = .fracasada 59 := by decide
+
+/-- El paso de un año vence la iniciativa abierta: el plazo de seis meses se
+agota a mitad de año y quedan seis meses de espera corridos. -/
+example :
+    vigente.paso (.abierta 0) .pasaAnio = .fracasada 6 ∧
+    vigente.tras (.abierta 0) [.pasaAnio, .acuerdo [⟨90, 60, 1000, 501, true⟩]]
+      = .fracasada 6 := by decide
 
 /-- Una iniciativa cumplida ya no se pierde: `cumplida` es estado final. -/
 theorem cumplida_final (r : Reglas) (es : List Evento) : r.tras .cumplida es = .cumplida := by
   induction es with
   | nil => rfl
-  | cons e es ih => cases e <;> simpa [Reglas.tras, Reglas.paso] using ih
+  | cons e es ih =>
+    cases e <;>
+      simpa [Reglas.tras, Reglas.paso, Reglas.pasoMes, pasanMeses_cumplida] using ih
 
-/-- El paso de los meses no altera un proceso fracasado. -/
-theorem fracasada_meses (r : Reglas) (a k : Nat) :
-    r.tras (.fracasada a) (List.replicate k .pasaMes) = .fracasada a := by
-  induction k with
-  | zero => rfl
-  | succ k ih => simpa [Reglas.tras, List.replicate_succ, Reglas.paso] using ih
+/-- El paso de los meses suma espera a un proceso fracasado y no lo saca de
+esa fase. -/
+theorem fracasada_meses (r : Reglas) (m k : Nat) :
+    r.tras (.fracasada m) (List.replicate k .pasaMes) = .fracasada (m + k) := by
+  rw [tras_meses, pasanMeses_fracasada]
+
+/-- Quien está en plazo con más meses lo estaba con menos. -/
+theorem enPlazo_mono (r : Reglas) {a b : Nat} (h : a ≤ b) (hb : r.enPlazo b = true) :
+    r.enPlazo a = true := by
+  simp only [Reglas.enPlazo, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hb ⊢
+  exact ⟨hb.1, by omega⟩
 
 /-- Art. 143.2: el proceso abierto no queda pendiente sin término. Si no se
-reúnen los requisitos, al completarse el plazo la iniciativa fracasa. Vale
-con cualesquiera reglas. -/
+reúnen los requisitos, pasados los meses que agotan el plazo la iniciativa
+está fracasada. Vale con cualesquiera reglas. -/
 theorem abierta_vence (r : Reglas) (k m : Nat) (hk : k ≥ 1)
-    (h : m + k ≥ r.plazoIniciativa.cantidad) :
-    r.tras (.abierta m) (List.replicate k .pasaMes) = .fracasada 0 := by
+    (h : r.enPlazo (m + k) = false) :
+    ∃ a, r.tras (.abierta m) (List.replicate k .pasaMes) = .fracasada a := by
+  rw [tras_meses]
   induction k generalizing m with
   | zero => omega
   | succ k ih =>
-    simp only [Reglas.tras, List.replicate_succ, List.foldl_cons, Reglas.paso]
+    simp only [Reglas.pasanMeses, Reglas.pasoMes]
     split
-    · exact ih (m + 1) (by omega) (by omega)
-    · exact fracasada_meses r 0 k
+    · rename_i h1
+      cases k with
+      | zero => simp [h1] at h
+      | succ k =>
+        exact ih (m + 1) (by omega) (by rw [Nat.add_assoc, Nat.add_comm 1]; exact h)
+    · exact ⟨0 + k, pasanMeses_fracasada r k 0⟩
 
 /-- Mientras el plazo no vence, el proceso sigue abierto. -/
-theorem abierta_en_plazo (r : Reglas) (k m : Nat) (h : m + k < r.plazoIniciativa.cantidad) :
+theorem abierta_en_plazo (r : Reglas) (k m : Nat) (h : r.enPlazo (m + k) = true) :
     r.tras (.abierta m) (List.replicate k .pasaMes) = .abierta (m + k) := by
+  rw [tras_meses]
   induction k generalizing m with
   | zero => rfl
   | succ k ih =>
-    simp only [Reglas.tras, List.replicate_succ, List.foldl_cons, Reglas.paso]
-    have : m + 1 < r.plazoIniciativa.cantidad := by omega
-    simp only [this, ite_true]
-    have := ih (m + 1) (by omega)
-    simp only [Reglas.tras] at this
-    rw [this]; congr 1; omega
+    have h1 : r.enPlazo (m + 1) = true := enPlazo_mono r (by omega) h
+    simp only [Reglas.pasanMeses, Reglas.pasoMes, h1, ↓reduceIte]
+    rw [ih (m + 1) (by rw [Nat.add_assoc, Nat.add_comm 1]; exact h)]
+    congr 1; omega
 
 /-- Un acuerdo que reúne los requisitos con el proceso abierto lo cumple. -/
 theorem acuerdo_cumple (r : Reglas) (m : Nat) (ps : List DatoProvincia)
@@ -1274,10 +1459,12 @@ def invariantes : List (Invariante Reglas) := [
     articulos := [art 141 4]
     vale := fun r => !r.formasInsulares.isEmpty && !r.administracionInsularValida true none },
   { nombre := "hacienda_local_con_fuentes"
-    descripcion := "Las Haciendas locales tienen fuentes fundamentales y una Hacienda que solo vive de ellas es conforme."
+    descripcion := "Las Haciendas locales tienen fuentes fundamentales; una Hacienda suficiente que solo vive de ellas es conforme, y no lo es la insuficiente ni la que no tiene ingresos."
     articulos := [art 142]
-    vale := fun r => !r.fuentesFundamentales.isEmpty &&
-      r.fuentesFundamentales.all fun f => r.haciendaConforme ⟨[(f, 1)], 1⟩ },
+    vale := fun r => r.exigeMediosSuficientes && !r.fuentesFundamentales.isEmpty &&
+      !r.haciendaConforme ⟨[], 0⟩ &&
+      r.fuentesFundamentales.all fun f =>
+        r.haciendaConforme ⟨[(f, 1)], 1⟩ && !r.haciendaConforme ⟨[(f, 1)], 2⟩ },
   { nombre := "acceso_no_vacio"
     descripcion := "Hay alguna vía de acceso a la autonomía y un territorio sin ninguna cualidad no accede."
     articulos := [art 143 1]
@@ -1304,10 +1491,11 @@ def invariantes : List (Invariante Reglas) := [
       r.plazoReiteracion.unidad == .anios &&
       12 * r.plazoReiteracion.cantidad > r.plazoIniciativa.cantidad },
   { nombre := "fracaso_bloquea"
-    descripcion := "La iniciativa fracasada no puede reiterarse de inmediato."
+    descripcion := "La iniciativa fracasada no puede reiterarse de inmediato, y sí cuando se completa el plazo de reiteración."
     articulos := [art 143 3]
     vale := fun r => !r.puedeReiterarse (.fracasada 0) &&
-      r.paso (.fracasada 0) (.acuerdo [⟨3, 3, 3, 3, true⟩]) == .fracasada 0 },
+      r.paso (.fracasada 0) (.acuerdo [⟨3, 3, 3, 3, true⟩]) == .fracasada 0 &&
+      r.puedeReiterarse (.fracasada (12 * r.plazoReiteracion.cantidad)) },
   { nombre := "art144_subsidiario"
     descripcion := "La letra a) del art. 144 no alcanza a quien ya puede acceder por el art. 143.1, y la letra c) suple la iniciativa local."
     articulos := [art 143 1, art 143 2, art 144]
@@ -1367,12 +1555,14 @@ def cobertura : List Cobertura := [
   ⟨art 141 2, .formalizado [``Reglas.gobiernoProvincialValido]⟩,
   ⟨art 141 3, .formalizado [``Reglas.puedeCrearseAgrupacion]⟩,
   ⟨art 141 4, .formalizado [``Reglas.administracionInsularValida]⟩,
-  ⟨art 142, .formalizado [``Hacienda.suficiente, ``Reglas.nutridaFundamentalmente,
+  ⟨art 142, .formalizado [``Reglas.exigeMediosSuficientes, ``Reglas.mediosSuficientes,
+    ``Reglas.umbralFundamental, ``Reglas.nutridaFundamentalmente,
     ``Reglas.haciendaConforme]⟩,
   ⟨art 143 1, .formalizado [``Via143.cumple, ``Reglas.puedeAcceder]⟩,
   ⟨art 143 2, .formalizado [``Reglas.provinciaCumple, ``Reglas.requisitos,
-    ``Reglas.iniciativaValida, ``Reglas.paso]⟩,
-  ⟨art 143 3, .formalizado [``Reglas.paso, ``Reglas.puedeReiterarse]⟩,
+    ``Reglas.enPlazo, ``Reglas.iniciativaValida, ``Reglas.pasoMes, ``Reglas.paso]⟩,
+  ⟨art 143 3, .formalizado [``Reglas.mesesReiteracion, ``Reglas.reiterable, ``Reglas.paso,
+    ``Reglas.puedeReiterarse]⟩,
   ⟨art 144, .formalizado [``Reglas.acto144Valido, ``Reglas.hayIniciativa]⟩,
   ⟨art 145 1, .formalizado [``Reglas.federacionAdmitida, ``Reglas.acuerdoValido]⟩,
   ⟨art 145 2, .formalizado [``Acuerdo.esConvenioEstatutario, ``Reglas.acuerdoValido]⟩,

@@ -31,7 +31,7 @@ contradicts:
 ```
 Enmienda: congreso-40
 Procedimiento: ordinario (art. 167)
-Referéndum: solo si lo pide una décima parte de una Cámara (art. 167.3)
+Referéndum: solo si lo pide 1/10 de los miembros de una Cámara (art. 167.3)
 Invariantes que rompe:
   - recurso_de_minoria: Los Diputados y Senadores que pueden recurrir ante el Tribunal Constitucional son una minoría alcanzable de su Cámara. [Art. 162.1, Art. 68.1, Art. 69.2]
 Apartados que contradice: Art. 162.1, Art. 68.1, Art. 69.2

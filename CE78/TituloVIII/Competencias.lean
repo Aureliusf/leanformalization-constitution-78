@@ -151,8 +151,9 @@ inductive Materia149 where
   /-- 21.ª Ferrocarriles y transportes terrestres por más de una Comunidad;
   comunicaciones, tráfico, correos y telecomunicaciones. -/
   | transportesComunicaciones
-  /-- 22.ª Recursos y aprovechamientos hidráulicos e instalaciones eléctricas
-  que excedan de una Comunidad. -/
+  /-- 22.ª Legislación, ordenación y concesión de recursos y aprovechamientos
+  hidráulicos cuando las aguas discurran por más de una Comunidad;
+  autorización de las instalaciones eléctricas que afecten a otra Comunidad. -/
   | aguasEnergiaSupracomunitarias
   /-- 23.ª Legislación básica sobre protección del medio ambiente, montes,
   aprovechamientos forestales y vías pecuarias. -/
@@ -212,7 +213,8 @@ inductive Reserva where
   /-- El texto reserva "bases", "legislación básica", "normas básicas" o
   "condiciones básicas". -/
   | bases
-  /-- El texto reserva la "legislación" sin calificarla de básica: la
+  /-- El texto reserva la "legislación" sin calificarla de básica y no
+  reserva junto a ella ninguna función de ejecución sobre lo mismo: la
   ejecución no queda nombrada. -/
   | legislacion
   /-- El texto añade una salvedad "sin perjuicio de" a favor de las
@@ -379,8 +381,9 @@ structure Reglas where
   corresponder a las Comunidades en virtud de sus Estatutos. -/
   residualEstatutaria : Bool
   /-- Art. 149.3, segundo inciso: a quién corresponde lo que los Estatutos no
-  han asumido. -/
-  titularResidual : Titular
+  han asumido. `none` es un texto sin cláusula residual, en el que lo no
+  asumido queda sin titular. -/
+  titularResidual : Option Titular
   /-- Art. 149.3: las normas del Estado prevalecen, en caso de conflicto, en
   todo lo que no esté atribuido a la exclusiva competencia autonómica. -/
   prevalenciaEstatal : Bool
@@ -523,6 +526,21 @@ renglón: `bases` si dice "bases" o "básic-"; `legislacion` si dice
 cuenta como `bases`; se rechaza tratarla como reserva sin límite, que borra
 el adjetivo.
 
+INTERPRETACIÓN (art. 149.1.22.ª): el renglón dice "La legislación, ordenación
+y concesión de recursos y aprovechamientos hidráulicos [...] y la
+autorización de las instalaciones eléctricas". Junto a la legislación reserva
+funciones de ejecución sobre lo mismo (ordenar, conceder, autorizar), así que
+no queda ejecución sin reservar y la regla es de reserva plena, sin marcas.
+Se rechaza marcarla `legislacion` por contener la palabra, que abriría a los
+Estatutos la concesión de aguas intercomunitarias. La marca `legislacion`
+solo vale cuando el renglón reserva la legislación y ninguna función de
+ejecución sobre esa misma materia. En los renglones mixtos (12.ª, 16.ª, 18.ª)
+la marca se mantiene: la legislación y lo reservado por entero recaen sobre
+materias distintas del mismo renglón (pesas y medidas frente a hora oficial;
+productos farmacéuticos frente a sanidad exterior; expropiación forzosa
+frente a procedimiento común), y la ejecución de la legislada sigue sin
+nombrar.
+
 INTERPRETACIÓN (art. 150.1): "ley estatal" es una ley de las Cortes
 Generales, ordinaria u orgánica. Se rechaza admitir el decreto-ley o el
 decreto legislativo, porque quien atribuye la facultad son "las Cortes
@@ -533,14 +551,27 @@ más de la mitad del censo de la provincia. Se rechaza que baste la mitad
 exacta.
 
 INTERPRETACIÓN (art. 151.2.4.º y 5.º): "la mayoría de los votos válidamente
-emitidos" es más de la mitad de los votos válidos, blancos incluidos. Se
-rechaza la lectura "más síes que noes", que saca los votos en blanco de la
-base que el texto fija.
+emitidos" es más de la mitad de los votos válidos, blancos incluidos
+(`mayoriaReferendumEstatuto := .absoluta`, medida sobre los votos válidos de
+la provincia). El texto fija la base del cómputo, "los votos válidamente
+emitidos", y el voto en blanco es un voto válido. Se rechaza la lectura "más
+síes que noes", que saca los votos en blanco de esa base y deja aprobar un
+Estatuto con menos de la mitad de los votos válidos. La lectura es discutible
+y por eso es un dato de `Reglas`: con `mayoriaReferendumEstatuto := .simple`
+el comprobador aplica la alternativa, y un ejemplo más abajo fija el caso en
+que las dos difieren.
 
 INTERPRETACIÓN (art. 151.2.4.º): el "voto de ratificación" de cada Pleno no
-fija mayoría; se aplica la regla general del art. 79.2 (mayoría simple). Se
-rechaza exigir la mayoría absoluta del art. 81.2, que rige la votación final
-del Congreso sobre un proyecto de ley orgánica y no un voto de ratificación.
+fija mayoría; se aplica la regla general del art. 79.2 (mayoría simple,
+`mayoriaRatificacion151 := .simple`). Se rechaza exigir la mayoría absoluta
+del Congreso del art. 81.2 por ser el Estatuto una ley orgánica: el art. 81.2
+la pide para "la aprobación, modificación o derogación" de las leyes
+orgánicas "en una votación final sobre el conjunto del proyecto", y aquí los
+Plenos no tramitan un proyecto sino que ratifican un texto ya acordado y
+aprobado en referéndum; además el art. 81.2 solo habla del Congreso y el
+art. 151.2.4.º trata igual a los dos Plenos. La lectura es discutible y por
+eso es un dato de `Reglas`: con `mayoriaRatificacion151 := .absoluta` el
+comprobador aplica la alternativa.
 
 INTERPRETACIÓN (art. 152.3): una "agrupación de municipios limítrofes" tiene
 al menos dos municipios. Se rechaza la circunscripción de un solo municipio.
@@ -574,7 +605,7 @@ def vigente : Reglas where
     ⟨.pescaMaritima, [.sinPerjuicio]⟩,
     ⟨.marinaPuertosAeropuertos, []⟩,
     ⟨.transportesComunicaciones, []⟩,
-    ⟨.aguasEnergiaSupracomunitarias, [.legislacion]⟩,
+    ⟨.aguasEnergiaSupracomunitarias, []⟩,
     ⟨.medioAmbienteMontes, [.bases, .sinPerjuicio]⟩,
     ⟨.obrasPublicasInteresGeneral, []⟩,
     ⟨.regimenMineroEnergetico, [.bases]⟩,
@@ -588,7 +619,7 @@ def vigente : Reglas where
   culturaDeberEstatal := true
   comunicacionCulturalDeAcuerdo := true
   residualEstatutaria := true
-  titularResidual := .estado
+  titularResidual := some .estado
   prevalenciaEstatal := true
   supletoriedadEstatal := true
   organoLeyMarco := .cortesGenerales
@@ -667,11 +698,23 @@ def renglones (ref : Ref) : List String :=
 /-- Veces que `sub` aparece en `s`. -/
 def veces (s sub : String) : Nat := (s.splitOn sub).length - 1
 
+/-- Art. 149.1: giros con que un renglón reserva al Estado, junto a la
+legislación, funciones de ejecución sobre la misma materia. Solo los usa la
+regla 22.ª ("legislación, ordenación y concesión de recursos", "autorización
+de las instalaciones"). -/
+def girosDeEjecucion : List String := ["ordenación y concesión", "autorización de"]
+
+/-- Art. 149.1: el renglón reserva funciones de ejecución junto a la
+legislación. -/
+def reservaEjecucion (l : String) : Bool := girosDeEjecucion.any (veces l · > 0)
+
 /-- Art. 149.1: marcas que contiene un renglón de la lista, leídas del
-texto. -/
+texto. La marca `legislacion` exige que el renglón nombre la legislación sin
+"básica" y que no reserve además funciones de ejecución. -/
 def reservasDelRenglon (l : String) : List Reserva :=
   (if veces l "Bases" + veces l "bases" + veces l "básic" > 0 then [.bases] else []) ++
-  (if veces l "egislación" > veces l "egislación básica" then [.legislacion] else []) ++
+  (if veces l "egislación" > veces l "egislación básica" && !reservaEjecucion l
+    then [.legislacion] else []) ++
   (if veces l "sin perjuicio" > 0 then [.sinPerjuicio] else [])
 
 /-- Cada renglón empieza por su ordinal ("1.ª", "2.ª", ...). -/
@@ -684,6 +727,10 @@ def renglonesOrdenados (ls : List String) : Bool :=
 #guard renglonesOrdenados (renglones (art 149 1))
 #guard (renglones (art 149 1)).map reservasDelRenglon == vigente.exclusivas149.map (·.reservas)
 #guard vigente.exclusivas149.map (·.materia) == Materia149.todas
+-- La regla 22.ª es la única que reserva ejecución junto a la legislación.
+#guard (renglones (art 149 1)).map reservaEjecucion ==
+  (List.range 32).map (· == 21)
+#guard reservasDelRenglon ((renglones (art 149 1)).getD 21 "") == []
 
 /-! ## Reparto de competencias (arts. 148 y 149) -/
 
@@ -747,9 +794,14 @@ INTERPRETACIÓN (art. 148.2): los cinco años se cuentan desde la aprobación
 del Estatuto, y `anios` son años completos transcurridos. El texto no fija el
 día inicial; se rechaza contarlos desde la entrada en vigor de la
 Constitución, que haría el plazo igual para todas las Comunidades con
-independencia de cuándo se constituyan. -/
+independencia de cuándo se constituyan.
+
+INTERPRETACIÓN (art. 148.2): el plazo se mide en años, la unidad del texto.
+Un plazo enmendado a otra unidad no se convierte y no se tiene por
+transcurrido; se rechaza comparar la cantidad sin su unidad. -/
 def Reglas.marcoCompleto (r : Reglas) (via151 : Bool) (anios : Nat) : Bool :=
-  (via151 && r.via151SinEspera) || decide (r.plazoAmpliacion.cantidad ≤ anios)
+  (via151 && r.via151SinEspera) ||
+  (r.plazoAmpliacion.unidad == .anios && decide (r.plazoAmpliacion.cantidad ≤ anios))
 
 /-- Arts. 148.1, 148.2 y 149.3: un Estatuto puede asumir el objeto.
 
@@ -766,9 +818,11 @@ def Reglas.asumible (r : Reglas) (via151 : Bool) (anios : Nat) (o : Objeto) : Bo
   (!r.atribuidoAlEstado o && r.residualEstatutaria && r.marcoCompleto via151 anios)
 
 /-- Art. 149.3: a quién corresponde el objeto. A la Comunidad si su Estatuto
-lo asume y puede asumirlo; en otro caso, al titular residual. -/
-def Reglas.titular (r : Reglas) (e : Estatuto) (anios : Nat) (o : Objeto) : Titular :=
-  if e.asumidas.contains o && r.asumible e.via151 anios o then .comunidad
+lo asume y puede asumirlo; en otro caso, al titular residual. Sin cláusula
+residual (`titularResidual = none`) lo no asumido no tiene titular. -/
+def Reglas.titular (r : Reglas) (e : Estatuto) (anios : Nat) (o : Objeto) :
+    Option Titular :=
+  if e.asumidas.contains o && r.asumible e.via151 anios o then some .comunidad
   else r.titularResidual
 
 /-- Art. 149.3: qué norma prevalece en caso de conflicto sobre el objeto. La
@@ -779,26 +833,44 @@ INTERPRETACIÓN: "atribuido a la exclusiva competencia de éstas" exige que el
 Estatuto califique la competencia de exclusiva y que además pueda asumirla.
 Se rechaza que baste la calificación del Estatuto sobre un objeto que no
 puede asumir. -/
-def Reglas.prevalece (r : Reglas) (e : Estatuto) (anios : Nat) (o : Objeto) : Titular :=
+def Reglas.prevalece (r : Reglas) (e : Estatuto) (anios : Nat) (o : Objeto) :
+    Option Titular :=
   if r.prevalenciaEstatal &&
-      !(r.titular e anios o == .comunidad && e.exclusivas.contains o) then .estado
+      !(r.titular e anios o == some .comunidad && e.exclusivas.contains o) then some .estado
   else r.titular e anios o
 
 /-- Art. 149.3: derecho aplicable a un objeto según haya norma autonómica y
 norma estatal. Con las dos, la que prevalece; solo con la estatal, esta rige
-como propia o como supletoria. `none` es una laguna. -/
+como propia o como supletoria; solo con la autonómica, esta rige si la
+Comunidad es titular. `none` es una laguna.
+
+INTERPRETACIÓN: la norma autonómica dictada sobre un objeto del que la
+Comunidad no es titular no es derecho aplicable, haya o no norma estatal. Se
+rechaza tenerla por aplicable por el solo hecho de existir, que dejaría a una
+Comunidad regir la defensa con tal de que el Estado no hubiera legislado. -/
 def Reglas.aplicable (r : Reglas) (e : Estatuto) (anios : Nat) (o : Objeto)
     (hayAutonomica hayEstatal : Bool) : Option Titular :=
   match hayAutonomica, hayEstatal with
-  | true, true => some (r.prevalece e anios o)
-  | true, false => some .comunidad
+  | true, true =>
+    match r.prevalece e anios o with
+    | some t => some t
+    | none => if r.supletoriedadEstatal then some .estado else none
+  | true, false => if r.titular e anios o == some .comunidad then some .comunidad else none
   | false, true =>
-    if r.titular e anios o == .estado || r.supletoriedadEstatal then some .estado else none
+    if r.titular e anios o == some .estado || r.supletoriedadEstatal then some .estado else none
   | false, false => none
 
-/-- Art. 148.2: una reforma del Estatuto es una ampliación válida si todo lo
-que añade es asumible en ese momento. -/
-def Reglas.ampliacionValida (r : Reglas) (antes despues : Estatuto) (anios : Nat) : Bool :=
+/-- Art. 148.2: una ampliación de competencias es válida si se hace por la
+vía exigida, "mediante la reforma de sus Estatutos" (`porReforma` dice si el
+caso lo es), y todo lo que añade es asumible en ese momento.
+
+INTERPRETACIÓN: si la ampliación se ha hecho por reforma del Estatuto es un
+hecho del caso; el procedimiento de esa reforma lo rigen los arts. 147.3 y
+152.2. Se rechaza dar por reformado el Estatuto por el solo hecho de comparar
+dos textos. -/
+def Reglas.ampliacionValida (r : Reglas) (antes despues : Estatuto) (anios : Nat)
+    (porReforma : Bool) : Bool :=
+  (!r.ampliacionPorReforma || porReforma) &&
   despues.asumidas.all fun o => antes.asumidas.contains o || r.asumible despues.via151 anios o
 
 /-! ## Leyes del art. 150 -/
@@ -817,7 +889,7 @@ structure LeyMarco where
 estatal, ley de las Cortes con principios y con modalidad de control. -/
 def Reglas.leyMarcoValida (r : Reglas) (e : Estatuto) (anios : Nat) (o : Objeto)
     (l : LeyMarco) : Bool :=
-  r.titular e anios o == .estado && l.aprobadaPor == r.organoLeyMarco &&
+  r.titular e anios o == some .estado && l.aprobadaPor == r.organoLeyMarco &&
   r.normasLeyMarco.contains l.norma && l.fijaPrincipios &&
   (!r.leyMarcoExigeControl || l.modalidadControl)
 
@@ -838,7 +910,7 @@ materia de titularidad estatal, ley orgánica, facultad susceptible, medios
 financieros y formas de control. -/
 def Reglas.transferenciaValida (r : Reglas) (e : Estatuto) (anios : Nat) (o : Objeto)
     (t : Transferencia) : Bool :=
-  r.titular e anios o == .estado && t.norma == r.normaTransferencia && t.susceptible &&
+  r.titular e anios o == some .estado && t.norma == r.normaTransferencia && t.susceptible &&
   (!r.transferenciaExigeMedios || t.mediosFinancieros) &&
   (!r.transferenciaExigeControl || t.formasDeControl)
 
@@ -846,8 +918,8 @@ def Reglas.transferenciaValida (r : Reglas) (e : Estatuto) (anios : Nat) (o : Ob
 las que el Estado ha transferido o delegado válidamente. La titularidad no
 cambia: la da `Reglas.titular`. -/
 def Reglas.ejerce (r : Reglas) (e : Estatuto) (anios : Nat)
-    (delegadas : List (Objeto × Transferencia)) (o : Objeto) : Titular :=
-  if delegadas.any (fun d => d.1 == o && r.transferenciaValida e anios o d.2) then .comunidad
+    (delegadas : List (Objeto × Transferencia)) (o : Objeto) : Option Titular :=
+  if delegadas.any (fun d => d.1 == o && r.transferenciaValida e anios o d.2) then some .comunidad
   else r.titular e anios o
 
 /-- Votaciones de las dos Cámaras sobre un mismo asunto. -/
@@ -872,7 +944,7 @@ def Reglas.armonizacionValida (r : Reglas) (e : Estatuto) (anios : Nat) (o : Obj
   a.interesGeneral &&
   r.mayoriaArmonizacion.alcanzada a.apreciacion.congreso &&
   r.mayoriaArmonizacion.alcanzada a.apreciacion.senado &&
-  (r.armonizacionAlcanzaAutonomicas || r.titular e anios o == .estado)
+  (r.armonizacionAlcanzaAutonomicas || r.titular e anios o == some .estado)
 
 /-! ## Iniciativa del art. 151.1 -/
 
@@ -892,7 +964,8 @@ structure ProvinciaIniciativa where
 
 /-- La iniciativa del art. 151.1. -/
 structure Iniciativa151 where
-  /-- Meses desde el primer acuerdo de una Corporación local (art. 143.2). -/
+  /-- Meses completos transcurridos desde el primer acuerdo de una
+  Corporación local (art. 143.2) hasta reunir los acuerdos. -/
   meses : Nat
   provincias : List ProvinciaIniciativa
   deriving Repr
@@ -919,9 +992,17 @@ ratificada en cada una de las provincias afectadas.
 INTERPRETACIÓN: "dentro del plazo del artículo 143.2" alcanza a los acuerdos
 de Diputaciones y municipios, no al referéndum, que es posterior a la
 iniciativa que ratifica. Se rechaza exigir el referéndum dentro de los seis
-meses. -/
+meses.
+
+INTERPRETACIÓN: el art. 151.1 remite al plazo del art. 143.2 y se cuenta
+igual que allí (`Organizacion.Reglas.iniciativaValida`): en meses completos
+transcurridos desde el primer acuerdo, y se está en plazo mientras no se
+hayan completado los del plazo. Se rechaza admitir `meses = 6`, que daría por
+buenos acuerdos tardíos, y se rechaza comparar la cantidad de un plazo que no
+esté expresado en meses. -/
 def Reglas.iniciativa151 (r : Reglas) (plazo143 : Plazo) (i : Iniciativa151) : Bool :=
-  decide (i.meses ≤ plazo143.cantidad) && !i.provincias.isEmpty &&
+  plazo143.unidad == .meses && decide (i.meses < plazo143.cantidad) &&
+  !i.provincias.isEmpty &&
   i.provincias.all fun p => r.provinciaAcuerda p && r.provinciaRatifica p
 
 /-! ## Elaboración del Estatuto (art. 151.2 y 151.3) -/
@@ -993,9 +1074,14 @@ plazo, y el texto va a referéndum por la vía del párrafo 4.º.
 
 INTERPRETACIÓN: el plazo de dos meses es preclusivo: el acuerdo alcanzado
 fuera de plazo no cuenta y abre el párrafo 5.º. Se rechaza tratar el plazo
-como indicativo. -/
+como indicativo.
+
+INTERPRETACIÓN: `mesesComision` se compara con un plazo expresado en meses;
+con el plazo en otra unidad no hay acuerdo en plazo. Se rechaza comparar la
+cantidad sin su unidad. -/
 def Reglas.viaAcuerdo (r : Reglas) (t : Tramite151) : Bool :=
-  t.acuerdoComision && decide (t.mesesComision ≤ r.plazoComision151.cantidad)
+  t.acuerdoComision && r.plazoComision151.unidad == .meses &&
+  decide (t.mesesComision ≤ r.plazoComision151.cantidad)
 
 /-- Art. 151.2.4.º: los Plenos de ambas Cámaras ratifican el texto. -/
 def Reglas.ratifican (r : Reglas) (c : DosCamaras) : Bool :=
@@ -1237,9 +1323,19 @@ vigente. -/
 theorem reservas_vigente_isSome (m : Materia149) : (vigente.reservas m).isSome = true := by
   cases m <;> decide
 
-/-- Art. 149.1: trece de las treinta y dos reglas reservan la materia entera,
-sin ninguna marca. -/
-theorem plenas_son_13 : (Materia149.todas.filter vigente.plena).length = 13 := by decide
+/-- Art. 149.1: catorce de las treinta y dos reglas reservan la materia
+entera, sin ninguna marca. -/
+theorem plenas_son_14 : (Materia149.todas.filter vigente.plena).length = 14 := by decide
+
+/-- Art. 149.1.22.ª: la regla reserva legislación, ordenación y concesión de
+las aguas intercomunitarias y la autorización de las instalaciones
+eléctricas: es de reserva plena y ningún Estatuto puede asumir nada de ella,
+ni por la vía del art. 151. -/
+example :
+    vigente.plena .aguasEnergiaSupracomunitarias = true ∧
+    vigente.asumible true 5 (.noReservado .aguasEnergiaSupracomunitarias) = false ∧
+    vigente.titular ⟨true, [.noReservado .aguasEnergiaSupracomunitarias], []⟩ 5
+      (.noReservado .aguasEnergiaSupracomunitarias) = some .estado := by decide
 
 /-- Art. 149.1: diez reglas llevan una salvedad "sin perjuicio". -/
 theorem sinPerjuicio_son_10 :
@@ -1248,11 +1344,18 @@ theorem sinPerjuicio_son_10 :
 
 /-! ## Teoremas: reparto de competencias -/
 
-/-- Art. 149.3: ningún vacío competencial. Todo objeto tiene titular, y es el
-Estado o la Comunidad. -/
-theorem titular_total (r : Reglas) (e : Estatuto) (anios : Nat) (o : Objeto) :
-    r.titular e anios o = .estado ∨ r.titular e anios o = .comunidad := by
-  cases r.titular e anios o <;> simp
+/-- Art. 149.3: ningún vacío competencial. Mientras el texto tenga cláusula
+residual, todo objeto tiene titular. -/
+theorem titular_total (r : Reglas) (hr : r.titularResidual.isSome = true) (e : Estatuto)
+    (anios : Nat) (o : Objeto) : (r.titular e anios o).isSome = true := by
+  unfold Reglas.titular
+  split
+  · rfl
+  · exact hr
+
+/-- Art. 149.3: el texto vigente no deja ningún objeto sin titular. -/
+theorem titular_total_vigente (e : Estatuto) (anios : Nat) (o : Objeto) :
+    (vigente.titular e anios o).isSome = true := titular_total vigente rfl e anios o
 
 /-- Art. 149.3: lo que el Estatuto no asume corresponde al titular
 residual. -/
@@ -1262,11 +1365,18 @@ theorem titular_no_asumido (r : Reglas) (e : Estatuto) (anios : Nat) (o : Objeto
   rw [h]
   simp
 
+/-- Art. 149.3: la cláusula residual es la que cierra el sistema. Sin ella,
+lo que el Estatuto no asume queda sin titular. -/
+theorem vacio_sin_residual (r : Reglas) (hr : r.titularResidual = none) (e : Estatuto)
+    (anios : Nat) (o : Objeto) (h : e.asumidas.contains o = false) :
+    r.titular e anios o = none := by
+  rw [titular_no_asumido r e anios o h, hr]
+
 /-- Art. 149.3: mientras el titular residual sea el Estado, la Comunidad es
 titular exactamente de lo que su Estatuto asume pudiendo asumirlo. -/
-theorem titular_comunidad_iff (r : Reglas) (hr : r.titularResidual = .estado)
+theorem titular_comunidad_iff (r : Reglas) (hr : r.titularResidual = some .estado)
     (e : Estatuto) (anios : Nat) (o : Objeto) :
-    r.titular e anios o = .comunidad ↔
+    r.titular e anios o = some .comunidad ↔
       e.asumidas.contains o = true ∧ r.asumible e.via151 anios o = true := by
   unfold Reglas.titular
   split <;> simp_all
@@ -1291,15 +1401,15 @@ theorem titular_atribuido (r : Reglas) (e : Estatuto) (anios : Nat) (o : Objeto)
 /-- Art. 149.1: en el texto vigente, lo que una regla de la lista reserva al
 Estado nunca es autonómico por Estatuto. -/
 theorem reservado_estatal (m : Materia149) (e : Estatuto) (anios : Nat) :
-    vigente.titular e anios (.reservado m) = .estado :=
+    vigente.titular e anios (.reservado m) = some .estado :=
   titular_atribuido vigente e anios _ (reservas_vigente_isSome m)
 
 /-- Art. 149.1: una materia de reserva plena es estatal entera: tampoco su
 parte no reservada, que es vacía, puede asumirse. -/
 theorem plena_estatal (m : Materia149) (h : vigente.plena m = true) (e : Estatuto)
     (anios : Nat) :
-    vigente.titular e anios (.reservado m) = .estado ∧
-    vigente.titular e anios (.noReservado m) = .estado :=
+    vigente.titular e anios (.reservado m) = some .estado ∧
+    vigente.titular e anios (.noReservado m) = some .estado :=
   ⟨reservado_estatal m e anios, titular_atribuido vigente e anios _ h⟩
 
 /-- Art. 149.1: la defensa, las relaciones internacionales y la
@@ -1311,17 +1421,18 @@ example : vigente.plena .defensa = true ∧ vigente.plena .relacionesInternacion
 asumirla un Estatuto con el marco completo. -/
 example :
     vigente.titular ⟨true, [.reservado .legislacionLaboral, .noReservado .legislacionLaboral], []⟩
-      0 (.reservado .legislacionLaboral) = .estado ∧
+      0 (.reservado .legislacionLaboral) = some .estado ∧
     vigente.titular ⟨true, [.reservado .legislacionLaboral, .noReservado .legislacionLaboral], []⟩
-      0 (.noReservado .legislacionLaboral) = .comunidad := by decide
+      0 (.noReservado .legislacionLaboral) = some .comunidad := by decide
 
 /-- Art. 148.2: el marco completo no se pierde con el paso del tiempo. -/
 theorem marcoCompleto_mono (r : Reglas) (via151 : Bool) {a a' : Nat} (h : a ≤ a')
     (hm : r.marcoCompleto via151 a = true) : r.marcoCompleto via151 a' = true := by
-  simp only [Reglas.marcoCompleto, Bool.or_eq_true, decide_eq_true_eq] at hm ⊢
+  simp only [Reglas.marcoCompleto, Bool.or_eq_true, Bool.and_eq_true,
+    decide_eq_true_eq] at hm ⊢
   rcases hm with hm | hm
   · exact .inl hm
-  · exact .inr (by omega)
+  · exact .inr ⟨hm.1, by omega⟩
 
 /-- Art. 148.2: lo que es asumible lo sigue siendo después ("ampliar
 sucesivamente"). -/
@@ -1338,7 +1449,7 @@ era titular. -/
 theorem titular_mono_estatuto (r : Reglas) (e e' : Estatuto) (anios : Nat) (o : Objeto)
     (hvia : e'.via151 = e.via151)
     (hsub : ∀ x, e.asumidas.contains x = true → e'.asumidas.contains x = true)
-    (h : r.titular e anios o = .comunidad) : r.titular e' anios o = .comunidad := by
+    (h : r.titular e anios o = some .comunidad) : r.titular e' anios o = some .comunidad := by
   unfold Reglas.titular at h ⊢
   by_cases hc : (e.asumidas.contains o && r.asumible e.via151 anios o) = true
   · have hc' : (e'.asumidas.contains o && r.asumible e'.via151 anios o) = true := by
@@ -1353,7 +1464,7 @@ theorem titular_mono_estatuto (r : Reglas) (e e' : Estatuto) (anios : Nat) (o : 
 /-- Art. 149.3: monotonía respecto del tiempo. La Comunidad no pierde
 titularidades por el transcurso de los años. -/
 theorem titular_mono_anios (r : Reglas) (e : Estatuto) {a a' : Nat} (h : a ≤ a')
-    (o : Objeto) (ht : r.titular e a o = .comunidad) : r.titular e a' o = .comunidad := by
+    (o : Objeto) (ht : r.titular e a o = some .comunidad) : r.titular e a' o = some .comunidad := by
   unfold Reglas.titular at ht ⊢
   by_cases hc : (e.asumidas.contains o && r.asumible e.via151 a o) = true
   · have hc' : (e.asumidas.contains o && r.asumible e.via151 a' o) = true := by
@@ -1368,12 +1479,13 @@ theorem titular_mono_anios (r : Reglas) (e : Estatuto) {a a' : Nat} (h : a ≤ a
 /-- Arts. 148.1 y 148.2: antes de los cinco años, una Comunidad que no siguió
 la vía del art. 151 solo es titular de materias de la lista del art. 148.1. -/
 theorem techo_148 (e : Estatuto) (anios : Nat) (o : Objeto) (hvia : e.via151 = false)
-    (ha : anios < 5) (h : vigente.titular e anios o = .comunidad) :
+    (ha : anios < 5) (h : vigente.titular e anios o = some .comunidad) :
     ∃ m, o = .lista148 m := by
   have h2 := ((titular_comunidad_iff vigente rfl e anios o).mp h).2
   have hm : vigente.marcoCompleto false anios = false := by
-    simp only [Reglas.marcoCompleto, vigente, CE78.anios, Bool.false_and, Bool.false_or]
-    exact decide_eq_false (by omega)
+    simp only [Reglas.marcoCompleto, vigente, CE78.anios, Bool.false_and, Bool.false_or,
+      Bool.and_eq_false_iff]
+    exact .inr (decide_eq_false (by omega))
   rw [hvia] at h2
   simp only [Reglas.asumible, hm, Bool.and_false, Bool.or_false] at h2
   cases o with
@@ -1400,11 +1512,11 @@ theorem via151_igual_a_cinco_anios (o : Objeto) :
 /-- Art. 148.2: lo que una ampliación válida añade al Estatuto pasa a ser de
 la Comunidad. -/
 theorem ampliacion_titular (r : Reglas) (antes despues : Estatuto) (anios : Nat) (o : Objeto)
-    (h : r.ampliacionValida antes despues anios = true)
+    (porReforma : Bool) (h : r.ampliacionValida antes despues anios porReforma = true)
     (ho : despues.asumidas.contains o = true) (hn : antes.asumidas.contains o = false) :
-    r.titular despues anios o = .comunidad := by
-  simp only [Reglas.ampliacionValida, List.all_eq_true] at h
-  have ha := h o (by simpa using ho)
+    r.titular despues anios o = some .comunidad := by
+  simp only [Reglas.ampliacionValida, Bool.and_eq_true, List.all_eq_true] at h
+  have ha := h.2 o (by simpa using ho)
   rw [hn, Bool.false_or] at ha
   unfold Reglas.titular
   rw [ho, ha]
@@ -1420,17 +1532,38 @@ theorem ampliacion_en_el_marco (r : Reglas) (despues : Estatuto) (anios : Nat)
 /-- Art. 148.2: antes de los cinco años, una reforma de un Estatuto de vía
 lenta solo puede añadir materias de la lista del art. 148.1. -/
 example :
-    vigente.ampliacionValida ⟨false, [], []⟩ ⟨false, [.lista148 .turismo], []⟩ 0 = true ∧
-    vigente.ampliacionValida ⟨false, [], []⟩ ⟨false, [.innominada 0], []⟩ 4 = false ∧
-    vigente.ampliacionValida ⟨false, [], []⟩ ⟨false, [.innominada 0], []⟩ 5 = true ∧
-    vigente.ampliacionValida ⟨false, [], []⟩ ⟨false, [.reservado .defensa], []⟩ 50 = false := by
+    vigente.ampliacionValida ⟨false, [], []⟩ ⟨false, [.lista148 .turismo], []⟩ 0 true = true ∧
+    vigente.ampliacionValida ⟨false, [], []⟩ ⟨false, [.innominada 0], []⟩ 4 true = false ∧
+    vigente.ampliacionValida ⟨false, [], []⟩ ⟨false, [.innominada 0], []⟩ 5 true = true ∧
+    vigente.ampliacionValida ⟨false, [], []⟩ ⟨false, [.reservado .defensa], []⟩ 50 true
+      = false := by
   decide
+
+/-- Art. 148.2: mientras el texto exija la reforma del Estatuto, ninguna
+ampliación vale por otra vía, añada lo que añada. -/
+theorem ampliacion_exige_reforma (r : Reglas) (hr : r.ampliacionPorReforma = true)
+    (antes despues : Estatuto) (anios : Nat) :
+    r.ampliacionValida antes despues anios false = false := by
+  simp [Reglas.ampliacionValida, hr]
+
+/-- Art. 148.2: pasados los cinco años, la misma ampliación vale por reforma
+del Estatuto y no vale sin ella. -/
+example :
+    vigente.ampliacionValida ⟨false, [], []⟩ ⟨false, [.innominada 0], []⟩ 5 true = true ∧
+    vigente.ampliacionValida ⟨false, [], []⟩ ⟨false, [.innominada 0], []⟩ 5 false = false := by
+  decide
+
+/-- Art. 148.2: el plazo se compara con su unidad. Con el plazo enmendado a
+cinco meses, cinco años completos no lo dan por transcurrido. -/
+example :
+    vigente.marcoCompleto false 5 = true ∧
+    { vigente with plazoAmpliacion := meses 5 }.marcoCompleto false 5 = false := by decide
 
 /-- Art. 149.3: la norma autonómica solo prevalece si la Comunidad es titular
 y el objeto es de su exclusiva competencia. -/
 theorem prevalece_comunidad (r : Reglas) (hp : r.prevalenciaEstatal = true) (e : Estatuto)
-    (anios : Nat) (o : Objeto) (h : r.prevalece e anios o = .comunidad) :
-    r.titular e anios o = .comunidad ∧ e.exclusivas.contains o = true := by
+    (anios : Nat) (o : Objeto) (h : r.prevalece e anios o = some .comunidad) :
+    r.titular e anios o = some .comunidad ∧ e.exclusivas.contains o = true := by
   unfold Reglas.prevalece at h
   split at h
   · cases h
@@ -1439,22 +1572,45 @@ theorem prevalece_comunidad (r : Reglas) (hp : r.prevalenciaEstatal = true) (e :
 /-- Art. 149.3: sobre lo que el art. 149.1 reserva al Estado prevalece siempre
 la norma estatal, aunque el Estatuto lo declare exclusivo. -/
 theorem prevalece_reservado (m : Materia149) (e : Estatuto) (anios : Nat) :
-    vigente.prevalece e anios (.reservado m) = .estado := by
+    vigente.prevalece e anios (.reservado m) = some .estado := by
   simp [Reglas.prevalece, reservado_estatal m e anios]
 
 /-- Art. 149.3: en competencias asumidas sin exclusividad prevalece la norma
 estatal; en las exclusivas, la autonómica. -/
 example :
-    vigente.prevalece ⟨false, [.lista148 .turismo], []⟩ 0 (.lista148 .turismo) = .estado ∧
+    vigente.prevalece ⟨false, [.lista148 .turismo], []⟩ 0 (.lista148 .turismo) = some .estado ∧
     vigente.prevalece ⟨false, [.lista148 .turismo], [.lista148 .turismo]⟩ 0
-      (.lista148 .turismo) = .comunidad := by decide
+      (.lista148 .turismo) = some .comunidad := by decide
 
 /-- Art. 149.3: con el derecho estatal supletorio no hay laguna donde exista
 norma estatal, sea quien sea el titular. -/
 theorem sin_laguna (r : Reglas) (hs : r.supletoriedadEstatal = true) (e : Estatuto)
     (anios : Nat) (o : Objeto) (hayAutonomica : Bool) :
     (r.aplicable e anios o hayAutonomica true).isSome = true := by
-  cases hayAutonomica <;> simp [Reglas.aplicable, hs]
+  cases hayAutonomica
+  · simp [Reglas.aplicable, hs]
+  · simp only [Reglas.aplicable]
+    split <;> simp [hs]
+
+/-- Art. 149.3: la norma autonómica sin norma estatal solo es derecho
+aplicable si la Comunidad es titular del objeto. -/
+theorem autonomica_sola_exige_competencia (r : Reglas) (e : Estatuto) (anios : Nat)
+    (o : Objeto) (t : Titular) (h : r.aplicable e anios o true false = some t) :
+    t = .comunidad ∧ r.titular e anios o = some .comunidad := by
+  simp only [Reglas.aplicable] at h
+  split at h
+  · rename_i hc
+    exact ⟨(Option.some.inj h).symm, by simpa using hc⟩
+  · cases h
+
+/-- Art. 149.3: una norma autonómica sobre la defensa no rige aunque el
+Estado no haya legislado; sobre una materia asumida, sí. -/
+example :
+    vigente.aplicable ⟨false, [], []⟩ 0 (.reservado .defensa) true false = none ∧
+    vigente.aplicable ⟨false, [.reservado .defensa], [.reservado .defensa]⟩ 0
+      (.reservado .defensa) true false = none ∧
+    vigente.aplicable ⟨false, [.lista148 .turismo], []⟩ 0 (.lista148 .turismo) true false
+      = some .comunidad := by decide
 
 /-- Art. 149.3: a falta de norma autonómica rige la estatal, también en
 materia de la Comunidad. -/
@@ -1467,7 +1623,7 @@ example :
 /-- Art. 150.1 y 150.2: ni la ley marco ni la transferencia caben sobre una
 competencia que ya es de la Comunidad. -/
 theorem art150_solo_materia_estatal (r : Reglas) (e : Estatuto) (anios : Nat) (o : Objeto)
-    (h : r.titular e anios o = .comunidad) (l : LeyMarco) (t : Transferencia) :
+    (h : r.titular e anios o = some .comunidad) (l : LeyMarco) (t : Transferencia) :
     r.leyMarcoValida e anios o l = false ∧ r.transferenciaValida e anios o t = false := by
   simp [Reglas.leyMarcoValida, Reglas.transferenciaValida, h]
 
@@ -1490,7 +1646,7 @@ theorem ejerce_sin_delegacion (r : Reglas) (e : Estatuto) (anios : Nat) (o : Obj
 nunca pierde ejercicio por una transferencia. -/
 theorem ejerce_estado (r : Reglas) (e : Estatuto) (anios : Nat)
     (ds : List (Objeto × Transferencia)) (o : Objeto)
-    (h : r.ejerce e anios ds o = .estado) : r.titular e anios o = .estado := by
+    (h : r.ejerce e anios ds o = some .estado) : r.titular e anios o = some .estado := by
   unfold Reglas.ejerce at h
   split at h
   · cases h
@@ -1503,11 +1659,11 @@ no hay transferencia. -/
 example :
     vigente.ejerce ⟨false, [], []⟩ 0
       [(.reservado .transportesComunicaciones, ⟨.leyOrganica, true, true, true⟩)]
-      (.reservado .transportesComunicaciones) = .comunidad ∧
-    vigente.titular ⟨false, [], []⟩ 0 (.reservado .transportesComunicaciones) = .estado ∧
+      (.reservado .transportesComunicaciones) = some .comunidad ∧
+    vigente.titular ⟨false, [], []⟩ 0 (.reservado .transportesComunicaciones) = some .estado ∧
     vigente.ejerce ⟨false, [], []⟩ 0
       [(.reservado .transportesComunicaciones, ⟨.leyOrdinaria, true, true, true⟩)]
-      (.reservado .transportesComunicaciones) = .estado := by decide
+      (.reservado .transportesComunicaciones) = some .estado := by decide
 
 /-- Art. 150.3: la armonización exige la mayoría absoluta de cada Cámara. -/
 theorem armonizacion_absoluta (e : Estatuto) (anios : Nat) (o : Objeto) (a : Armonizacion)
@@ -1557,12 +1713,22 @@ example :
     vigente.provinciaRatifica ⟨true, 100, 80, 1000, 700, 480⟩ = false ∧
     vigente.provinciaRatifica ⟨true, 100, 80, 1000, 700, 501⟩ = true := by decide
 
+/-- Art. 151.1: una iniciativa válida se acordó antes de completarse el plazo
+del art. 143.2, expresado en meses. -/
+theorem iniciativa151_en_plazo (r : Reglas) (plazo143 : Plazo) (i : Iniciativa151)
+    (h : r.iniciativa151 plazo143 i = true) :
+    plazo143.unidad = .meses ∧ i.meses < plazo143.cantidad := by
+  simp only [Reglas.iniciativa151, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
+  exact ⟨h.1.1.1, h.1.1.2⟩
+
 /-- Art. 151.1: fuera del plazo del art. 143.2 (seis meses) no hay vía del
-art. 151. -/
+art. 151. Completado el sexto mes la iniciativa llega tarde, igual que en el
+art. 143.2; y un plazo que no esté en meses no se compara. -/
 example :
-    vigente.iniciativa151 (meses 6) ⟨6, [⟨true, 100, 75, 1000, 501, 501⟩]⟩ = true ∧
-    vigente.iniciativa151 (meses 6) ⟨7, [⟨true, 100, 75, 1000, 501, 501⟩]⟩ = false ∧
-    vigente.iniciativa151 (meses 6) ⟨6, [⟨true, 100, 74, 1000, 501, 501⟩]⟩ = false := by
+    vigente.iniciativa151 (meses 6) ⟨5, [⟨true, 100, 75, 1000, 501, 501⟩]⟩ = true ∧
+    vigente.iniciativa151 (meses 6) ⟨6, [⟨true, 100, 75, 1000, 501, 501⟩]⟩ = false ∧
+    vigente.iniciativa151 (meses 6) ⟨5, [⟨true, 100, 74, 1000, 501, 501⟩]⟩ = false ∧
+    vigente.iniciativa151 (anios 6) ⟨5, [⟨true, 100, 75, 1000, 501, 501⟩]⟩ = false := by
   decide
 
 /-- Art. 151.2.1.º: sin el acuerdo de la Asamblea de Parlamentarios no hay
@@ -1637,6 +1803,36 @@ example : vigente.viaAcuerdo
     vigente.viaAcuerdo
       { asamblea := ⟨40, 40, 21, 19⟩, mesesComision := 3, acuerdoComision := true,
         referendum := [] } = false := by decide
+
+/-- Art. 151.2.2.º: el plazo de la Comisión se compara con su unidad. Con el
+plazo enmendado a dos días, un acuerdo al segundo mes no está en plazo. -/
+example : { vigente with plazoComision151 := dias 2 }.viaAcuerdo
+      { asamblea := ⟨40, 40, 21, 19⟩, mesesComision := 2, acuerdoComision := true,
+        referendum := [] } = false := by decide
+
+/-- Art. 151.2.2.º: un acuerdo en plazo se alcanzó dentro de un plazo en
+meses. -/
+theorem viaAcuerdo_en_plazo (r : Reglas) (t : Tramite151) (h : r.viaAcuerdo t = true) :
+    t.acuerdoComision = true ∧ r.plazoComision151.unidad = .meses ∧
+    t.mesesComision ≤ r.plazoComision151.cantidad := by
+  simpa [Reglas.viaAcuerdo, and_assoc] using h
+
+/-- Art. 151.2.4.º y 5.º: donde las dos lecturas de "la mayoría de los votos
+válidamente emitidos" difieren. Con 1000 votos válidos, 480 síes, 450 noes y
+70 en blanco, la provincia no aprueba con la lectura vigente (más de la mitad
+de los válidos) y aprobaría con la alternativa (más síes que noes). -/
+example :
+    vigente.provinciaAprueba ⟨1, 1000, 480, 450⟩ = false ∧
+    { vigente with mayoriaReferendumEstatuto := .simple }.provinciaAprueba
+      ⟨1, 1000, 480, 450⟩ = true := by decide
+
+/-- Art. 151.2.4.º: donde las dos lecturas del "voto de ratificación"
+difieren. Un Congreso que ratifica por 160 a 120 basta con la lectura vigente
+(mayoría simple) y no bastaría con la alternativa (mayoría absoluta). -/
+example :
+    vigente.ratifican ⟨⟨350, 300, 160, 120⟩, ⟨266, 200, 110, 80⟩⟩ = true ∧
+    { vigente with mayoriaRatificacion151 := .absoluta }.ratifican
+      ⟨⟨350, 300, 160, 120⟩, ⟨266, 200, 110, 80⟩⟩ = false := by decide
 
 /-- Art. 151.2.4.º y 151.3: tres provincias, una no alcanza la mayoría de los
 votos válidos; ratificado por los Plenos, el Estatuto se promulga para las
@@ -1887,10 +2083,16 @@ def invariantes : List (Invariante Reglas) := [
     articulos := [art 148 2, art 151 1]
     vale := fun r => r.asumible true 0 (.innominada 0) },
   { nombre := "sin_vacio_competencial"
-    descripcion := "Lo no asumido es estatal, las normas estatales prevalecen y suplen."
+    descripcion := "Lo no asumido es estatal, las normas estatales prevalecen y suplen, y una norma autonómica sin competencia no rige."
     articulos := [art 149 3]
-    vale := fun r => r.titularResidual == .estado && r.prevalenciaEstatal &&
-      r.supletoriedadEstatal },
+    vale := fun r => r.titularResidual == some .estado && r.prevalenciaEstatal &&
+      r.supletoriedadEstatal &&
+      r.aplicable ⟨false, [], []⟩ 0 (.innominada 0) true false == none },
+  { nombre := "ampliacion_por_reforma"
+    descripcion := "Las competencias solo se amplían mediante la reforma del Estatuto."
+    articulos := [art 148 2]
+    vale := fun r => r.ampliacionPorReforma &&
+      !r.ampliacionValida ⟨false, [], []⟩ ⟨false, [.lista148 .turismo], []⟩ 0 false },
   { nombre := "armonizacion_mayoria_absoluta"
     descripcion := "Apreciar la necesidad de armonizar exige al menos mayoría absoluta de cada Cámara."
     articulos := [art 150 3]
@@ -1905,10 +2107,10 @@ def invariantes : List (Invariante Reglas) := [
     vale := fun r => r.fraccionMunicipios151.1 > 0 &&
       r.fraccionMunicipios151.1 ≤ r.fraccionMunicipios151.2 },
   { nombre := "asamblea_151_mayoria_absoluta"
-    descripcion := "El proyecto de Estatuto exige al menos mayoría absoluta de la Asamblea de Parlamentarios."
+    descripcion := "El proyecto de Estatuto exige al menos mayoría absoluta de la Asamblea de Parlamentarios, y el plazo de la Comisión es positivo y en meses."
     articulos := [art 151 2]
     vale := fun r => r.mayoriaAsamblea151.exigeAlMenos .absoluta &&
-      r.plazoComision151.cantidad > 0 },
+      r.plazoComision151.unidad == .meses && r.plazoComision151.cantidad > 0 },
   { nombre := "organizacion_152_completa"
     descripcion := "La organización del art. 152.1 incluye Asamblea, Consejo de Gobierno, Presidente y Tribunal Superior."
     articulos := [art 152 1]
@@ -1953,15 +2155,15 @@ theorem invariantes_vigente : invariantes.all (·.vale vigente) = true := by dec
 def cobertura : List Cobertura := [
   ⟨art 148 1, .formalizado [``Materia148, ``Reglas.asumibles148, ``Reglas.enLista148,
     ``materias148_son_22]⟩,
-  ⟨art 148 2, .formalizado [``Reglas.plazoAmpliacion, ``Reglas.marcoCompleto,
-    ``Reglas.asumible, ``Reglas.ampliacionValida]⟩,
+  ⟨art 148 2, .formalizado [``Reglas.plazoAmpliacion, ``Reglas.ampliacionPorReforma,
+    ``Reglas.marcoCompleto, ``Reglas.asumible, ``Reglas.ampliacionValida]⟩,
   ⟨art 149 1, .formalizado [``Materia149, ``Reserva, ``Reglas.exclusivas149,
     ``Reglas.reservas, ``Reglas.plena, ``Reglas.atribuidoAlEstado, ``materias149_son_32]⟩,
   ⟨art 149 2, .declarativo
     "Deber estatal de servicio a la cultura y de facilitar la comunicación cultural: mandato de textura abierta. Se registra que no desplaza las competencias autonómicas y que se ejerce de acuerdo con las Comunidades."
     [``Reglas.culturaDeberEstatal, ``Reglas.comunicacionCulturalDeAcuerdo]⟩,
-  ⟨art 149 3, .formalizado [``Reglas.asumible, ``Reglas.titular, ``Reglas.prevalece,
-    ``Reglas.aplicable]⟩,
+  ⟨art 149 3, .formalizado [``Reglas.titularResidual, ``Reglas.asumible, ``Reglas.titular,
+    ``Reglas.prevalece, ``Reglas.aplicable]⟩,
   ⟨art 150 1, .formalizado [``Reglas.leyMarcoValida]⟩,
   ⟨art 150 2, .formalizado [``Reglas.transferenciaValida, ``Reglas.ejerce]⟩,
   ⟨art 150 3, .formalizado [``Reglas.armonizacionValida]⟩,

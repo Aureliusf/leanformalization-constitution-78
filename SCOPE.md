@@ -98,6 +98,15 @@ All phases are done; the coverage target is met and checked at build time
 
 - Every `INTERPRETACIÓN:` paragraph is a reading choice a jurist should
   review; `grep -rn "INTERPRETACIÓN" CE78/` lists them.
+  The ones that change results most, each kept as switchable data in
+  `Reglas`: the direction of the flag duty in art. 4.2, the scope of the
+  qualifier in art. 135.4, the referendum majority of art. 151.2, ratification
+  by simple majority in art. 168.2, and "fuerza de ley" in art. 161.1 a).
+- Modelling approximations: months count as 30 days and years as 365 when
+  deadlines in different units are compared; proportional representation
+  (arts. 68.3, 78.1) is checked with a tolerance of one seat;
+  `provinciasNoInsulares := 47` comes from the provincial map, which the text
+  does not state.
 - Modules define some overlapping local types (reservations of law, pairs of
   chamber votes, conversions between deadline units). Moving them to
   `CE78/Base.lean` is a refactor with no change in meaning.
