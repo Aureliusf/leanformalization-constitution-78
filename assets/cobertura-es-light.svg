@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 976 84" role="img">
+  <rect x="0" y="0" width="784" height="36" rx="6" fill="#c2410c"/>
+  <rect x="788" y="0" width="188" height="36" rx="6" fill="#fdba74"/>
+  <text x="0" y="60" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="600" fill="#1c1917">343 formalizados (80,5%)</text>
+  <text x="0" y="79" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#57534e">reglas con números, mayorías, plazos, listas, potestades y trámites</text>
+  <text x="976" y="60" text-anchor="end" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="600" fill="#1c1917">83 declarativos (19,5%)</text>
+  <text x="976" y="79" text-anchor="end" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#57534e">principios abiertos y mandatos</text>
+</svg>

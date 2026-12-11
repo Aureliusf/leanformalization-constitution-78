@@ -6,6 +6,10 @@
 </p>
 
 <p align="center">
+  <b>English</b> · <a href="README.es.md">Español</a>
+</p>
+
+<p align="center">
   The Constitución Española de 1978, as in force in 2026, written as a <a href="https://lean-lang.org">Lean 4</a> program.<br>
   Every apartado is rules with proofs or marked declarative with a reason. Propose an amendment and it tells you what breaks.
 </p>

@@ -3,7 +3,8 @@
 
   scripts/readme-assets      # inside nix-shell, after `lake build`
 
-Writes assets/{logo,tiles,cobertura}-{light,dark}.svg. Every number comes from
+Writes assets/logo-{light,dark}.svg and, for README.md and README.es.md,
+assets/{tiles,cobertura}[-es]-{light,dark}.svg. Every number comes from
 `ce78` or the axiom audit, so the images cannot drift from the proofs.
 """
 import pathlib
@@ -20,6 +21,28 @@ TEMAS = {
 }
 
 
+TEXTOS = {
+    "en": dict(
+        sufijo="", miles=",", decimal=".",
+        apartados="apartados of the text in force covered",
+        teoremas="theorems checked by Lean's kernel",
+        invariantes="invariants holding on the text in force",
+        enmiendas="amendments run through the checker",
+        formalizados="formalized", declarativos="declarative",
+        notaF="rules with numbers, majorities, deadlines, lists, powers and procedure steps",
+        notaD="open-textured principles and mandates"),
+    "es": dict(
+        sufijo="-es", miles=".", decimal=",",
+        apartados="apartados del texto vigente cubiertos",
+        teoremas="teoremas comprobados por el núcleo de Lean",
+        invariantes="invariantes que cumple el texto vigente",
+        enmiendas="enmiendas pasadas por el comprobador",
+        formalizados="formalizados", declarativos="declarativos",
+        notaF="reglas con números, mayorías, plazos, listas, potestades y trámites",
+        notaD="principios abiertos y mandatos"),
+}
+
+
 def sale(*cmd):
     return subprocess.run(cmd, cwd=RAIZ, check=True, capture_output=True, text=True).stdout
 
@@ -28,8 +51,12 @@ def numero(texto, patron):
     return int(re.search(patron, texto).group(1))
 
 
-def miles(n):
-    return f"{n:,}"
+def miles(n, x):
+    return f"{n:,}".replace(",", x["miles"])
+
+
+def pct(v, x):
+    return f"{v:.1f}".replace(".", x["decimal"])
 
 
 def datos():
@@ -58,12 +85,12 @@ def logo(t):
 '''
 
 
-def tiles(t, d):
+def tiles(t, d, x):
     celdas = [
-        (f'{d["apartados"]}/{d["apartados"]}', "apartados of the text in force covered"),
-        (miles(d["teoremas"]), "theorems checked by Lean's kernel"),
-        (miles(d["invariantes"]), "invariants holding on the text in force"),
-        (str(d["enmiendas"]), "amendments run through the checker"),
+        (f'{d["apartados"]}/{d["apartados"]}', x["apartados"]),
+        (miles(d["teoremas"], x), x["teoremas"]),
+        (miles(d["invariantes"], x), x["invariantes"]),
+        (str(d["enmiendas"]), x["enmiendas"]),
     ]
     ancho, alto, hueco = 232, 120, 16
     total = 4 * ancho + 3 * hueco
@@ -80,17 +107,17 @@ def tiles(t, d):
     return "\n".join(out) + "\n"
 
 
-def cobertura(t, d):
+def cobertura(t, d, x):
     total, ancho = d["apartados"], 976
     f = round(ancho * d["formalizados"] / total)
     pf = 100 * d["formalizados"] / total
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {ancho} 84" role="img">
   <rect x="0" y="0" width="{f - 2}" height="36" rx="6" fill="{t["acento"]}"/>
   <rect x="{f + 2}" y="0" width="{ancho - f - 2}" height="36" rx="6" fill="{t["suave"]}"/>
-  <text x="0" y="60" font-family="{FUENTE}" font-size="14" font-weight="600" fill="{t["tinta"]}">{d["formalizados"]} formalized ({pf:.1f}%)</text>
-  <text x="0" y="79" font-family="{FUENTE}" font-size="13" fill="{t["tenue"]}">rules with numbers, majorities, deadlines, lists, powers and procedure steps</text>
-  <text x="{ancho}" y="60" text-anchor="end" font-family="{FUENTE}" font-size="14" font-weight="600" fill="{t["tinta"]}">{d["declarativos"]} declarative ({100 - pf:.1f}%)</text>
-  <text x="{ancho}" y="79" text-anchor="end" font-family="{FUENTE}" font-size="13" fill="{t["tenue"]}">open-textured principles and mandates</text>
+  <text x="0" y="60" font-family="{FUENTE}" font-size="14" font-weight="600" fill="{t["tinta"]}">{d["formalizados"]} {x["formalizados"]} ({pct(pf, x)}%)</text>
+  <text x="0" y="79" font-family="{FUENTE}" font-size="13" fill="{t["tenue"]}">{x["notaF"]}</text>
+  <text x="{ancho}" y="60" text-anchor="end" font-family="{FUENTE}" font-size="14" font-weight="600" fill="{t["tinta"]}">{d["declarativos"]} {x["declarativos"]} ({pct(100 - pf, x)}%)</text>
+  <text x="{ancho}" y="79" text-anchor="end" font-family="{FUENTE}" font-size="13" fill="{t["tenue"]}">{x["notaD"]}</text>
 </svg>
 '''
 
@@ -100,8 +127,9 @@ def main():
     assert d["pendientes"] == 0, "hay apartados pendientes"
     for nombre, t in TEMAS.items():
         (RAIZ / f"assets/logo-{nombre}.svg").write_text(logo(t))
-        (RAIZ / f"assets/tiles-{nombre}.svg").write_text(tiles(t, d))
-        (RAIZ / f"assets/cobertura-{nombre}.svg").write_text(cobertura(t, d))
+        for x in TEXTOS.values():
+            (RAIZ / f"assets/tiles{x['sufijo']}-{nombre}.svg").write_text(tiles(t, d, x))
+            (RAIZ / f"assets/cobertura{x['sufijo']}-{nombre}.svg").write_text(cobertura(t, d, x))
     print(" ".join(f"{k}={v}" for k, v in d.items()))
 
 
