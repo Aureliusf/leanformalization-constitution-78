@@ -43,6 +43,7 @@ and the articles it touches. `lake exe ce78 comprobar <nombre>` checks one.
 | `CE78/Derechos.lean` | Título I: niveles de protección (arts. 53, 55, 81) |
 | `CE78/Reforma.lean` | Título X: procedimientos de reforma |
 | `CE78/Constitucion.lean` | The constitution as data and its structural invariants |
+| `CE78/Coherencia.lean` | Kernel-checked catalogue of conflicts, ambiguities and arithmetic cross-checks |
 | `CE78/Enmiendas/Base.lean` | Amendments as typed `Cambio`s, scope derived from them |
 | `CE78/Enmiendas/Prueba.lean` | Test amendments |
 | `CE78/Comprobador.lean`, `Main.lean` | The `ce78` checker |
