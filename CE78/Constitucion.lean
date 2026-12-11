@@ -114,6 +114,25 @@ def diputacionMinima21 : Invariante :=
   ⟨"Diputación Permanente de al menos 21 miembros",
     fun c => c.cortes.diputacionPermanenteMin >= 21⟩
 
+/-- Votación testigo que satisface cualquier mayoría del texto. -/
+def testigoMayoria : Votacion := ⟨100, 100, 0⟩
+
+/-- ¿Es alcanzable una mayoría? Basta exhibir la votación testigo. -/
+def alcanzable (m : Mayoria) : Bool := decide (testigoMayoria.cumple m)
+
+/-- Toda mayoría del texto es alcanzable: la votación testigo la satisface. -/
+theorem alcanzable_todas (m : Mayoria) : alcanzable m = true := by
+  cases m <;> rfl
+
+def mayoriasAlcanzables : Invariante :=
+  ⟨"las mayorías del art. 168 son alcanzables",
+    fun c => alcanzable c.reforma.mayoria168Principio &&
+      alcanzable c.reforma.mayoria168Texto⟩
+
+def senadoPositivo : Invariante :=
+  ⟨"el Senado tiene al menos un Senador por provincia",
+    fun c => c.cortes.senado.porProvincia >= 1⟩
+
 /-- Invariantes que el texto en vigor satisface, demostrado uno a uno. -/
 theorem art14NoProtegido_vigente : art14NoProtegido.propiedad vigente = true := rfl
 theorem congresoEntre300y400_vigente : congresoEntre300y400.propiedad vigente = true := rfl
@@ -125,12 +144,15 @@ theorem federacionProhibida_vigente : federacionProhibida.propiedad vigente = tr
 theorem mayoria168EsDosTercios_vigente : mayoria168EsDosTercios.propiedad vigente = true := rfl
 theorem protegidosNoVacios_vigente : protegidosNoVacios.propiedad vigente = true := rfl
 theorem diputacionMinima21_vigente : diputacionMinima21.propiedad vigente = true := rfl
+theorem mayoriasAlcanzables_vigente : mayoriasAlcanzables.propiedad vigente = true := rfl
+theorem senadoPositivo_vigente : senadoPositivo.propiedad vigente = true := rfl
 
 /-- Catálogo de invariantes que el comprobador contrasta con cada enmienda. -/
 def invariantes : List Invariante :=
   [art14NoProtegido, congresoEntre300y400, senadoCuatroPorProvincia,
    mandatoCamarasCuatro, tcDoceMiembros, capitalMadrid, federacionProhibida,
-   mayoria168EsDosTercios, protegidosNoVacios, diputacionMinima21]
+   mayoria168EsDosTercios, protegidosNoVacios, diputacionMinima21,
+   mayoriasAlcanzables, senadoPositivo]
 
 /-! ## Enmiendas de prueba -/
 
