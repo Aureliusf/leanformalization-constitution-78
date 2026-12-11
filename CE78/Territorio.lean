@@ -107,7 +107,7 @@ INTERPRETACIÓN: "la mayoría del censo" es más de la mitad (`2 * x > total`),
 no la mitad o más. -/
 def IniciativaAutonomica.valida143 (i : IniciativaAutonomica) : Prop :=
   i.diputaciones = true ∧ 3 * i.municipios ≥ 2 * i.totalMunicipios ∧
-  2 * i.censoRepresentado > i.censoTotal ∧ i.meses ≤ 6
+  2 * i.censoRepresentado > i.censoTotal ∧ i.meses ≤ vigenteTerritorio.plazoIniciativaMeses
 
 /-- Art. 151.1: tres cuartas partes de los municipios, la mayoría del censo, el
 plazo del art. 143.2 y ratificación por referéndum.
@@ -116,7 +116,8 @@ INTERPRETACIÓN: la mayoría del censo es estricta, como en el art. 143.2; el
 referéndum del art. 151.1 se exige aquí (no estaba en 143.2). -/
 def IniciativaAutonomica.valida151 (i : IniciativaAutonomica) : Prop :=
   i.diputaciones = true ∧ 4 * i.municipios ≥ 3 * i.totalMunicipios ∧
-  2 * i.censoRepresentado > i.censoTotal ∧ i.meses ≤ 6 ∧
+  2 * i.censoRepresentado > i.censoTotal ∧
+  i.meses ≤ vigenteTerritorio.plazoIniciativaMeses ∧
   i.referendumAfirmativo = true
 
 /-- Art. 143.2: con 90 municipios hacen falta 60 para las dos terceras
@@ -142,14 +143,14 @@ theorem mitad_exacta_no_basta : ¬ (2 * 50 > 100) := by decide
 theorem mitad_mas_uno_basta : 2 * 51 > 100 := by decide
 
 /-- Art. 143.2: el plazo de la iniciativa es de seis meses. -/
-def plazoIniciativaMeses : Nat := 6
+def plazoIniciativaMeses : Nat := vigenteTerritorio.plazoIniciativaMeses
 
 /-- Art. 143.2: la iniciativa debe completarse en seis meses. -/
 theorem plazo_seis_meses : plazoIniciativaMeses = 6 := rfl
 
 /-- Art. 143.3: si no prospera, la iniciativa sólo se reitera pasados cinco
 años. -/
-def aniosParaReiterar : Nat := 5
+def aniosParaReiterar : Nat := vigenteTerritorio.aniosParaReiterar
 
 /-- Art. 143.3: cinco años para reiterar la iniciativa. -/
 theorem cinco_anios : aniosParaReiterar = 5 := rfl
