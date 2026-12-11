@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Every check a change has to pass, in the order CI runs them.
+#
+#   scripts/comprueba            # locally, inside nix-shell
+#   scripts/boat scripts/comprueba   # on a Boat sandbox
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+python3 scripts/genera --check            # CE78/Texto.lean matches the BOE XML
+out=$(lake build CE78 ce78 2>&1) || { echo "$out"; exit 1; }
+if grep -E "warning|sorry" <<<"$out"; then
+  echo "build has warnings" >&2
+  exit 1
+fi
+lake env lean scripts/axiomas.lean        # only standard axioms
+lake exe ce78 cobertura                   # no apartado pending
+lake exe ce78 invariantes | tail -1       # every invariant holds on the text in force

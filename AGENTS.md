@@ -119,7 +119,8 @@ Builds, CI and batch work run on [Boat](https://boat.dev) sandboxes. The
 ## Workflow
 
 1. Branch from `main`.
-2. Before calling a change done: `scripts/boat` (or `lake build`) is green
-   with no `sorry` warnings, and `lake env lean scripts/axiomas.lean` reports
-   only standard axioms.
+2. Before calling a change done: `scripts/comprueba` (locally in `nix-shell`,
+   or `scripts/boat scripts/comprueba`) passes. It checks that
+   `CE78/Texto.lean` matches the XML, builds with no warnings, audits axioms,
+   and confirms no apartado is pending and every invariant holds.
 3. Open a PR to `main`; CI on Boat is green before merge.
