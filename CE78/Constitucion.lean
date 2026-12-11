@@ -15,8 +15,8 @@ import CE78.Disposiciones
 # La Constitución como dato
 
 `Constitucion` reúne los datos formalizados de cada Título. `vigente` es el
-texto en vigor. Una `Enmienda` es una edición de ese dato y una `Invariante` una
-propiedad que el texto en vigor satisface.
+texto en vigor y una `Invariante` una propiedad estructural que el texto debe
+satisfacer. Las enmiendas viven en `CE78/Enmiendas/`.
 
 Fuente: BOE-A-1978-31229, texto consolidado.
 -/
@@ -35,6 +35,8 @@ structure Constitucion where
   territorio : Territorio.DatosTerritorio
   tribunalConstitucional : TribunalConstitucional.Composicion
   reforma : Reforma.MarcoReforma
+  derechos : Derechos.DatosDerechos
+  disposiciones : Disposiciones.DatosDisposiciones
 
 /-- El texto en vigor. -/
 def vigente : Constitucion where
@@ -48,6 +50,8 @@ def vigente : Constitucion where
   territorio := Territorio.vigenteTerritorio
   tribunalConstitucional := TribunalConstitucional.vigente
   reforma := Reforma.vigente
+  derechos := Derechos.vigente
+  disposiciones := Disposiciones.vigente
 
 /-- Art. 168.1: protección de un artículo según el `Constitucion` dado. -/
 def Constitucion.protegido (c : Constitucion) (art : Nat) : Bool :=
@@ -57,14 +61,7 @@ def Constitucion.protegido (c : Constitucion) (art : Nat) : Bool :=
 def Constitucion.procedimiento (c : Constitucion) (a : Alcance) : Procedimiento :=
   Reforma.procedimiento c.reforma a
 
-/-- Una enmienda constitucional: un nombre, el alcance de la reforma y la
-edición del dato. -/
-structure Enmienda where
-  nombre : String
-  alcance : Alcance
-  aplicar : Constitucion → Constitucion
-
-/-- Una propiedad que la Constitución puede satisfacer o no. -/
+/-- Una propiedad estructural que la Constitución puede satisfacer o no. -/
 structure Invariante where
   nombre : String
   propiedad : Constitucion → Bool
@@ -72,144 +69,134 @@ structure Invariante where
 /-- Una invariante se cumple en un texto si su predicado devuelve `true`. -/
 def Invariante.cumple (i : Invariante) (c : Constitucion) : Bool := i.propiedad c
 
-/-! ## Invariantes del texto en vigor -/
+/-! ## Invariantes estructurales
 
-def art14NoProtegido : Invariante :=
-  ⟨"art. 14 fuera de las partes protegidas del art. 168",
-    fun c => !(c.protegido 14)⟩
+No fijan cada campo a su valor actual: comprueban relaciones entre campos que
+deben seguir valiendo tras una reforma. -/
 
-def congresoEntre300y400 : Invariante :=
-  ⟨"Congreso entre 300 y 400 Diputados",
-    fun c => c.cortes.congreso.minimo == 300 && c.cortes.congreso.maximo == 400⟩
+/-- El mínimo del Congreso no supera su máximo. -/
+def congresoRango : Invariante :=
+  ⟨"Congreso: mínimo ≤ máximo",
+    fun c => c.cortes.congreso.minimo ≤ c.cortes.congreso.maximo⟩
 
-def senadoCuatroPorProvincia : Invariante :=
-  ⟨"cuatro Senadores por provincia",
-    fun c => c.cortes.senado.porProvincia == 4⟩
+/-- Art. 68.1: el Congreso tiene al menos 300 Diputados. -/
+def congresoMinimoConstitucional : Invariante :=
+  ⟨"Congreso: al menos 300 Diputados",
+    fun c => 300 ≤ c.cortes.congreso.minimo⟩
 
-def mandatoCamarasCuatro : Invariante :=
-  ⟨"Congreso y Senado elegidos por cuatro años",
-    fun c => c.cortes.congreso.duracion == 4 && c.cortes.senado.duracion == 4⟩
+/-- Art. 68.1: el Congreso tiene como mucho 400 Diputados. -/
+def congresoMaximoConstitucional : Invariante :=
+  ⟨"Congreso: como mucho 400 Diputados",
+    fun c => c.cortes.congreso.maximo ≤ 400⟩
 
-def tcDoceMiembros : Invariante :=
-  ⟨"Tribunal Constitucional de doce miembros",
-    fun c => c.tribunalConstitucional.total == 12⟩
-
-def capitalMadrid : Invariante :=
-  ⟨"capital del Estado en Madrid",
-    fun c => c.preliminar.capital == "Madrid"⟩
-
-def federacionProhibida : Invariante :=
-  ⟨"no se admite la federación de Comunidades Autónomas",
-    fun c => !c.territorio.federacionPermitida⟩
-
-def mayoria168EsDosTercios : Invariante :=
-  ⟨"el art. 168 exige dos tercios",
-    fun c => c.reforma.mayoria168Texto == Mayoria.dosTercios⟩
-
-def protegidosNoVacios : Invariante :=
-  ⟨"el art. 168 protege alguna parte del texto",
-    fun c => !c.reforma.protegidos.isEmpty⟩
-
-def diputacionMinima21 : Invariante :=
-  ⟨"Diputación Permanente de al menos 21 miembros",
-    fun c => c.cortes.diputacionPermanenteMin >= 21⟩
-
-/-- Votación testigo que satisface cualquier mayoría del texto. -/
-def testigoMayoria : Votacion := ⟨100, 100, 0⟩
-
-/-- ¿Es alcanzable una mayoría? Basta exhibir la votación testigo. -/
-def alcanzable (m : Mayoria) : Bool := decide (testigoMayoria.cumple m)
-
-/-- Toda mayoría del texto es alcanzable: la votación testigo la satisface. -/
-theorem alcanzable_todas (m : Mayoria) : alcanzable m = true := by
-  cases m <;> rfl
-
-def mayoriasAlcanzables : Invariante :=
-  ⟨"las mayorías del art. 168 son alcanzables",
-    fun c => alcanzable c.reforma.mayoria168Principio &&
-      alcanzable c.reforma.mayoria168Texto⟩
-
+/-- Hay al menos un Senador por provincia. -/
 def senadoPositivo : Invariante :=
-  ⟨"el Senado tiene al menos un Senador por provincia",
-    fun c => c.cortes.senado.porProvincia >= 1⟩
+  ⟨"Senado: al menos un Senador por provincia",
+    fun c => 1 ≤ c.cortes.senado.porProvincia⟩
 
-/-- Invariantes que el texto en vigor satisface, demostrado uno a uno. -/
-theorem art14NoProtegido_vigente : art14NoProtegido.propiedad vigente = true := rfl
-theorem congresoEntre300y400_vigente : congresoEntre300y400.propiedad vigente = true := rfl
-theorem senadoCuatroPorProvincia_vigente : senadoCuatroPorProvincia.propiedad vigente = true := rfl
-theorem mandatoCamarasCuatro_vigente : mandatoCamarasCuatro.propiedad vigente = true := rfl
-theorem tcDoceMiembros_vigente : tcDoceMiembros.propiedad vigente = true := rfl
-theorem capitalMadrid_vigente : capitalMadrid.propiedad vigente = true := rfl
-theorem federacionProhibida_vigente : federacionProhibida.propiedad vigente = true := rfl
-theorem mayoria168EsDosTercios_vigente : mayoria168EsDosTercios.propiedad vigente = true := rfl
-theorem protegidosNoVacios_vigente : protegidosNoVacios.propiedad vigente = true := rfl
-theorem diputacionMinima21_vigente : diputacionMinima21.propiedad vigente = true := rfl
-theorem mayoriasAlcanzables_vigente : mayoriasAlcanzables.propiedad vigente = true := rfl
+/-- Congreso y Senado duran lo mismo. -/
+def camarasMismoMandato : Invariante :=
+  ⟨"Congreso y Senado: igual duración del mandato",
+    fun c => c.cortes.congreso.duracion = c.cortes.senado.duracion⟩
+
+/-- La composición del Tribunal Constitucional cuadra con su total. -/
+def tcComposicionSuma : Invariante :=
+  ⟨"Tribunal Constitucional: las propuestas suman el total",
+    fun c => c.tribunalConstitucional.congreso + c.tribunalConstitucional.senado +
+      c.tribunalConstitucional.gobierno + c.tribunalConstitucional.cgpj =
+      c.tribunalConstitucional.total⟩
+
+/-- La composición del CGPJ cuadra con sus vocales. -/
+def cgpjComposicionSuma : Invariante :=
+  ⟨"CGPJ: jueces + Congreso + Senado = vocales",
+    fun c => c.justicia.jueces + c.justicia.congreso + c.justicia.senado =
+      c.justicia.vocales⟩
+
+/-- Los rangos protegidos por el art. 168 son válidos y caben en los 169
+artículos. -/
+def protegidosValidos : Invariante :=
+  ⟨"art. 168: rangos protegidos válidos y dentro de 1..169",
+    fun c => todosRangosValidos c.reforma.protegidos 169⟩
+
+/-- La mayoría del art. 168 no es menor que la del art. 167. -/
+def mayoria168NoMenor : Invariante :=
+  ⟨"art. 168: mayoría no menor que la del art. 167",
+    fun c => Mayoria.exigencia c.reforma.mayoria167 ≤
+      Mayoria.exigencia c.reforma.mayoria168Principio ∧
+      Mayoria.exigencia c.reforma.mayoria167 ≤
+      Mayoria.exigencia c.reforma.mayoria168Texto⟩
+
+/-- Todos los plazos constitucionales son positivos. -/
+def plazosPositivos : Invariante :=
+  ⟨"todos los plazos son positivos",
+    fun c => 0 < c.reforma.plazoPeticionReferendum ∧
+      0 < c.legislativo.plazoDecretoLey ∧
+      0 < c.legislativo.plazoSancion ∧
+      0 < c.gobierno.horasEntreVotaciones ∧
+      0 < c.gobierno.plazoInvestidura ∧
+      0 < c.gobierno.diasEsperaCensura ∧
+      0 < c.gobierno.alarmaMaxima ∧
+      0 < c.gobierno.excepcionMaxima ∧
+      0 < c.cortes.congreso.plazoMinimoElecciones⟩
+
+/-- Los períodos de sesiones son meses válidos y ordenados. -/
+def periodosValidos : Invariante :=
+  ⟨"períodos de sesiones: meses válidos y ordenados",
+    fun c => todosPeriodosValidos c.cortes.periodosOrdinarios⟩
+
+/-- Los rangos del Título I son válidos. -/
+def derechosRangosValidos : Invariante :=
+  ⟨"Título I: rangos de amparo y principios válidos",
+    fun c => todosRangosValidos c.derechos.amparoSeccion1 169 &&
+      todosRangosValidos c.derechos.principios 169⟩
+
+/-- El art. 15 accede al amparo (art. 53.2). -/
+def amparoArt15 : Invariante :=
+  ⟨"art. 15 con amparo", fun c => enRangos c.derechos.amparoSeccion1 15⟩
+
+/-- El art. 18.1 no es suspendible (art. 55.1). -/
+def art18_1NoSuspendible : Invariante :=
+  ⟨"art. 18.1 no suspendible", fun c => !Derechos.suspendiblePorEstado c.derechos 18 1⟩
+
+/-- La Diputación Permanente tiene al menos un miembro. -/
+def diputacionPositiva : Invariante :=
+  ⟨"Diputación Permanente no vacía",
+    fun c => 1 ≤ c.cortes.diputacionPermanenteMin⟩
+
+/-- Los Presupuestos se presentan con menos de un año de antelación. -/
+def presupuestoAntelacion : Invariante :=
+  ⟨"Presupuestos: antelación menor que un año",
+    fun c => c.economia.mesesAntelacion < 12⟩
+
+/-- El estado de alarma no dura más que el de excepción. -/
+def alarmaMenorExcepcion : Invariante :=
+  ⟨"estado de alarma ≤ estado de excepción en duración",
+    fun c => c.gobierno.alarmaMaxima ≤ c.gobierno.excepcionMaxima⟩
+
+/-- Prueba de cada invariante sobre el texto en vigor. -/
+theorem congresoRango_vigente : congresoRango.propiedad vigente = true := rfl
+theorem congresoMinimoConstitucional_vigente : congresoMinimoConstitucional.propiedad vigente = true := rfl
+theorem congresoMaximoConstitucional_vigente : congresoMaximoConstitucional.propiedad vigente = true := rfl
 theorem senadoPositivo_vigente : senadoPositivo.propiedad vigente = true := rfl
+theorem camarasMismoMandato_vigente : camarasMismoMandato.propiedad vigente = true := rfl
+theorem tcComposicionSuma_vigente : tcComposicionSuma.propiedad vigente = true := rfl
+theorem cgpjComposicionSuma_vigente : cgpjComposicionSuma.propiedad vigente = true := rfl
+theorem protegidosValidos_vigente : protegidosValidos.propiedad vigente = true := rfl
+theorem mayoria168NoMenor_vigente : mayoria168NoMenor.propiedad vigente = true := rfl
+theorem plazosPositivos_vigente : plazosPositivos.propiedad vigente = true := rfl
+theorem periodosValidos_vigente : periodosValidos.propiedad vigente = true := rfl
+theorem derechosRangosValidos_vigente : derechosRangosValidos.propiedad vigente = true := rfl
+theorem amparoArt15_vigente : amparoArt15.propiedad vigente = true := rfl
+theorem art18_1NoSuspendible_vigente : art18_1NoSuspendible.propiedad vigente = true := rfl
+theorem diputacionPositiva_vigente : diputacionPositiva.propiedad vigente = true := rfl
+theorem presupuestoAntelacion_vigente : presupuestoAntelacion.propiedad vigente = true := rfl
+theorem alarmaMenorExcepcion_vigente : alarmaMenorExcepcion.propiedad vigente = true := rfl
 
 /-- Catálogo de invariantes que el comprobador contrasta con cada enmienda. -/
 def invariantes : List Invariante :=
-  [art14NoProtegido, congresoEntre300y400, senadoCuatroPorProvincia,
-   mandatoCamarasCuatro, tcDoceMiembros, capitalMadrid, federacionProhibida,
-   mayoria168EsDosTercios, protegidosNoVacios, diputacionMinima21,
-   mayoriasAlcanzables, senadoPositivo]
-
-/-! ## Enmiendas de prueba -/
-
-/-- Art. 168.1: añade el art. 14 a las partes protegidas. -/
-def enmienda14 : Enmienda where
-  nombre := "Añadir el art. 14 a las partes protegidas del art. 168"
-  alcance := .parcial [14]
-  aplicar := fun c => { c with reforma :=
-    { c.reforma with protegidos := (14, 14) :: c.reforma.protegidos } }
-
-/-- Revisión total de la Constitución. -/
-def revisionTotal : Enmienda where
-  nombre := "Revisión total"
-  alcance := .total
-  aplicar := id
-
-/-- Reforma del propio art. 168: el texto final exigiría tres quintos. -/
-def enmienda168 : Enmienda where
-  nombre := "Reformar el art. 168 (doble reforma)"
-  alcance := .parcial [168]
-  aplicar := fun c => { c with reforma :=
-    { c.reforma with mayoria168Texto := .tresQuintos } }
-
-/-- Art. 69: eleva a cinco los Senadores por provincia. -/
-def enmiendaSenado : Enmienda where
-  nombre := "Elevar a cinco los Senadores por provincia"
-  alcance := .parcial [69]
-  aplicar := fun c => { c with cortes :=
-    { c.cortes with senado := { c.cortes.senado with porProvincia := 5 } } }
-
-/-- Enmiendas de prueba que acompañan al comprobador. -/
-def enmiendas : List Enmienda := [enmienda14, revisionTotal, enmienda168, enmiendaSenado]
-
-/-! ## Comprobaciones sobre las enmiendas -/
-
-/-- Bajo el texto actual, reformar el art. 14 va por el procedimiento
-ordinario. -/
-theorem enmienda14_actual : vigente.procedimiento enmienda14.alcance = .ordinario := rfl
-
-/-- Tras añadir el art. 14 a las partes protegidas, reformarlo iría por el
-agravado. -/
-theorem enmienda14_tras :
-    (enmienda14.aplicar vigente).procedimiento (.parcial [14]) = .agravado := by
-  simp [Constitucion.procedimiento, Reforma.procedimiento, Reforma.algunProtegido,
-    Reforma.protegido, Reforma.enRangos, enmienda14, vigente, Reforma.vigente]
-
-/-- La enmienda del art. 14 rompe el invariante `art14NoProtegido`. -/
-theorem enmienda14_rompe : art14NoProtegido.propiedad (enmienda14.aplicar vigente) = false := by
-  simp [art14NoProtegido, Constitucion.protegido, Reforma.protegido, Reforma.enRangos,
-    enmienda14, vigente, Reforma.vigente]
-
-/-- La enmienda del Senado rompe el invariante `senadoCuatroPorProvincia`. -/
-theorem enmiendaSenado_rompe :
-    senadoCuatroPorProvincia.propiedad (enmiendaSenado.aplicar vigente) = false := rfl
-
-/-- La enmienda del art. 168 rompe el invariante `mayoria168EsDosTercios`. -/
-theorem enmienda168_rompe :
-    mayoria168EsDosTercios.propiedad (enmienda168.aplicar vigente) = false := rfl
+  [congresoRango, congresoMinimoConstitucional, congresoMaximoConstitucional, senadoPositivo, camarasMismoMandato, tcComposicionSuma,
+   cgpjComposicionSuma, protegidosValidos, mayoria168NoMenor, plazosPositivos,
+   periodosValidos, derechosRangosValidos, amparoArt15, art18_1NoSuspendible,
+   diputacionPositiva, presupuestoAntelacion, alarmaMenorExcepcion]
 
 end CE78

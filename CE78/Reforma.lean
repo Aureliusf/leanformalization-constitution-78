@@ -44,12 +44,11 @@ def vigente : MarcoReforma where
   mayoria168Texto := .dosTercios
   plazoPeticionReferendum := 15
 
-/-- Auxiliar: ¿cae `art` en alguno de los rangos? -/
-def enRangos : List (Nat × Nat) → Nat → Bool
-  | [], _ => false
-  | (lo, hi) :: resto, art => (lo ≤ art && art ≤ hi) || enRangos resto art
+/-- Art. 168.1: ¿cae el artículo en una parte protegida?
 
-/-- Art. 168.1: ¿cae el artículo en una parte protegida? -/
+INTERPRETACIÓN: se leen literalmente los rangos del art. 168.1. La Sección 1.ª
+del Capítulo segundo del Título I son los arts. 15 a 29, de modo que el art. 14
+queda fuera y el art. 49 (reformado en 2024) dentro. -/
 def protegido (m : MarcoReforma) (art : Nat) : Bool :=
   enRangos m.protegidos art
 
@@ -62,7 +61,10 @@ def algunProtegido (m : MarcoReforma) : List Nat → Bool
 parcial que afecte a alguna parte protegida; si no, el art. 167. -/
 def procedimiento (m : MarcoReforma) : Alcance → Procedimiento
   | .total => .agravado
-  | .parcial arts => if algunProtegido m arts then .agravado else .ordinario
+  | .parcial arts =>
+      match algunProtegido m arts with
+      | true => .agravado
+      | false => .ordinario
 
 /-- Art. 167.1–2.
 
@@ -145,18 +147,19 @@ Es la base formal del debate sobre la "doble reforma". -/
 theorem art168_ordinario : procedimiento vigente (.parcial [168]) = .ordinario := by
   simp [procedimiento, algunProtegido, protegido, enRangos, vigente]
 
-/-- Caso general del `if` que define el procedimiento. -/
-theorem if_agravado (b : Bool) :
-    (if b then Procedimiento.agravado else Procedimiento.ordinario) = .agravado ↔
-      b = true := by
+/-- Caso general del `match` que define el procedimiento. -/
+theorem match_agravado (b : Bool) :
+    (match b with
+     | true => Procedimiento.agravado
+     | false => Procedimiento.ordinario) = .agravado ↔ b = true := by
   cases b <;> simp
 
 /-- Caracterización del procedimiento agravado para una reforma parcial. -/
-theorem agravado_iff (a : List Nat) :
-    procedimiento vigente (.parcial a) = .agravado ↔
-      algunProtegido vigente a = true := by
+theorem agravado_iff (m : MarcoReforma) (a : List Nat) :
+    procedimiento m (.parcial a) = .agravado ↔
+      algunProtegido m a = true := by
   unfold procedimiento
-  exact if_agravado _
+  exact match_agravado _
 
 /-- Auxiliar: `algunProtegido` sobre una lista concatenada. -/
 theorem algunProtegido_append (m : MarcoReforma) (a b : List Nat) :
@@ -170,10 +173,11 @@ theorem quinceVeintinueve_protegidos (art : Nat) (h1 : 15 ≤ art) (h2 : art ≤
     protegido vigente art = true := by
   simp [protegido, vigente, enRangos, h1, h2]
 
-/-- Añadir artículos a una reforma agravada la mantiene agravada. -/
-theorem agravado_mono (a b : List Nat)
-    (h : procedimiento vigente (.parcial a) = .agravado) :
-    procedimiento vigente (.parcial (a ++ b)) = .agravado := by
+/-- Añadir artículos a una reforma agravada la mantiene agravada, para
+cualquier marco de reforma. -/
+theorem agravado_mono (m : MarcoReforma) (a b : List Nat)
+    (h : procedimiento m (.parcial a) = .agravado) :
+    procedimiento m (.parcial (a ++ b)) = .agravado := by
   rw [agravado_iff] at h ⊢
   rw [algunProtegido_append, h]
   rfl

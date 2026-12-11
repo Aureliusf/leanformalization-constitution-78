@@ -54,18 +54,12 @@ theorem absoluta_implica_simple {v : Votacion} (he : v.aFavor + v.enContra ≤ v
   simp only [Votacion.mayoriaAbsoluta, Votacion.mayoriaSimple] at h ⊢
   omega
 
-/-- Art. 99.3: entre las dos votaciones deben pasar cuarenta y ocho horas. -/
-def horasEntreVotaciones : Nat := 48
-
-/-- Art. 99.5: plazo máximo para investir a un Presidente, en meses. -/
-def plazoInvestidura : Nat := 2
-
 /-- Art. 99.3: cuarenta y ocho horas son dos días. -/
-theorem cuarenta_y_ocho_horas : horasEntreVotaciones = 2 * 24 := rfl
+theorem cuarenta_y_ocho_horas : vigenteGobierno.horasEntreVotaciones = 2 * 24 := rfl
 
 /-- Art. 99.5: transcurridos dos meses sin investidura, el Rey disuelve ambas
 Cámaras. -/
-theorem plazo_disuelta : plazoInvestidura = 2 := rfl
+theorem plazo_disuelta : vigenteGobierno.plazoInvestidura = 2 := rfl
 
 /-! ## Cuestión de confianza (art. 112) -/
 
@@ -92,16 +86,14 @@ def MocionCensura.firmasSuficientes (m : MocionCensura) : Prop :=
   10 * m.firmantes ≥ m.diputados
 
 /-- Art. 113.2–3: la moción es admisible si tiene candidato, firmas
-suficientes y han pasado cinco días desde su presentación. -/
+suficientes y ha pasado el plazo de espera desde su presentación. -/
 def MocionCensura.admisible (m : MocionCensura) : Prop :=
-  m.incluyeCandidato = true ∧ m.firmasSuficientes ∧ m.diasDesdePresentacion ≥ 5
+  m.incluyeCandidato = true ∧ m.firmasSuficientes ∧
+  m.diasDesdePresentacion ≥ vigenteGobierno.diasEsperaCensura
 
 /-- Art. 113.1: la moción se aprueba por mayoría absoluta del Congreso. -/
 def MocionCensura.aprobada (m : MocionCensura) : Prop :=
   2 * m.votosAFavor > m.diputados
-
-/-- Art. 113.3: no se vota hasta transcurridos cinco días. -/
-theorem cinco_dias : 5 ≤ 5 := by decide
 
 /-- Art. 113.2: con 350 Diputados, la décima parte son 35 firmantes. -/
 theorem diez_por_ciento_350 : 10 * 35 ≥ 350 := by decide
@@ -145,18 +137,24 @@ inductive Estado where
   | sitio
   deriving Repr, DecidableEq
 
-/-- Art. 116.2–3: duración máxima de cada estado, en días. -/
-def duracionMaxima : Estado → Nat
-  | .alarma => 15
-  | .excepcion => 30
-  | .sitio => 0
+/-- Art. 116.2–4: duración máxima de cada estado, en días, cuando la
+Constitución la fija. El estado de sitio no tiene máximo constitucional: el
+Congreso determina su duración. -/
+def duracionMaxima : Estado → Option Nat
+  | .alarma => some vigenteGobierno.alarmaMaxima
+  | .excepcion => some vigenteGobierno.excepcionMaxima
+  | .sitio => none
 
 /-- Art. 116.2: el estado de alarma dura como máximo quince días. -/
-theorem alarma_quince : duracionMaxima .alarma = 15 := rfl
+theorem alarma_quince : duracionMaxima .alarma = some 15 := rfl
 
 /-- Art. 116.3: el estado de excepción dura como máximo treinta días,
 prorrogables por otro plazo igual. -/
-theorem excepcion_treinta : duracionMaxima .excepcion = 30 := rfl
+theorem excepcion_treinta : duracionMaxima .excepcion = some 30 := rfl
+
+/-- Art. 116.4: la duración del estado de sitio la determina el Congreso, no
+la Constitución. -/
+theorem sitio_sin_maximo : duracionMaxima .sitio = none := rfl
 
 /-- Art. 116.2: la prórroga del estado de alarma requiere autorización del
 Congreso. -/
@@ -190,10 +188,154 @@ theorem gobierno_presidente_ministros : "Presidente" ∈ miembrosGobierno ∧
     "Ministros" ∈ miembrosGobierno := by decide
 
 /-- Art. 102.2: la acusación por traición exige iniciativa de la cuarta parte
-del Congreso y aprobación de la mayoría absoluta. -/
+del Congreso y aprobación de la mayoría absoluta.
+
+INTERPRETACIÓN: "la cuarta parte" se redondea al alza, para que 88 Diputados
+cubran 350/4 = 87,5; redondear a la baja dejaría la iniciativa por debajo de la
+cuarta parte exacta. -/
 def cuartaParte (diputados : Nat) : Nat := (diputados + 3) / 4
 
 /-- Art. 102.2: con 350 Diputados, la cuarta parte son 88 (redondeo al alza). -/
 theorem cuarta_parte_350 : cuartaParte 350 = 88 := rfl
 
+
+/-! ## Funciones, cese, Administración y control parlamentario (arts. 97, 101, 103 a 111 y 114) -/
+
+/-- Art. 97: el Gobierno dirige la política interior y exterior, la
+Administración y la defensa, y ejerce la función ejecutiva y la potestad
+reglamentaria. -/
+def funcionesGobierno : List String :=
+  ["dirigir la política interior y exterior", "dirigir la Administración civil y militar",
+   "dirigir la defensa del Estado", "función ejecutiva", "potestad reglamentaria"]
+
+/-- Art. 97: cinco funciones enumeradas. -/
+theorem cinco_funciones : funcionesGobierno.length = 5 := rfl
+
+/-- Art. 101.1: causas del cese del Gobierno. -/
+inductive CausaCese where
+  | eleccionesGenerales
+  | perdidaConfianza
+  | dimisionPresidente
+  | fallecimientoPresidente
+
+/-- Art. 101.1: cualquiera de las cuatro causas hace cesar al Gobierno. -/
+def causaCese : CausaCese → Bool
+  | _ => true
+
+/-- Art. 101.1: la pérdida de confianza hace cesar al Gobierno. -/
+theorem cese_por_confianza : causaCese .perdidaConfianza = true := rfl
+
+/-- Art. 101.2: el Gobierno cesante continúa en funciones hasta la toma de
+posesión del nuevo. -/
+def gobiernoCesanteEnFunciones : Bool := true
+
+/-- Art. 101.2: el Gobierno cesante sigue en funciones. -/
+theorem cesante_en_funciones : gobiernoCesanteEnFunciones = true := rfl
+
+/-- Art. 103.1: principios de actuación de la Administración Pública. -/
+def principiosAdministracion : List String :=
+  ["eficacia", "jerarquía", "descentralización", "desconcentración", "coordinación",
+   "sometimiento pleno a la ley y al Derecho"]
+
+/-- Art. 103.1: la Administración sirve con objetividad los intereses generales. -/
+theorem seis_principios : principiosAdministracion.length = 6 := rfl
+
+/-- Art. 104.1: las Fuerzas y Cuerpos de seguridad dependen del Gobierno y
+protegen derechos y libertades. -/
+def dependenciaSeguridad : List String := ["Gobierno"]
+
+/-- Art. 104.1: dependen del Gobierno. -/
+theorem seguridad_gobierno : "Gobierno" ∈ dependenciaSeguridad := by decide
+
+/-- Art. 104.2: una ley orgánica determina sus funciones y estatutos. -/
+def seguridadLeyOrganica : Bool := true
+
+/-- Art. 104.2: ley orgánica. -/
+theorem seguridad_organica : seguridadLeyOrganica = true := rfl
+
+/-- Art. 105: la ley regula la audiencia del interesado, el acceso a archivos y
+el procedimiento administrativo. -/
+def materiasAdministrativas : List String :=
+  ["audiencia de los ciudadanos", "acceso a archivos y registros",
+   "procedimiento de los actos administrativos"]
+
+/-- Art. 105: tres materias. -/
+theorem tres_materias : materiasAdministrativas.length = 3 := rfl
+
+/-- Art. 106.1: los Tribunales controlan la potestad reglamentaria y la
+legalidad administrativa. -/
+def tribunalesControlanAdministracion : Bool := true
+
+/-- Art. 106.1: sí la controlan. -/
+theorem control_administracion : tribunalesControlanAdministracion = true := rfl
+
+/-- Art. 106.2: derecho a indemnización por lesión en bienes o derechos,
+salvo fuerza mayor. -/
+def indemnizacion (fuerzaMayor : Bool) : Bool := !fuerzaMayor
+
+/-- Art. 106.2: con fuerza mayor no hay indemnización. -/
+theorem sin_indemnizacion_fuerza_mayor : indemnizacion true = false := rfl
+
+/-- Art. 107: el Consejo de Estado es el supremo órgano consultivo del
+Gobierno; una ley orgánica regula su composición y competencia. -/
+def consejoDeEstado : List String := ["supremo órgano consultivo del Gobierno", "ley orgánica"]
+
+/-- Art. 107: se regula por ley orgánica. -/
+theorem consejo_estado : "ley orgánica" ∈ consejoDeEstado := by decide
+
+/-- Art. 108: el Gobierno responde solidariamente ante el Congreso de los
+Diputados. -/
+def camaraDeResponsabilidad : String := "Congreso de los Diputados"
+
+/-- Art. 108: la responsabilidad política es ante el Congreso. -/
+theorem responsabilidad_congreso : camaraDeResponsabilidad = "Congreso de los Diputados" := rfl
+
+/-- Art. 109: las Cámaras y sus Comisiones pueden recabar información del
+Gobierno y de las autoridades del Estado y de las Comunidades Autónomas. -/
+def puedenRecabarInfo : List String := ["Gobierno", "autoridades del Estado", "Comunidades Autónomas"]
+
+/-- Art. 109: tres destinatarios. -/
+theorem tres_destinatarios : puedenRecabarInfo.length = 3 := rfl
+
+/-- Art. 110.1: las Cámaras y Comisiones pueden reclamar la presencia de los
+miembros del Gobierno. -/
+def puedenReclamarGobierno : Bool := true
+
+/-- Art. 110.1: sí pueden. -/
+theorem reclamar_gobierno : puedenReclamarGobierno = true := rfl
+
+/-- Art. 111.1: los Reglamentos fijan un tiempo mínimo semanal para interpelaciones
+y preguntas. -/
+def tiempoMinimoSemanal : Bool := true
+
+/-- Art. 111.1: hay tiempo mínimo semanal. -/
+theorem tiempo_semanal : tiempoMinimoSemanal = true := rfl
+
+/-- Art. 111.2: toda interpelación puede dar lugar a una moción. -/
+def interpelacionAdmiteMocion : Bool := true
+
+/-- Art. 111.2: sí admite moción. -/
+theorem interpelacion_mocion : interpelacionAdmiteMocion = true := rfl
+
+/-- Art. 114.1: si el Congreso niega la confianza, el Gobierno dimite y se
+designa Presidente según el art. 99. -/
+def trasNegarConfianza : List String := ["dimisión del Gobierno", "designación según art. 99"]
+
+/-- Art. 114.1: el Gobierno dimite. -/
+theorem dimision_tras_confianza : "dimisión del Gobierno" ∈ trasNegarConfianza := by decide
+
+/-- Art. 114.2: si el Congreso adopta una moción de censura, el candidato se
+entiende investido y el Rey lo nombra Presidente. -/
+def trasMocionAprobada : List String := ["dimisión del Gobierno", "candidato investido", "nombramiento por el Rey"]
+
+/-- Art. 114.2: el candidato queda investido. -/
+theorem candidato_investido : "candidato investido" ∈ trasMocionAprobada := by decide
+
+
+/-- Art. 100: los demás miembros del Gobierno son nombrados y separados por el
+Rey, a propuesta de su Presidente. -/
+def nombramientoMinistros : List String := ["Rey nombra y separa", "a propuesta del Presidente"]
+
+/-- Art. 100: dos pasos. -/
+theorem nombramiento_dos_pasos : nombramientoMinistros.length = 2 := rfl
 end CE78.Gobierno

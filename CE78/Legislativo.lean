@@ -30,10 +30,6 @@ def reservaLeyOrganica : Materia → Bool
   | .regimenElectoralGeneral => true
   | _ => false
 
-/-- Art. 81.2: la ley orgánica exige mayoría absoluta del Congreso en votación
-final sobre el conjunto. -/
-def mayoriaLeyOrganica : Mayoria := .absoluta
-
 /-- Datos del procedimiento legislativo que una reforma puede cambiar. -/
 structure DatosLegislativo where
   /-- Art. 81.2: mayoría de la ley orgánica. -/
@@ -59,6 +55,10 @@ def vigente : DatosLegislativo where
   plazoSenadoUrgente := 20
   plazoSancion := 15
 
+/-- Art. 81.2: la ley orgánica exige mayoría absoluta del Congreso en votación
+final sobre el conjunto. -/
+def mayoriaLeyOrganica (d : DatosLegislativo) : Mayoria := d.mayoriaOrganica
+
 /-- Art. 81.1: el desarrollo de los derechos fundamentales exige ley orgánica. -/
 theorem derechos_fundamentales_organica :
     reservaLeyOrganica .desarrolloDerechosFundamentales = true := rfl
@@ -75,8 +75,8 @@ theorem otra_no_organica : reservaLeyOrganica .otra = false := rfl
 
 /-- Art. 81.2: la mayoría absoluta de la ley orgánica implica mayoría simple. -/
 theorem organica_implica_simple {v : Votacion} (he : v.aFavor + v.enContra ≤ v.miembros)
-    (h : v.cumple mayoriaLeyOrganica) : v.mayoriaSimple := by
-  simp only [mayoriaLeyOrganica, Votacion.cumple, Votacion.mayoriaAbsoluta,
+    (h : v.cumple (mayoriaLeyOrganica vigente)) : v.mayoriaSimple := by
+  simp only [mayoriaLeyOrganica, vigente, Votacion.cumple, Votacion.mayoriaAbsoluta,
     Votacion.mayoriaSimple] at h ⊢
   omega
 
@@ -176,5 +176,65 @@ def ReferendumConsultivo.valido (r : ReferendumConsultivo) : Bool :=
 /-- Art. 92.2: sin autorización del Congreso no hay referéndum. -/
 theorem referendum_sin_congreso :
     (ReferendumConsultivo.valido ⟨true, false, true⟩) = false := rfl
+
+
+/-! ## Tramitación (arts. 84, 85, 88 y 89) -/
+
+/-- Art. 84: el Gobierno puede oponerse a una proposición o enmienda contraria a
+una delegación legislativa en vigor. -/
+def gobiernoPuedeOponerse (contrariaADelegacion : Bool) : Bool := contrariaADelegacion
+
+/-- Art. 84: el Gobierno puede oponerse si la proposición contradice la
+delegación. -/
+theorem oposicion_84 : gobiernoPuedeOponerse true = true := rfl
+
+/-- Art. 84: también puede presentarse una proposición para derogar total o
+parcialmente la ley de delegación. -/
+def puedePedirDerogacionDelegacion : Bool := true
+
+/-- Art. 84: cabe pedir la derogación de la delegación. -/
+theorem derogacion_delegacion : puedePedirDerogacionDelegacion = true := rfl
+
+/-- Art. 85: las disposiciones del Gobierno con legislación delegada se llaman
+Decretos Legislativos. -/
+def nombreLegislacionDelegada : String := "Decreto Legislativo"
+
+/-- Art. 85: el nombre es Decreto Legislativo. -/
+theorem nombre_decreto_legislativo : nombreLegislacionDelegada = "Decreto Legislativo" := rfl
+
+/-- Art. 88: los proyectos de ley los aprueba el Consejo de Ministros y los
+somete al Congreso con exposición de motivos y antecedentes. -/
+structure ProyectoLey where
+  aprobadoConsejoMinistros : Bool
+  dirigidoAlCongreso : Bool
+  exposicionDeMotivos : Bool
+  antecedentes : Bool
+
+/-- Art. 88: el proyecto es válido si cumple los cuatro requisitos. -/
+def ProyectoLey.valido (p : ProyectoLey) : Bool :=
+  p.aprobadoConsejoMinistros && p.dirigidoAlCongreso && p.exposicionDeMotivos &&
+  p.antecedentes
+
+/-- Art. 88: un proyecto sin exposición de motivos no es válido. -/
+theorem proyecto_sin_exposicion :
+    (ProyectoLey.valido ⟨true, true, false, true⟩) = false := rfl
+
+/-- Art. 88: el proyecto completo es válido. -/
+theorem proyecto_completo :
+    (ProyectoLey.valido ⟨true, true, true, true⟩) = true := rfl
+
+/-- Art. 89.1: la prioridad de los proyectos de ley no impide la iniciativa de
+las proposiciones. -/
+def prioridadNoImpideIniciativa : Bool := true
+
+/-- Art. 89.1: la prioridad no impide la iniciativa. -/
+theorem prioridad_iniciativa : prioridadNoImpideIniciativa = true := rfl
+
+/-- Art. 89.2: las proposiciones tomadas en consideración por el Senado se
+remiten al Congreso. -/
+def destinoProposicionSenado : String := "Congreso"
+
+/-- Art. 89.2: el destino es el Congreso. -/
+theorem proposicion_senado_congreso : destinoProposicionSenado = "Congreso" := rfl
 
 end CE78.Legislativo

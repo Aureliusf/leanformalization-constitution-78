@@ -98,4 +98,82 @@ def sentenciasMotivadas : Bool := true
 /-- Art. 120.3: las sentencias son motivadas. -/
 theorem sentencias_motivadas : sentenciasMotivadas = true := rfl
 
+
+/-! ## Cumplimiento, gratuidad, indemnización, Ministerio Fiscal y policía judicial (arts. 118, 119, 121, 124 y 126) -/
+
+/-- Art. 118: es obligado cumplir las sentencias firmes y prestar colaboración.
+-/
+def sentenciasFirmesObligantes : Bool := true
+
+/-- Art. 118: obligación de cumplir las sentencias. -/
+theorem cumplir_sentencias : sentenciasFirmesObligantes = true := rfl
+
+/-- Art. 119: la justicia es gratuita para quien acredite insuficiencia de
+recursos. -/
+def justiciaGratuita (insuficienciaRecursos : Bool) : Bool := insuficienciaRecursos
+
+/-- Art. 119: con insuficiencia de recursos, la justicia es gratuita. -/
+theorem gratuita_sin_recursos : justiciaGratuita true = true := rfl
+
+/-- Art. 121: daños por error judicial o funcionamiento anormal de la
+Administración de Justicia dan derecho a indemnización a cargo del Estado. -/
+def indemnizacionJudicial : Bool := true
+
+/-- Art. 121: hay indemnización. -/
+theorem indemnizacion_por_error : indemnizacionJudicial = true := rfl
+
+/-- Art. 124.1: el Ministerio Fiscal promueve la acción de la justicia en
+defensa de la legalidad, de los derechos y del interés público. -/
+def funcionesFiscal : List String :=
+  ["promover la acción de la justicia", "defender la legalidad",
+   "defender los derechos de los ciudadanos", "velar por la independencia de los Tribunales"]
+
+/-- Art. 124.1: cuatro funciones. -/
+theorem cuatro_funciones_fiscal : funcionesFiscal.length = 4 := rfl
+
+/-- Art. 124.2: principios del Ministerio Fiscal.
+INTERPRETACIÓN: unidad de actuación y dependencia jerárquica son de organización;
+legalidad e imparcialidad, de ejercicio. -/
+def principiosFiscal : List String :=
+  ["unidad de actuación", "dependencia jerárquica", "legalidad", "imparcialidad"]
+
+/-- Art. 124.2: cuatro principios. -/
+theorem cuatro_principios_fiscal : principiosFiscal.length = 4 := rfl
+
+/-- Art. 124.4: el Fiscal General del Estado lo nombra el Rey a propuesta del
+Gobierno, oído el CGPJ. -/
+def nombraFiscalGeneral : List String := ["Rey", "propuesta del Gobierno", "oído el CGPJ"]
+
+/-- Art. 124.4: el CGPJ es oído. -/
+theorem cgpj_oido : "oído el CGPJ" ∈ nombraFiscalGeneral := by decide
+
+/-- Art. 126: la policía judicial depende de Jueces, Tribunales y Ministerio
+Fiscal en la averiguación del delito. -/
+def dependenciaPoliciaJudicial : List String := ["Jueces", "Tribunales", "Ministerio Fiscal"]
+
+/-- Art. 126: tres dependencias. -/
+theorem tres_dependencias : dependenciaPoliciaJudicial.length = 3 := rfl
+
+
+/-- Art. 127.1: jueces, magistrados y fiscales en activo no pueden desempeñar
+otros cargos públicos ni pertenecer a partidos o sindicatos. -/
+def incompatibilidadesJudiciales : List String :=
+  ["otros cargos públicos", "partidos políticos", "sindicatos"]
+
+/-- Art. 127.1: tres incompatibilidades. -/
+theorem tres_incompatibilidades : incompatibilidadesJudiciales.length = 3 := rfl
+
+/-- Art. 127.1: la ley establece la asociación profesional de jueces y fiscales.
+-/
+def asociacionProfesionalPermitida : Bool := true
+
+/-- Art. 127.1: sí hay asociación profesional. -/
+theorem asociacion_profesional : asociacionProfesionalPermitida = true := rfl
+
+/-- Art. 127.2: el régimen de incompatibilidades asegura la total independencia.
+-/
+def independenciaAsegurada : Bool := true
+
+/-- Art. 127.2: la independencia queda asegurada. -/
+theorem independencia_asegurada : independenciaAsegurada = true := rfl
 end CE78.Justicia

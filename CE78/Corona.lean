@@ -46,6 +46,13 @@ theorem prefiere_asimetrica (a b : Sucesor) (h : prefiere a b = true) :
   
   omega
 
+/-- Art. 57.1: la preferencia sucesoria es transitiva. -/
+theorem prefiere_transitiva (a b c : Sucesor) (hab : prefiere a b = true)
+    (hbc : prefiere b c = true) : prefiere a c = true := by
+  simp only [prefiere, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq,
+    decide_eq_true_eq] at hab hbc ⊢
+  omega
+
 /-- Art. 57.1: el varón se prefiere a la mujer en el mismo grado y línea. -/
 theorem varon_preferido : prefiere ⟨0, 0, 0, 20⟩ ⟨0, 0, 1, 30⟩ = true := by decide
 
@@ -126,4 +133,119 @@ leyes. -/
 theorem sancionar_promulgar : "sancionar y promulgar las leyes" ∈ vigente.funciones := by
   decide
 
+
+/-! ## Juramento, tratados y refrendo (arts. 61, 63 y 64) -/
+
+/-- Art. 61: juramento del Rey, del Príncipe heredero y del Regente. -/
+structure Juramento where
+  guardaConstitucion : Bool
+  respetaDerechosCiudadanos : Bool
+  respetaCCAA : Bool
+  /-- Art. 61.2: el Príncipe y el Regente juran además fidelidad al Rey. -/
+  fidelidadAlRey : Bool
+  /-- Art. 61.2: es Príncipe o Regente (no el Rey). -/
+  esPrincipeORegente : Bool
+
+/-- Art. 61: el juramento es válido si cubre la Constitución, los derechos y
+las Comunidades Autónomas, y si el Príncipe o Regente añade fidelidad. -/
+def Juramento.valido (j : Juramento) : Bool :=
+  j.guardaConstitucion && j.respetaDerechosCiudadanos && j.respetaCCAA &&
+  (!j.esPrincipeORegente || j.fidelidadAlRey)
+
+/-- Art. 61.2: el Príncipe heredero jura fidelidad al Rey; sin ella el
+juramento no es válido. -/
+theorem principe_sin_fidelidad :
+    (Juramento.valido ⟨true, true, true, false, true⟩) = false := rfl
+
+/-- Art. 63.3: declarar la guerra y hacer la paz exige previa autorización de
+las Cortes Generales. -/
+def guerraPermitida (autorizaCortes : Bool) : Bool := autorizaCortes
+
+/-- Art. 63.3: sin autorización de las Cortes no se declara la guerra. -/
+theorem guerra_sin_cortes : guerraPermitida false = false := rfl
+
+/-- Art. 63.2: el Rey manifiesta el consentimiento del Estado en los tratados. -/
+def manifiestaTratados : Bool := true
+
+/-- Art. 63.2: el Rey manifiesta el consentimiento internacional. -/
+theorem rey_tratados : manifiestaTratados = true := rfl
+
+/-- Art. 64: refrendantes de los actos del Rey. -/
+inductive ActoReal where
+  | ordinario
+  | propuestaPresidenteGobierno
+  | nombramientoPresidenteGobierno
+  | disolucion99
+
+/-- Art. 64.1: refrendante de cada acto. `serMinistroCompetente` indica si hay
+ministro competente para los actos ordinarios. -/
+def refrendante : ActoReal → Bool → String
+  | .ordinario, true => "Presidente del Gobierno y Ministro competente"
+  | .ordinario, false => "Presidente del Gobierno"
+  | .propuestaPresidenteGobierno, _ => "Presidente del Congreso"
+  | .nombramientoPresidenteGobierno, _ => "Presidente del Congreso"
+  | .disolucion99, _ => "Presidente del Congreso"
+
+/-- Art. 64.1: la propuesta y el nombramiento del Presidente y la disolución del
+art. 99 los refrenda el Presidente del Congreso. -/
+theorem refrendo_presidente_congreso :
+    refrendante .propuestaPresidenteGobierno false = "Presidente del Congreso" ∧
+    refrendante .nombramientoPresidenteGobierno false = "Presidente del Congreso" ∧
+    refrendante .disolucion99 false = "Presidente del Congreso" := ⟨rfl, rfl, rfl⟩
+
+/-- Art. 64.2: de los actos del Rey responden quienes los refrendan. -/
+def responsabilidadRefrendante : Bool := true
+
+/-- Art. 64.2: la responsabilidad es de los refrendantes. -/
+theorem responsabilidad_refrendantes : responsabilidadRefrendante = true := rfl
+
+
+/-! ## Tutoría y Casa del Rey (arts. 60 y 65) -/
+
+/-- Art. 60.1: tutor del Rey menor. Puede ser el nombrado en testamento por el
+Rey difunto, el padre o la madre viudos, o quien nombren las Cortes. -/
+inductive Tutor where
+  | testamentario
+  | padreMadreViudos
+  | cortesGenerales
+
+/-- Art. 60.1: requisitos del tutor testamentario (mayor de edad y español de
+nacimiento). -/
+structure TutorTestamentario where
+  mayorEdad : Bool
+  espanolNacimiento : Bool
+
+/-- Art. 60.1: el tutor testamentario debe cumplir ambos requisitos. -/
+def TutorTestamentario.valido (t : TutorTestamentario) : Bool :=
+  t.mayorEdad && t.espanolNacimiento
+
+/-- Art. 60.1: sin españolía de nacimiento no vale. -/
+theorem tutor_no_espanol : (TutorTestamentario.valido ⟨true, false⟩) = false := rfl
+
+/-- Art. 60.1: Regente y tutor sólo se acumulan en padre, madre o ascendientes
+directos. -/
+def acumulaRegenciaTutela (esAscendienteDirecto : Bool) : Bool := esAscendienteDirecto
+
+/-- Art. 60.1: un ascendiente directo puede acumular ambos cargos. -/
+theorem regencia_tutela_ascendiente : acumulaRegenciaTutela true = true := rfl
+
+/-- Art. 60.2: la tutela es incompatible con todo cargo o representación
+política. -/
+def tutelaIncompatibleConPolitica : Bool := true
+
+/-- Art. 60.2: incompatibilidad de tutela y política. -/
+theorem tutela_incompatible : tutelaIncompatibleConPolitica = true := rfl
+
+/-- Art. 65.1: el Rey recibe una cantidad global y la distribuye libremente. -/
+def cantidadGlobalCasaRey : Bool := true
+
+/-- Art. 65.1: hay cantidad global. -/
+theorem cantidad_global : cantidadGlobalCasaRey = true := rfl
+
+/-- Art. 65.2: el Rey nombra y releva libremente a los miembros civiles y
+militares de su Casa. -/
+def reyNombraSuCasa : Bool := true
+
+/-- Art. 65.2: sí nombra libremente. -/
+theorem rey_casa : reyNombraSuCasa = true := rfl
 end CE78.Corona

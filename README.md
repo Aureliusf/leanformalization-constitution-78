@@ -42,11 +42,15 @@ and the articles it touches. `lake exe ce78 comprobar <nombre>` checks one.
 | `CE78/TribunalConstitucional.lean` | Título IX: composición y competencias |
 | `CE78/Derechos.lean` | Título I: niveles de protección (arts. 53, 55, 81) |
 | `CE78/Reforma.lean` | Título X: procedimientos de reforma |
-| `CE78/Constitucion.lean` | The constitution as data, amendments, invariants |
+| `CE78/Constitucion.lean` | The constitution as data and its structural invariants |
+| `CE78/Enmiendas/Base.lean` | Amendments as typed `Cambio`s, scope derived from them |
+| `CE78/Enmiendas/Prueba.lean` | Test amendments |
 | `CE78/Comprobador.lean`, `Main.lean` | The `ce78` checker |
 | `source/BOE-A-1978-31229.xml` | Consolidated text from the BOE open data API |
 | `scripts/texto` | Prints the text in force of any precepto |
 | `scripts/generar.py` | Regenerates `CE78/Texto/` from the XML and `scripts/estados.json` |
+| `scripts/estados.json` | Per-apartado formalization status |
+| `scripts/cobertura.py` | Checks every `formalizado` article is cited by a hand-written module |
 | `scripts/boat` | Remote builds on Boat sandboxes |
 | `AGENTS.md` | Conventions and tools for coding agents |
 | `SCOPE.md` | Goal, architecture, phases |

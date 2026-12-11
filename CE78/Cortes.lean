@@ -60,6 +60,8 @@ structure DatosCortes where
   diputacionPermanenteMin : Nat
   /-- Art. 73.1: meses de los períodos ordinarios de sesiones. -/
   periodosOrdinarios : List (Nat × Nat)
+  /-- Art. 72.1: mayoría para aprobar los Reglamentos. -/
+  mayoriaReglamento : Mayoria
   deriving Repr
 
 /-- Las Cámaras en vigor. -/
@@ -76,6 +78,7 @@ def vigente : DatosCortes where
       porCiudadAutonoma := 2, porCA := 1, porMillon := 1, duracion := 4 }
   diputacionPermanenteMin := 21
   periodosOrdinarios := [(9, 12), (2, 6)]
+  mayoriaReglamento := Mayoria.absoluta
 
 /-- Art. 68.1: el Congreso tiene entre 300 y 400 Diputados. -/
 theorem congreso_tamano (n : Nat) (h1 : vigente.congreso.minimo ≤ n)
@@ -139,9 +142,6 @@ def detencionPermitida (flagranteDelito : Bool) : Bool := flagranteDelito
 /-- Art. 71.2: sin flagrante delito no cabe la detención de un parlamentario. -/
 theorem detencion_sin_flagrante : detencionPermitida false = false := rfl
 
-/-- Art. 72.1: los Reglamentos de las Cámaras se aprueban por mayoría absoluta. -/
-theorem mayoria_reglamentos : Mayoria.absoluta = Mayoria.absoluta := rfl
-
 /-- Art. 79.1: para adoptar acuerdos se exige la asistencia de la mayoría de
 los miembros. -/
 abbrev quorum (miembros presentes : Nat) : Prop := 2 * presentes > miembros
@@ -149,10 +149,161 @@ abbrev quorum (miembros presentes : Nat) : Prop := 2 * presentes > miembros
 /-- Art. 79.2: los acuerdos válidos se aprueban por mayoría de los presentes. -/
 abbrev mayoriaPresentes (presentes aFavor : Nat) : Prop := 2 * aFavor > presentes
 
+/-- Art. 79.1: si hay quórum con `p` presentes, también lo hay con más. -/
+theorem quorum_mono {m p q : Nat} (h : quorum m p) (hpq : p ≤ q) : quorum m q := by
+  unfold quorum at h ⊢
+  omega
+
 /-- Art. 79.1: con 350 miembros, la mayoría son 176. -/
 theorem quorum_350_176 : quorum 350 176 := by decide
 
 /-- Art. 79.1: con 350 miembros, 175 presentes no bastan para el quórum. -/
 theorem quorum_350_175_insuficiente : ¬ quorum 350 175 := by decide
 
+
+/-! ## Composición, estatuto y funcionamiento (arts. 66, 70, 74 a 77) -/
+
+/-- Art. 66.1: las Cortes Generales se componen de Congreso y Senado. -/
+inductive Camara where
+  | congreso
+  | senado
+
+/-- Art. 66.1: las Cortes son bicamerales. -/
+def camaras : List Camara := [.congreso, .senado]
+
+/-- Art. 66.1: dos Cámaras. -/
+theorem dos_camaras : camaras.length = 2 := rfl
+
+/-- Art. 66.2: funciones de las Cortes Generales. -/
+def funcionesCortes : List String :=
+  ["potestad legislativa", "aprobar los Presupuestos", "controlar la acción del Gobierno"]
+
+/-- Art. 66.2: las Cortes ejercen la potestad legislativa. -/
+theorem potestad_legislativa : "potestad legislativa" ∈ funcionesCortes := by decide
+
+/-- Art. 66.3: las Cortes son inviolables. -/
+def cortesInviolables : Bool := true
+
+/-- Art. 66.3: inviolabilidad de las Cortes. -/
+theorem inviolabilidad : cortesInviolables = true := rfl
+
+/-- Art. 70.1: causas de inelegibilidad e incompatibilidad. -/
+inductive Inelegible where
+  | miembrosTribunalConstitucional
+  | altosCargosAdministracion
+  | defensorDelPueblo
+  | magistradosJuecesFiscales
+  | militaresPolicias
+  | juntasElectorales
+  | miembrosGobierno
+
+/-- Art. 70.1: ¿es inelegible? Los miembros del Gobierno son la excepción
+expresa del art. 70.1 b). -/
+def inelegible : Inelegible → Bool
+  | .miembrosGobierno => false
+  | _ => true
+
+/-- Art. 70.1 a): los miembros del Tribunal Constitucional son inelegibles. -/
+theorem inelegible_tc : inelegible .miembrosTribunalConstitucional = true := rfl
+
+/-- Art. 70.1 b): los miembros del Gobierno no lo son. -/
+theorem gobierno_elegible : inelegible .miembrosGobierno = false := rfl
+
+/-- Art. 72.1: la aprobación de los Reglamentos exige mayoría absoluta, que implica
+mayoría simple si los votos emitidos caben en la Cámara. -/
+theorem reglamento_aprobado {v : Votacion} (he : v.aFavor + v.enContra ≤ v.miembros)
+    (h : v.cumple vigente.mayoriaReglamento) : v.mayoriaSimple := by
+  simp only [vigente, Votacion.cumple, Votacion.mayoriaAbsoluta, Votacion.mayoriaSimple] at h ⊢
+  omega
+
+/-- Art. 72.2: las sesiones conjuntas las preside el Presidente del Congreso. -/
+def presideSesionesConjuntas : String := "Presidente del Congreso"
+
+/-- Art. 72.2: el Presidente del Congreso preside las sesiones conjuntas. -/
+theorem presidencia_conjunta : presideSesionesConjuntas = "Presidente del Congreso" := rfl
+
+/-- Art. 72.2: el Reglamento de las Cortes Generales se aprueba por mayoría
+absoluta de cada Cámara. -/
+def mayoriaReglamentoCortes : Mayoria := Mayoria.absoluta
+
+/-- Art. 72.2: la mayoría es absoluta. -/
+theorem reglamento_cortes : mayoriaReglamentoCortes = Mayoria.absoluta := rfl
+
+/-- Art. 72.3: los Presidentes de las Cámaras ejercen los poderes
+administrativos y las facultades de policía en sus sedes. -/
+def presidentesPoderSedes : Bool := true
+
+/-- Art. 72.3: sí ejercen esos poderes. -/
+theorem poderes_sedes : presidentesPoderSedes = true := rfl
+
+/-- Art. 74.1: las Cámaras se reúnen en sesión conjunta para las competencias no
+legislativas del Título II. -/
+def sesionConjuntaTituloII : Bool := true
+
+/-- Art. 74.1: hay sesión conjunta para el Título II. -/
+theorem sesion_conjunta : sesionConjuntaTituloII = true := rfl
+
+/-- Art. 74.2: en caso de desacuerdo entre Senado y Congreso decide el Congreso
+por mayoría absoluta. -/
+def mayoriaDecideCongreso : Mayoria := .absoluta
+
+/-- Art. 74.2: la mayoría que decide es absoluta. -/
+theorem decide_absoluta : mayoriaDecideCongreso = .absoluta := rfl
+
+/-- Art. 75.3: materias no delegables en Comisiones Legislativas. -/
+inductive MateriaNoDelegable where
+  | reformaConstitucional
+  | cuestionesInternacionales
+  | leyesOrganicasYBases
+  | presupuestosGenerales
+
+/-- Art. 75.3: ¿puede delegarse la aprobación de esta materia?
+INTERPRETACIÓN: se excluyen las cuatro materias enumeradas; el resto sí puede. -/
+def delegable : MateriaNoDelegable → Bool
+  | _ => false
+
+/-- Art. 75.3: la reforma constitucional no se delega. -/
+theorem reforma_no_delegable : delegable .reformaConstitucional = false := rfl
+
+/-- Art. 76.1: las conclusiones de las Comisiones de investigación no son
+vinculantes para los Tribunales. -/
+def conclusionesVinculantes : Bool := false
+
+/-- Art. 76.1: no vinculan a los Tribunales. -/
+theorem conclusiones_no_vinculantes : conclusionesVinculantes = false := rfl
+
+/-- Art. 76.2: es obligatorio comparecer a requerimiento de las Cámaras. -/
+def comparecenciaObligatoria : Bool := true
+
+/-- Art. 76.2: comparecencia obligatoria. -/
+theorem comparecencia_obligatoria : comparecenciaObligatoria = true := rfl
+
+/-- Art. 77.1: las peticiones se presentan siempre por escrito. -/
+def peticionPorEscrito : Bool := true
+
+/-- Art. 77.1: las manifestaciones ciudadanas directas están prohibidas. -/
+def manifestacionDirectaPermitida : Bool := false
+
+/-- Art. 77.1: peticiones por escrito y manifestaciones directas prohibidas. -/
+theorem peticiones : peticionPorEscrito = true ∧ manifestacionDirectaPermitida = false :=
+  ⟨rfl, rfl⟩
+
+/-- Art. 77.2: el Gobierno debe explicarse sobre las peticiones cuando las
+Cámaras lo exijan. -/
+def gobiernoDebeExplicarse (loExigenLasCámaras : Bool) : Bool := loExigenLasCámaras
+
+/-- Art. 77.2: si las Cámaras lo exigen, el Gobierno se explica. -/
+theorem gobierno_explica : gobiernoDebeExplicarse true = true := rfl
+
+
+/-- Art. 80: las sesiones plenarias son públicas salvo acuerdo en contrario de
+la Cámara, adoptado por mayoría absoluta o con arreglo al Reglamento. -/
+def sesionPublica (acuerdoContrarioReglamento : Bool) (mayoriaAbsoluta : Bool) : Bool :=
+  !(acuerdoContrarioReglamento && mayoriaAbsoluta)
+
+/-- Art. 80: por defecto, sesión pública. -/
+theorem sesion_publica_por_defecto : sesionPublica false false = true := rfl
+
+/-- Art. 80: con mayoría absoluta en contra, la sesión no es pública. -/
+theorem sesion_secreta_con_absoluta : sesionPublica true true = false := rfl
 end CE78.Cortes

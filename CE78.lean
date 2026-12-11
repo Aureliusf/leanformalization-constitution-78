@@ -14,4 +14,6 @@ import CE78.Derechos
 import CE78.Disposiciones
 import CE78.Reforma
 import CE78.Constitucion
+import CE78.Enmiendas.Base
+import CE78.Enmiendas.Prueba
 import CE78.Comprobador

@@ -97,4 +97,78 @@ def tribunalCuentasDependeDeCortes : Bool := true
 /-- Art. 136.1: el Tribunal de Cuentas depende de las Cortes Generales. -/
 theorem tribunal_cuentas_cortes : tribunalCuentasDependeDeCortes = true := rfl
 
+
+/-! ## Riqueza, participación, sectores, planificación y dominio público (arts. 128 a 132) -/
+
+/-- Art. 128.1: toda la riqueza del país está subordinada al interés general. -/
+def riquezaSubordinadaAlInteresGeneral : Bool := true
+
+/-- Art. 128.1: la riqueza se subordina al interés general. -/
+theorem riqueza_interes_general : riquezaSubordinadaAlInteresGeneral = true := rfl
+
+/-- Art. 128.2: se reconoce la iniciativa pública en la actividad económica. -/
+def iniciativaPublica : Bool := true
+
+/-- Art. 128.2: hay iniciativa pública. -/
+theorem iniciativa_publica : iniciativaPublica = true := rfl
+
+/-- Art. 129.1: la ley establece formas de participación de los interesados en
+la Seguridad Social y en organismos públicos. -/
+def participacionInteresados : Bool := true
+
+/-- Art. 129.1: hay participación. -/
+theorem participacion : participacionInteresados = true := rfl
+
+/-- Art. 129.2: los poderes públicos fomentan las sociedades cooperativas. -/
+def fomentoCooperativas : Bool := true
+
+/-- Art. 129.2: se fomentan las cooperativas. -/
+theorem cooperativas : fomentoCooperativas = true := rfl
+
+/-- Art. 130.1: los poderes públicos atienden a la modernización y desarrollo
+de todos los sectores, en particular agricultura, ganadería, pesca y artesanía.
+-/
+def sectoresPrioritarios : List String := ["agricultura", "ganadería", "pesca", "artesanía"]
+
+/-- Art. 130.1: cuatro sectores. -/
+theorem cuatro_sectores : sectoresPrioritarios.length = 4 := rfl
+
+/-- Art. 130.2: trato especial a las zonas de montaña. -/
+def tratoEspecialMontana : Bool := true
+
+/-- Art. 130.2: sí hay trato especial. -/
+theorem montana : tratoEspecialMontana = true := rfl
+
+/-- Art. 131.1: el Estado puede planificar mediante ley la actividad económica
+general. -/
+def planificacionPorLey : Bool := true
+
+/-- Art. 131.1: la planificación es por ley. -/
+theorem planificacion_legal : planificacionPorLey = true := rfl
+
+/-- Art. 131.2: en la elaboración de la planificación colaboran las Comunidades
+Autónomas, sindicatos y organizaciones profesionales y económicas. -/
+def colaboradoresPlanificacion : List String :=
+  ["Comunidades Autónomas", "sindicatos", "organizaciones profesionales, empresariales y económicas"]
+
+/-- Art. 131.2: tres grupos de colaboradores. -/
+theorem tres_colaboradores : colaboradoresPlanificacion.length = 3 := rfl
+
+/-- Art. 132.1: los bienes de dominio público son inalienables,
+imprescriptibles e inembargables. -/
+def caracteresDominioPublico : List String := ["inalienabilidad", "imprescriptibilidad", "inembargabilidad"]
+
+/-- Art. 132.1: tres caracteres. -/
+theorem tres_caracteres : caracteresDominioPublico.length = 3 := rfl
+
+/-- Art. 132.2: son de dominio público estatal la zona marítimo-terrestre, las
+playas, el mar territorial y los recursos de la zona económica y plataforma
+continental, además de los que determine la ley. -/
+def bienesDominioPublico : List String :=
+  ["zona marítimo-terrestre", "playas", "mar territorial", "recursos de la zona económica",
+   "plataforma continental", "los que determine la ley"]
+
+/-- Art. 132.2: seis grupos. -/
+theorem seis_bienes : bienesDominioPublico.length = 6 := rfl
+
 end CE78.Economia

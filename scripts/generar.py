@@ -62,10 +62,11 @@ def cargar_estados():
 def estado_de(cfg, block_id, etiqueta):
     clave = etiqueta or "unico"
     por_apartado = cfg.get("por_apartado", {}).get(block_id, {})
+    # Artículos formalizados sólo en parte: lo no enumerado queda declarativo.
+    if block_id in set(cfg.get("parciales", [])):
+        return por_apartado.get(clave, "declarativo")
     if clave in por_apartado:
         return por_apartado[clave]
-    if block_id in cfg.get("por_apartado", {}) and "unico" in por_apartado:
-        return por_apartado["unico"]
     if block_id in set(cfg.get("formalizados", [])):
         return "formalizado"
     if block_id in set(cfg.get("declarativos", [])):

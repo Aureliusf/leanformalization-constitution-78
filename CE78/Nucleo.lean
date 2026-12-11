@@ -44,6 +44,69 @@ structure Apartado where
   estado : Estado
   deriving Repr
 
+/-- ¿Cae `n` en alguno de los rangos `(lo, hi)`? -/
+def enRangos : List (Nat × Nat) → Nat → Bool
+  | [], _ => false
+  | (lo, hi) :: resto, n => (lo ≤ n && n ≤ hi) || enRangos resto n
+
+/-- Pertenencia a una lista con igualdad booleana. -/
+def pertenece [BEq α] (x : α) : List α → Bool
+  | [] => false
+  | y :: ys => (x == y) || pertenece x ys
+
+/-- ¿Todos los rangos son válidos y caben en `maximo`? -/
+def todosRangosValidos : List (Nat × Nat) → Nat → Bool
+  | [], _ => true
+  | (lo, hi) :: rest, max => (lo ≤ hi && 1 ≤ lo && hi ≤ max) && todosRangosValidos rest max
+
+/-- ¿Todos los períodos `(inicio, fin)` son meses válidos de un año? -/
+def todosPeriodosValidos : List (Nat × Nat) → Bool
+  | [] => true
+  | (a, b) :: rest => (1 ≤ a && a ≤ b && b ≤ 12) && todosPeriodosValidos rest
+
+/-- La pertenencia se distribuye sobre la concatenación. -/
+theorem pertenece_append [BEq α] (x : α) (xs ys : List α) :
+    pertenece x (xs ++ ys) = (pertenece x xs || pertenece x ys) := by
+  induction xs with
+  | nil => simp [pertenece]
+  | cons y ys ih => simp [pertenece, ih, Bool.or_assoc]
+
+/-- Si `n` cae en un rango de la lista concatenada, cae en una de las dos. -/
+theorem enRangos_append (xs ys : List (Nat × Nat)) (n : Nat) :
+    enRangos (xs ++ ys) n = (enRangos xs n || enRangos ys n) := by
+  induction xs with
+  | nil => simp [enRangos]
+  | cons r rs ih =>
+      obtain ⟨lo, hi⟩ := r
+      simp [enRangos, ih, Bool.or_assoc]
+
+/-- Si `enRangos` da verdadero, algún rango contiene a `n`. -/
+theorem enRangos_sound {rs : List (Nat × Nat)} {n : Nat} (h : enRangos rs n = true) :
+    ∃ r ∈ rs, r.1 ≤ n ∧ n ≤ r.2 := by
+  induction rs with
+  | nil => simp [enRangos] at h
+  | cons r rest ih =>
+      obtain ⟨a, b⟩ := r
+      simp only [enRangos, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
+      rcases h with h | h
+      · exact ⟨(a, b), by simp, h⟩
+      · obtain ⟨r, hr, h1, h2⟩ := ih h
+        exact ⟨r, by simp [hr], h1, h2⟩
+
+/-- Si todos los rangos caben en `max`, todo número alcanzado por `enRangos` es
+`≤ max`. -/
+theorem enRangos_le_of_valido {rs : List (Nat × Nat)} {max n : Nat}
+    (h : todosRangosValidos rs max = true) (hn : enRangos rs n = true) : n ≤ max := by
+  induction rs with
+  | nil => simp [enRangos] at hn
+  | cons r rest ih =>
+      obtain ⟨a, b⟩ := r
+      simp only [enRangos, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq,
+        todosRangosValidos] at hn h
+      rcases hn with hn | hn
+      · omega
+      · exact ih h.2 hn
+
 /-! ## Mayorías -/
 
 /-- Mayorías que exige el texto constitucional. -/
@@ -109,6 +172,13 @@ theorem mayoriaAbsoluta_of_dosTercios {v : Votacion} (hm : v.miembros > 0)
 end Votacion
 
 /-! ## Alcance y procedimiento de reforma -/
+
+/-- Mayoría expresada en milésimas, para comparar exigencias. -/
+def Mayoria.exigencia : Mayoria → Nat
+  | .simple => 500
+  | .absoluta => 501
+  | .tresQuintos => 600
+  | .dosTercios => 667
 
 /-- Alcance de una propuesta de reforma. -/
 inductive Alcance where

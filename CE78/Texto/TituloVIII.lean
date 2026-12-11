@@ -209,64 +209,64 @@ def a147_3 : Apartado := ⟨.articulo 147, some "3", .formalizado⟩
 
 Las Comunidades Autónomas podrán asumir competencias en las siguientes materias:
 
-Estado: formalizado. -/
-def a148_1 : Apartado := ⟨.articulo 148, some "1", .formalizado⟩
+Estado: declarativo. -/
+def a148_1 : Apartado := ⟨.articulo 148, some "1", .declarativo⟩
 
 /-- Artículo 148.1a
 
 Organización de sus instituciones de autogobierno.
 
-Estado: formalizado. -/
-def a148_1a : Apartado := ⟨.articulo 148, some "1a", .formalizado⟩
+Estado: declarativo. -/
+def a148_1a : Apartado := ⟨.articulo 148, some "1a", .declarativo⟩
 
 /-- Artículo 148.2a
 
 Las alteraciones de los términos municipales comprendidos en su territorio y, en general, las funciones que correspondan a la Administración del Estado sobre las Corporaciones locales y cuya transferencia autorice la legislación sobre Régimen Local.
 
-Estado: formalizado. -/
-def a148_2a : Apartado := ⟨.articulo 148, some "2a", .formalizado⟩
+Estado: declarativo. -/
+def a148_2a : Apartado := ⟨.articulo 148, some "2a", .declarativo⟩
 
 /-- Artículo 148.3a
 
 Ordenación del territorio, urbanismo y vivienda.
 
-Estado: formalizado. -/
-def a148_3a : Apartado := ⟨.articulo 148, some "3a", .formalizado⟩
+Estado: declarativo. -/
+def a148_3a : Apartado := ⟨.articulo 148, some "3a", .declarativo⟩
 
 /-- Artículo 148.4a
 
 Las obras públicas de interés de la Comunidad Autónoma en su propio territorio.
 
-Estado: formalizado. -/
-def a148_4a : Apartado := ⟨.articulo 148, some "4a", .formalizado⟩
+Estado: declarativo. -/
+def a148_4a : Apartado := ⟨.articulo 148, some "4a", .declarativo⟩
 
 /-- Artículo 148.5a
 
 Los ferrocarriles y carreteras cuyo itinerario se desarrolle íntegramente en el territorio de la Comunidad Autónoma y, en los mismos términos, el transporte desarrollado por estos medios o por cable.
 
-Estado: formalizado. -/
-def a148_5a : Apartado := ⟨.articulo 148, some "5a", .formalizado⟩
+Estado: declarativo. -/
+def a148_5a : Apartado := ⟨.articulo 148, some "5a", .declarativo⟩
 
 /-- Artículo 148.6a
 
 Los puertos de refugio, los puertos y aeropuertos deportivos y, en general, los que no desarrollen actividades comerciales.
 
-Estado: formalizado. -/
-def a148_6a : Apartado := ⟨.articulo 148, some "6a", .formalizado⟩
+Estado: declarativo. -/
+def a148_6a : Apartado := ⟨.articulo 148, some "6a", .declarativo⟩
 
 /-- Artículo 148.7a
 
 La agricultura y ganadería, de acuerdo con la ordenación general de la economía.
 
-Estado: formalizado. -/
-def a148_7a : Apartado := ⟨.articulo 148, some "7a", .formalizado⟩
+Estado: declarativo. -/
+def a148_7a : Apartado := ⟨.articulo 148, some "7a", .declarativo⟩
 
 /-- Artículo 148.8a
 
 Los montes y aprovechamientos forestales.
 
-Estado: formalizado. -/
-def a148_8a : Apartado := ⟨.articulo 148, some "8a", .formalizado⟩
+Estado: declarativo. -/
+def a148_8a : Apartado := ⟨.articulo 148, some "8a", .declarativo⟩
 
 /-- Artículo 148.9a
 
@@ -279,50 +279,50 @@ def a148_9a : Apartado := ⟨.articulo 148, some "9a", .formalizado⟩
 
 Los proyectos, construcción y explotación de los aprovechamientos hidráulicos, canales y regadíos de interés de la Comunidad Autónoma; las aguas minerales y termales.
 
-Estado: formalizado. -/
-def a148_10a : Apartado := ⟨.articulo 148, some "10a", .formalizado⟩
+Estado: declarativo. -/
+def a148_10a : Apartado := ⟨.articulo 148, some "10a", .declarativo⟩
 
 /-- Artículo 148.11a
 
 La pesca en aguas interiores, el marisqueo y la acuicultura, la caza y la pesca fluvial.
 
-Estado: formalizado. -/
-def a148_11a : Apartado := ⟨.articulo 148, some "11a", .formalizado⟩
+Estado: declarativo. -/
+def a148_11a : Apartado := ⟨.articulo 148, some "11a", .declarativo⟩
 
 /-- Artículo 148.12a
 
 Ferias interiores.
 
-Estado: formalizado. -/
-def a148_12a : Apartado := ⟨.articulo 148, some "12a", .formalizado⟩
+Estado: declarativo. -/
+def a148_12a : Apartado := ⟨.articulo 148, some "12a", .declarativo⟩
 
 /-- Artículo 148.13a
 
 El fomento del desarrollo económico de la Comunidad Autónoma dentro de los objetivos marcados por la política económica nacional.
 
-Estado: formalizado. -/
-def a148_13a : Apartado := ⟨.articulo 148, some "13a", .formalizado⟩
+Estado: declarativo. -/
+def a148_13a : Apartado := ⟨.articulo 148, some "13a", .declarativo⟩
 
 /-- Artículo 148.14a
 
 La artesanía.
 
-Estado: formalizado. -/
-def a148_14a : Apartado := ⟨.articulo 148, some "14a", .formalizado⟩
+Estado: declarativo. -/
+def a148_14a : Apartado := ⟨.articulo 148, some "14a", .declarativo⟩
 
 /-- Artículo 148.15a
 
 Museos, bibliotecas y conservatorios de música de interés para la Comunidad Autónoma.
 
-Estado: formalizado. -/
-def a148_15a : Apartado := ⟨.articulo 148, some "15a", .formalizado⟩
+Estado: declarativo. -/
+def a148_15a : Apartado := ⟨.articulo 148, some "15a", .declarativo⟩
 
 /-- Artículo 148.16a
 
 Patrimonio monumental de interés de la Comunidad Autónoma.
 
-Estado: formalizado. -/
-def a148_16a : Apartado := ⟨.articulo 148, some "16a", .formalizado⟩
+Estado: declarativo. -/
+def a148_16a : Apartado := ⟨.articulo 148, some "16a", .declarativo⟩
 
 /-- Artículo 148.17a
 
@@ -342,8 +342,8 @@ def a148_18a : Apartado := ⟨.articulo 148, some "18a", .formalizado⟩
 
 Promoción del deporte y de la adecuada utilización del ocio.
 
-Estado: formalizado. -/
-def a148_19a : Apartado := ⟨.articulo 148, some "19a", .formalizado⟩
+Estado: declarativo. -/
+def a148_19a : Apartado := ⟨.articulo 148, some "19a", .declarativo⟩
 
 /-- Artículo 148.20a
 
@@ -363,36 +363,36 @@ def a148_21a : Apartado := ⟨.articulo 148, some "21a", .formalizado⟩
 
 La vigilancia y protección de sus edificios e instalaciones. La coordinación y demás facultades en relación con las policías locales en los términos que establezca una ley orgánica.
 
-Estado: formalizado. -/
-def a148_22a : Apartado := ⟨.articulo 148, some "22a", .formalizado⟩
+Estado: declarativo. -/
+def a148_22a : Apartado := ⟨.articulo 148, some "22a", .declarativo⟩
 
 /-- Artículo 148.2
 
 Transcurridos cinco años, y mediante la reforma de sus Estatutos, las Comunidades Autónomas podrán ampliar sucesivamente sus competencias dentro del marco establecido en el artículo 149.
 
-Estado: formalizado. -/
-def a148_2 : Apartado := ⟨.articulo 148, some "2", .formalizado⟩
+Estado: declarativo. -/
+def a148_2 : Apartado := ⟨.articulo 148, some "2", .declarativo⟩
 
 /-- Artículo 149.1
 
 El Estado tiene competencia exclusiva sobre las siguientes materias:
 
-Estado: formalizado. -/
-def a149_1 : Apartado := ⟨.articulo 149, some "1", .formalizado⟩
+Estado: declarativo. -/
+def a149_1 : Apartado := ⟨.articulo 149, some "1", .declarativo⟩
 
 /-- Artículo 149.1a
 
 La regulación de las condiciones básicas que garanticen la igualdad de todos los españoles en el ejercicio de los derechos y en el cumplimiento de los deberes constitucionales.
 
-Estado: formalizado. -/
-def a149_1a : Apartado := ⟨.articulo 149, some "1a", .formalizado⟩
+Estado: declarativo. -/
+def a149_1a : Apartado := ⟨.articulo 149, some "1a", .declarativo⟩
 
 /-- Artículo 149.2a
 
 Nacionalidad, inmigración, emigración, extranjería y derecho de asilo.
 
-Estado: formalizado. -/
-def a149_2a : Apartado := ⟨.articulo 149, some "2a", .formalizado⟩
+Estado: declarativo. -/
+def a149_2a : Apartado := ⟨.articulo 149, some "2a", .declarativo⟩
 
 /-- Artículo 149.3a
 
@@ -419,50 +419,50 @@ def a149_5a : Apartado := ⟨.articulo 149, some "5a", .formalizado⟩
 
 Legislación mercantil, penal y penitenciaria; legislación procesal, sin perjuicio de las necesarias especialidades que en este orden se deriven de las particularidades del derecho sustantivo de las Comunidades Autónomas.
 
-Estado: formalizado. -/
-def a149_6a : Apartado := ⟨.articulo 149, some "6a", .formalizado⟩
+Estado: declarativo. -/
+def a149_6a : Apartado := ⟨.articulo 149, some "6a", .declarativo⟩
 
 /-- Artículo 149.7a
 
 Legislación laboral; sin perjuicio de su ejecución por los órganos de las Comunidades Autónomas.
 
-Estado: formalizado. -/
-def a149_7a : Apartado := ⟨.articulo 149, some "7a", .formalizado⟩
+Estado: declarativo. -/
+def a149_7a : Apartado := ⟨.articulo 149, some "7a", .declarativo⟩
 
 /-- Artículo 149.8a
 
 Legislación civil, sin perjuicio de la conservación, modificación y desarrollo por las Comunidades Autónomas de los derechos civiles, forales o especiales, allí donde existan. En todo caso, las reglas relativas a la aplicación y eficacia de las normas jurídicas, relaciones jurídico-civiles relativas a las formas de matrimonio, ordenación de los registros e instrumentos públicos, bases de las obligaciones contractuales, normas para resolver los conflictos de leyes y determinación de las fuentes del Derecho, con respeto, en este último caso, a las normas de derecho foral o especial.
 
-Estado: formalizado. -/
-def a149_8a : Apartado := ⟨.articulo 149, some "8a", .formalizado⟩
+Estado: declarativo. -/
+def a149_8a : Apartado := ⟨.articulo 149, some "8a", .declarativo⟩
 
 /-- Artículo 149.9a
 
 Legislación sobre propiedad intelectual e industrial.
 
-Estado: formalizado. -/
-def a149_9a : Apartado := ⟨.articulo 149, some "9a", .formalizado⟩
+Estado: declarativo. -/
+def a149_9a : Apartado := ⟨.articulo 149, some "9a", .declarativo⟩
 
 /-- Artículo 149.10a
 
 Régimen aduanero y arancelario; comercio exterior.
 
-Estado: formalizado. -/
-def a149_10a : Apartado := ⟨.articulo 149, some "10a", .formalizado⟩
+Estado: declarativo. -/
+def a149_10a : Apartado := ⟨.articulo 149, some "10a", .declarativo⟩
 
 /-- Artículo 149.11a
 
 Sistema monetario: divisas, cambio y convertibilidad; bases de la ordenación de crédito, banca y seguros.
 
-Estado: formalizado. -/
-def a149_11a : Apartado := ⟨.articulo 149, some "11a", .formalizado⟩
+Estado: declarativo. -/
+def a149_11a : Apartado := ⟨.articulo 149, some "11a", .declarativo⟩
 
 /-- Artículo 149.12a
 
 Legislación sobre pesas y medidas, determinación de la hora oficial.
 
-Estado: formalizado. -/
-def a149_12a : Apartado := ⟨.articulo 149, some "12a", .formalizado⟩
+Estado: declarativo. -/
+def a149_12a : Apartado := ⟨.articulo 149, some "12a", .declarativo⟩
 
 /-- Artículo 149.13a
 
@@ -475,15 +475,15 @@ def a149_13a : Apartado := ⟨.articulo 149, some "13a", .formalizado⟩
 
 Hacienda general y Deuda del Estado.
 
-Estado: formalizado. -/
-def a149_14a : Apartado := ⟨.articulo 149, some "14a", .formalizado⟩
+Estado: declarativo. -/
+def a149_14a : Apartado := ⟨.articulo 149, some "14a", .declarativo⟩
 
 /-- Artículo 149.15a
 
 Fomento y coordinación general de la investigación científica y técnica.
 
-Estado: formalizado. -/
-def a149_15a : Apartado := ⟨.articulo 149, some "15a", .formalizado⟩
+Estado: declarativo. -/
+def a149_15a : Apartado := ⟨.articulo 149, some "15a", .declarativo⟩
 
 /-- Artículo 149.16a
 
@@ -496,43 +496,43 @@ def a149_16a : Apartado := ⟨.articulo 149, some "16a", .formalizado⟩
 
 Legislación básica y régimen económico de la Seguridad Social, sin perjuicio de la ejecución de sus servicios por las Comunidades Autónomas.
 
-Estado: formalizado. -/
-def a149_17a : Apartado := ⟨.articulo 149, some "17a", .formalizado⟩
+Estado: declarativo. -/
+def a149_17a : Apartado := ⟨.articulo 149, some "17a", .declarativo⟩
 
 /-- Artículo 149.18a
 
 Las bases del régimen jurídico de las Administraciones públicas y del régimen estatutario de sus funcionarios que, en todo caso, garantizarán a los administrados un tratamiento común ante ellas; el procedimiento administrativo común, sin perjuicio de las especialidades derivadas de la organización propia de las Comunidades Autónomas; legislación sobre expropiación forzosa; legislación básica sobre contratos y concesiones administrativas y el sistema de responsabilidad de todas las Administraciones públicas.
 
-Estado: formalizado. -/
-def a149_18a : Apartado := ⟨.articulo 149, some "18a", .formalizado⟩
+Estado: declarativo. -/
+def a149_18a : Apartado := ⟨.articulo 149, some "18a", .declarativo⟩
 
 /-- Artículo 149.19a
 
 Pesca marítima, sin perjuicio de las competencias que en la ordenación del sector se atribuyan a las Comunidades Autónomas.
 
-Estado: formalizado. -/
-def a149_19a : Apartado := ⟨.articulo 149, some "19a", .formalizado⟩
+Estado: declarativo. -/
+def a149_19a : Apartado := ⟨.articulo 149, some "19a", .declarativo⟩
 
 /-- Artículo 149.20a
 
 Marina mercante y abanderamiento de buques; iluminación de costas y señales marítimas; puertos de interés general; aeropuertos de interés general; control del espacio aéreo, tránsito y transporte aéreo, servicio meteorológico y matriculación de aeronaves.
 
-Estado: formalizado. -/
-def a149_20a : Apartado := ⟨.articulo 149, some "20a", .formalizado⟩
+Estado: declarativo. -/
+def a149_20a : Apartado := ⟨.articulo 149, some "20a", .declarativo⟩
 
 /-- Artículo 149.21a
 
 Ferrocarriles y transportes terrestres que transcurran por el territorio de más de una Comunidad Autónoma; régimen general de comunicaciones; tráfico y circulación de vehículos a motor; correos y telecomunicaciones; cables aéreos, submarinos y radiocomunicación.
 
-Estado: formalizado. -/
-def a149_21a : Apartado := ⟨.articulo 149, some "21a", .formalizado⟩
+Estado: declarativo. -/
+def a149_21a : Apartado := ⟨.articulo 149, some "21a", .declarativo⟩
 
 /-- Artículo 149.22a
 
 La legislación, ordenación y concesión de recursos y aprovechamientos hidráulicos cuando las aguas discurran por más de una Comunidad Autónoma, y la autorización de las instalaciones eléctricas cuando su aprovechamiento afecte a otra Comunidad o el transporte de energía salga de su ámbito territorial.
 
-Estado: formalizado. -/
-def a149_22a : Apartado := ⟨.articulo 149, some "22a", .formalizado⟩
+Estado: declarativo. -/
+def a149_22a : Apartado := ⟨.articulo 149, some "22a", .declarativo⟩
 
 /-- Artículo 149.23a
 
@@ -545,29 +545,29 @@ def a149_23a : Apartado := ⟨.articulo 149, some "23a", .formalizado⟩
 
 Obras públicas de interés general o cuya realización afecte a más de una Comunidad Autónoma.
 
-Estado: formalizado. -/
-def a149_24a : Apartado := ⟨.articulo 149, some "24a", .formalizado⟩
+Estado: declarativo. -/
+def a149_24a : Apartado := ⟨.articulo 149, some "24a", .declarativo⟩
 
 /-- Artículo 149.25a
 
 Bases de régimen minero y energético.
 
-Estado: formalizado. -/
-def a149_25a : Apartado := ⟨.articulo 149, some "25a", .formalizado⟩
+Estado: declarativo. -/
+def a149_25a : Apartado := ⟨.articulo 149, some "25a", .declarativo⟩
 
 /-- Artículo 149.26a
 
 Régimen de producción, comercio, tenencia y uso de armas y explosivos.
 
-Estado: formalizado. -/
-def a149_26a : Apartado := ⟨.articulo 149, some "26a", .formalizado⟩
+Estado: declarativo. -/
+def a149_26a : Apartado := ⟨.articulo 149, some "26a", .declarativo⟩
 
 /-- Artículo 149.27a
 
 Normas básicas del régimen de prensa, radio y televisión y, en general, de todos los medios de comunicación social, sin perjuicio de las facultades que en su desarrollo y ejecución correspondan a las Comunidades Autónomas.
 
-Estado: formalizado. -/
-def a149_27a : Apartado := ⟨.articulo 149, some "27a", .formalizado⟩
+Estado: declarativo. -/
+def a149_27a : Apartado := ⟨.articulo 149, some "27a", .declarativo⟩
 
 /-- Artículo 149.28a
 
@@ -587,29 +587,29 @@ def a149_29a : Apartado := ⟨.articulo 149, some "29a", .formalizado⟩
 
 Regulación de las condiciones de obtención, expedición y homologación de títulos académicos y profesionales y normas básicas para el desarrollo del artículo 27 de la Constitución, a fin de garantizar el cumplimiento de las obligaciones de los poderes públicos en esta materia.
 
-Estado: formalizado. -/
-def a149_30a : Apartado := ⟨.articulo 149, some "30a", .formalizado⟩
+Estado: declarativo. -/
+def a149_30a : Apartado := ⟨.articulo 149, some "30a", .declarativo⟩
 
 /-- Artículo 149.31a
 
 Estadística para fines estatales.
 
-Estado: formalizado. -/
-def a149_31a : Apartado := ⟨.articulo 149, some "31a", .formalizado⟩
+Estado: declarativo. -/
+def a149_31a : Apartado := ⟨.articulo 149, some "31a", .declarativo⟩
 
 /-- Artículo 149.32a
 
 Autorización para la convocatoria de consultas populares por vía de referéndum.
 
-Estado: formalizado. -/
-def a149_32a : Apartado := ⟨.articulo 149, some "32a", .formalizado⟩
+Estado: declarativo. -/
+def a149_32a : Apartado := ⟨.articulo 149, some "32a", .declarativo⟩
 
 /-- Artículo 149.2
 
 Sin perjuicio de las competencias que podrán asumir las Comunidades Autónomas, el Estado considerará el servicio de la cultura como deber y atribución esencial y facilitará la comunicación cultural entre las Comunidades Autónomas, de acuerdo con ellas.
 
-Estado: formalizado. -/
-def a149_2 : Apartado := ⟨.articulo 149, some "2", .formalizado⟩
+Estado: declarativo. -/
+def a149_2 : Apartado := ⟨.articulo 149, some "2", .declarativo⟩
 
 /-- Artículo 149.3
 

@@ -25,6 +25,30 @@ def numero : Clase → Nat
   | .derogatoria => 1
   | .final => 1
 
+/-- Datos de las disposiciones que una reforma puede cambiar. -/
+structure DatosDisposiciones where
+  adicionales : Nat
+  transitorias : Nat
+  derogatorias : Nat
+  finales : Nat
+  /-- Disposición final: entra en vigor al publicarse. -/
+  entraEnVigorAlPublicarse : Bool
+  /-- Disposición final: se publica en las demás lenguas de España. -/
+  publicadaEnDemasLenguas : Bool
+  /-- Disposición derogatoria 3: deroga las disposiciones contrarias. -/
+  derogaCuantasSeOpongan : Bool
+  deriving Repr
+
+/-- Las disposiciones en vigor. -/
+def vigente : DatosDisposiciones where
+  adicionales := 4
+  transitorias := 9
+  derogatorias := 1
+  finales := 1
+  entraEnVigorAlPublicarse := true
+  publicadaEnDemasLenguas := true
+  derogaCuantasSeOpongan := true
+
 /-- Hay cuatro disposiciones adicionales. -/
 theorem cuatro_adicionales : numero .adicional = 4 := rfl
 

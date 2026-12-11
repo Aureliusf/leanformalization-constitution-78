@@ -124,4 +124,32 @@ def regulacionOrganica : Bool := true
 /-- Art. 165: el funcionamiento se regula por ley orgánica. -/
 theorem ley_organica : regulacionOrganica = true := rfl
 
+
+/-- Art. 163: la cuestión de inconstitucionalidad la plantea el órgano judicial
+cuando una norma con rango de ley aplicable al caso y de cuya validez dependa el
+fallo pueda ser contraria a la Constitución. -/
+structure CuestionInconstitucionalidad where
+  normaRangoLey : Bool
+  aplicableAlCaso : Bool
+  validezDeterminaFallo : Bool
+  posibleContraria : Bool
+
+/-- Art. 163: la cuestión procede si se cumplen los cuatro requisitos. -/
+def CuestionInconstitucionalidad.procede (c : CuestionInconstitucionalidad) : Bool :=
+  c.normaRangoLey && c.aplicableAlCaso && c.validezDeterminaFallo && c.posibleContraria
+
+/-- Art. 163: sin duda de constitucionalidad no hay cuestión. -/
+theorem cuestion_sin_duda :
+    (CuestionInconstitucionalidad.procede ⟨true, true, true, false⟩) = false := rfl
+
+/-- Art. 163: la cuestión completa procede. -/
+theorem cuestion_completa :
+    (CuestionInconstitucionalidad.procede ⟨true, true, true, true⟩) = true := rfl
+
+/-- Art. 163: el planteamiento de la cuestión no suspende el proceso. -/
+def cuestionSuspende : Bool := false
+
+/-- Art. 163: la cuestión no es suspensiva. -/
+theorem cuestion_no_suspensiva : cuestionSuspende = false := rfl
+
 end CE78.TribunalConstitucional
