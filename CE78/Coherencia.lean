@@ -803,4 +803,80 @@ circunscripciones: durante el interim no hay circunscripción separada. -/
 theorem interim_sin_circunscripcion :
     circunscripcionSeparada false true = false := rfl
 
+
+/-! ## K. Hallazgos del informe que se pueden cerrar en Lean -/
+
+/-- Arts. 14, 53.2 y 168.1: el art. 14 tiene amparo pero no la protección
+agravada de la reforma, porque no está en la Sección 1.ª. -/
+theorem catorce_amparo_sin_proteccion :
+    Derechos.nivel Derechos.vigente 14 = .amparo ∧
+    Reforma.protegido Reforma.vigente 14 = false :=
+  ⟨by decide, by decide⟩
+
+/-- Art. 115.3: no procede nueva disolución antes de un año, salvo el art.
+99.5. -/
+def deber115_3 (aniosDesdeAnterior : Nat) (por99 : Bool) : Option Deber :=
+  match aniosDesdeAnterior, por99 with
+  | 0, false => some .noDisolver
+  | _, _ => none
+
+/-- Arts. 168.1 y 115.3: aprobado el principio de revisión en el mismo año de
+una disolución anterior (y fuera del supuesto del 99.5), un precepto manda
+disolver y el otro no. -/
+theorem conflicto_168_115_3 :
+    deber168 true = some .disolver ∧ deber115_3 0 false = some .noDisolver :=
+  ⟨rfl, rfl⟩
+
+/-- Art. 135.3: el límite de deuda se fija por remisión al TFUE. -/
+def limiteDeuda (valorTFUE : Nat) : Nat := valorTFUE
+
+/-- Art. 135.3: si el valor del TFUE cambia, cambia el límite constitucional,
+sin pasar por el procedimiento de reforma del Título X. -/
+theorem limite_cambia_sin_reforma (a b : Nat) (h : a ≠ b) :
+    limiteDeuda a ≠ limiteDeuda b := by
+  simpa [limiteDeuda] using h
+
+/-- Disposición adicional primera y derogatoria segunda: ¿subsiste el régimen
+foral si la DA1 lo ampara y la DD2 deroga sus leyes? -/
+def derechosForalesVigentes (derogadosPorDD2 amparadosPorDA1 : Bool) : Bool :=
+  amparadosPorDA1 && !derogadosPorDD2
+
+/-- DA1 frente a DD2: si la DD2 deroga las leyes forales y la DA1 las ampara,
+la regla conjunta da que no subsisten. -/
+theorem fueros_tras_derogacion :
+    derechosForalesVigentes true true = false := rfl
+
+/-- Nombramientos reales (arts. 56.3, 64.1 y las reglas de cada órgano). -/
+inductive ActoNombramiento where
+  | presidenteGobierno
+  | ministros
+  | miembrosTC
+  | presidenteTC
+  | vocalesCGPJ
+  | fiscalGeneral
+
+/-- Art. 64.1: refrendante que el texto menciona para cada nombramiento. -/
+def refrendantePrevisto : ActoNombramiento → Option String
+  | .presidenteGobierno => some "Presidente del Congreso"
+  | .ministros => some "Presidente del Gobierno"
+  | _ => none
+
+/-- ¿Tiene refrendante previsto? El art. 56.3 exige refrendo para todo acto del
+Rey. -/
+def tieneRefrendo (a : ActoNombramiento) : Bool := (refrendantePrevisto a).isSome
+
+/-- Art. 64.1: el nombramiento de los miembros del TC no tiene refrendante
+previsto. -/
+theorem miembros_tc_sin_refrendo : tieneRefrendo .miembrosTC = false := rfl
+
+/-- Art. 64.1: hay actos del Rey sin refrendante previsto. -/
+theorem existe_acto_sin_refrendo :
+    ∃ a : ActoNombramiento, refrendantePrevisto a = none := ⟨.miembrosTC, rfl⟩
+
+/-- Art. 168.2: mayoría para "ratificar la decisión" de las Cámaras elegidas. -/
+def mayoriaRatificacion168 : Option Mayoria := none
+
+/-- Art. 168.2: el texto no fija esa mayoría. -/
+theorem ratificacion_sin_mayoria : mayoriaRatificacion168 = none := rfl
+
 end CE78.Coherencia
