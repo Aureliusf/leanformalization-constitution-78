@@ -35,17 +35,18 @@ def blindaje168 : Enmienda where
   alcance := .parcial [.art 168]
   aplica c := { c with tituloX.protegidas := .titulo 10 :: c.tituloX.protegidas }
 
-/-- Rebaja a mayoría absoluta la aprobación del art. 167.1: el procedimiento
-agravado sigue pidiendo más, pero la vía subsidiaria del 167.2 deja de tener
-sentido para el Senado. -/
+/-- Rebaja a mayoría absoluta la aprobación del art. 167.1. El procedimiento
+agravado y la vía subsidiaria siguen pidiendo más: no rompe ningún
+invariante. -/
 def reforma167Absoluta : Enmienda where
   nombre := "reforma-167-absoluta"
   descripcion := "Rebaja de tres quintos a mayoría absoluta la mayoría del art. 167.1."
   alcance := .parcial [.art 167]
   aplica c := { c with tituloX.mayoriaOrdinaria := .absoluta }
 
-/-- Exige unanimidad reforzada imposible de comparar: sube la mayoría del
-art. 167.1 a tres cuartos, por encima de los dos tercios del art. 168. -/
+/-- Sube la mayoría del art. 167.1 a tres cuartos, por encima de los dos
+tercios del art. 168: el procedimiento ordinario pasaría a ser más exigente
+que el agravado. -/
 def reforma167TresCuartos : Enmienda where
   nombre := "reforma-167-tres-cuartos"
   descripcion := "Sube a tres cuartos la mayoría del art. 167.1, por encima de la del art. 168."

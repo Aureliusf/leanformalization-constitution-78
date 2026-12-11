@@ -2,4 +2,8 @@
 import CE78.Base
 import CE78.Texto
 import CE78.Cobertura
-import CE78.TituloX
+import CE78.Constitucion
+import CE78.Invariantes
+import CE78.Enmienda
+import CE78.Comprobador
+import CE78.Enmiendas
