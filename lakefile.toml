@@ -1,6 +1,11 @@
 name = "CE78"
 version = "0.1.0"
-defaultTargets = ["CE78"]
+defaultTargets = ["CE78", "ce78"]
 
 [[lean_lib]]
 name = "CE78"
+globs = ["CE78", "CE78.+"]
+
+[[lean_exe]]
+name = "ce78"
+root = "Main"
