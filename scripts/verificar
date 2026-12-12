@@ -27,6 +27,13 @@ def main():
     auditoria = ejecutar("lake", "env", "lean", "scripts/axiomas.lean")
     print(auditoria.splitlines()[-1])
     print(probar("comprobar", contiene=["0 fallos", "0 pendientes"]).strip())
+    tensiones = probar("tensiones", contiene=[
+        "conflicto99", "conflicto168", "conflicto_anual_iff", "19 de 24",
+        "alarma_sin_cota", "islas_no_reparten_cupo", "alcance_doble_reforma"])
+    for linea in tensiones.splitlines():
+        nombre = linea.strip()
+        if nombre.startswith("CE78.Tensiones.") and f"'{nombre}'" not in auditoria:
+            raise SystemExit(f"Falta comprobar los axiomas de {nombre}")
     probar("cobertura", "69.3", contiene=["senadoresIsla"])
     probar("cobertura", "149.1.32", contiene=["Materia.autorizacionReferendum"])
     probar("cobertura", "dt9", contiene=["renovacionInicial"])

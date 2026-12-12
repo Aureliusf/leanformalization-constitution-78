@@ -77,3 +77,47 @@ or that all possible contradictions have been enumerated.
 | [Texto](CE78/Texto.lean) | Generated coverage index |
 
 CI runs on Boat. `scripts/boat` builds in a sandbox with the pinned toolchain.
+
+## Finding tensions in the current text
+
+Run `lake exe ce78 tensiones` for the findings, assumptions and Lean theorem
+names. `scripts/verificar` checks that each reported theorem appears in the
+axiom audit. To inspect a particular result, run the following from the shell.
+
+```sh
+lake env lean --stdin <<'EOF_LEAN'
+import CE78
+#print CE78.Tensiones.conflicto168
+#print axioms CE78.Tensiones.conflicto168
+EOF_LEAN
+```
+
+[Disolucion](CE78/Disolucion.lean) asks whether either acting now or refraining
+satisfies two independent constraints. A conflict requires a specific trigger
+and a simultaneous prohibition. Article 99.5 is sensitive to whether execution
+can be deferred. Article 168.1 expressly requires immediacy after approval of
+the principle. Its emergency scenario assumes the emergency begins after the
+initiative and that voting can continue. Article 115.3 is tested both as a
+general restriction and as one limited to a presidential proposal.
+
+[Tensiones](CE78/Tensiones.lean) checks all combinations of four emergency
+statuses, three intervals since the last dissolution (none, less than a year,
+at least a year) and those two readings. Lean proves that every nonnegative
+elapsed year count has a representative. For the approved article 168 example
+there are 18 blocked combinations with an active emergency and one additional
+case under the general reading of article 115.3. These are model cases, with
+no probability or prediction attached.
+
+[Contrastes](CE78/Contrastes.lean) tests stronger claims about time limits,
+appointment thresholds, voting, succession, the Senate and reform protection.
+For example, the two-stage reform assumes direct effects only, approval by
+three fifths in each chamber and no qualifying referendum request. Including
+the indirectly affected protected article in the first step changes the
+procedure. A counterexample to a stronger guarantee need not imply a
+contradiction in the Constitution.
+
+The integrated `tramitar` function checks Congress size in each legislature
+and necessary lower bounds for the Senate. The exact Senate total needs
+province and population inputs. The compact vote records in `Reforma`
+assume valid sessions. Their local threshold functions alone do not verify
+chamber composition.

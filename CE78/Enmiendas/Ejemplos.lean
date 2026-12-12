@@ -92,4 +92,16 @@ example : tramitar vigente total .senado false none revision
 example : amparo vigente Derechos.objecion .defensor true = true ∧
     amparo vigente (Derechos.articulo 30) .defensor true = false := by decide
 
+example : tramitar vigente proteger14 .gobierno false none
+    (.ordinario ⟨⟨3, 2⟩, ⟨250, 150⟩⟩ none) { dias := 16 } = .tramiteIncorrecto := by decide
+
+example : tramitar vigente proteger14 .gobierno false none
+    (.ordinario ⟨⟨300, 180⟩, ⟨1, 1⟩⟩ none) { dias := 16 } = .tramiteIncorrecto := by decide
+
+example : tramitar vigente total .gobierno false none (.agravado {
+    principio := ⟨⟨300, 200⟩, ⟨240, 160⟩⟩, disolucionInmediata := true, estado116AlDisolver := false,
+    nuevasCamaras := true, ratificaCongreso := true, ratificaSenado := true, estudiado := true,
+    texto := ⟨⟨401, 401⟩, ⟨240, 160⟩⟩ }) { dias := 16, referendum := some true } =
+    .tramiteIncorrecto := by decide
+
 end CE78.Enmiendas
