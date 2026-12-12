@@ -1,6 +1,6 @@
 # Índice de resultados · Results index
 
-[English overview](README.md) · [Resumen en español](README.es.md)
+[English overview](README.md) · [Resumen en español](README.es.md) · [Run the tests / Ejecutar las pruebas](#verification)
 
 The entries below keep each run's Spanish terminology and open the exact revision tested. The same legal question can show up in several runs. A checked quotation, a concrete counterexample and a proof over all valid inputs support different claims, and none of them settles what courts would decide.
 
@@ -10,15 +10,15 @@ Cada enlace abre la revisión exacta analizada. Una cita verificada acredita que
 
 ## Astra
 
-Cada uno de los 15 resultados de `lake exe ce78 tensiones` incluye un enunciado y una demostración. La tabla resume en qué condiciones se cumple cada uno.
+Cada uno de los 15 resultados de `lake exe ce78 tensiones` incluye un enunciado y una demostración. La tabla resume en qué condiciones se cumple cada uno. [Contexto y límites de los ejemplos](#contexto).
 
 | Artículos | Resultado del modelo | Prueba |
 |---|---|---|
-| 99.5 y 116.5 | Si la disolución debe ejecutarse al vencer el plazo, choca con la prohibición durante el estado excepcional. Aplazarla evita el choque. | [`conflicto99`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Disolucion.lean#L65) |
+| 99.5 y 116.5 | El modelo reproduce un [debate previo][lopez]. Si la disolución debe ejecutarse al vencer el plazo, choca con la prohibición durante el estado excepcional. Aplazarla evita el choque. | [`conflicto99`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Disolucion.lean#L65) |
 | 116.5, 168.1 y 169 | Si se admite aprobar el principio de revisión durante un estado declarado tras la iniciativa, no cabe cumplir simultáneamente el mandato y la prohibición de disolver. | [`conflicto168`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Disolucion.lean#L116) |
 | 115.3 y 168.1 | Sin estado excepcional, la disolución antes del año plantea un conflicto si la limitación anual se aplica también a la revisión constitucional. | [`conflicto_anual_iff`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Disolucion.lean#L130) |
 | 99.1 a 99.5 | El plazo que comienza con la primera votación no limita por sí solo la espera desde la renovación del Congreso. | [`sin_cota_desde_renovacion`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Contrastes.lean#L190) |
-| 99.3 a 99.5 | Si el plazo de dos meses ya corre y un candidato posterior pierde su primera votación con 47 horas de margen, ningún resultado en la segunda votación completa la investidura a tiempo. | [`ultimas_horas`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Contrastes.lean#L201) |
+| 99.3 a 99.5 | La prueba supone que quedan 47 horas y exige esperar 48. Queda por demostrar si una secuencia de actos válidos permite llegar a ese punto. | [`ultimas_horas`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Contrastes.lean#L201) |
 | 116.2 y 116.3 | Si la prórroga autorizada de la alarma no hereda el límite inicial, el modelo admite prórrogas de duración arbitraria. | [`alarma_sin_cota`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Contrastes.lean#L216) |
 | 68.1, 122.3 y 159.1 | Si todos los demás votan a favor, un bloque superior a dos quintos impide alcanzar los tres quintos para las propuestas judiciales. | [`bloqueo_judicial_iff`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Contrastes.lean#L94) |
 | 69.2 y 69.3 | Los 17 escaños insulares no son un múltiplo de cuatro. El problema surge al exigir que el reparto insular conserve la cuota provincial. | [`islas_no_reparten_cupo`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Contrastes.lean#L21) |
@@ -259,8 +259,8 @@ open CE78
 
 def prueba (nombre : String) (n : Nat) : Enmienda :=
   { Enmiendas.sucesionSinPreferencia with nombre, alcance := .parcial [.art n] }
-#eval IO.print (comprobar vigente (prueba "real" 57)).toString
-#eval IO.print (comprobar vigente (prueba "mislabelled" 69)).toString
+#eval IO.print (comprobar vigente (prueba "sucesion" 57)).toString
+#eval IO.print (comprobar vigente (prueba "sucesion" 69)).toString
 #eval IO.print (comprobar vigente { Enmiendas.congreso40 with aplica := fun c => { c with camaras.minDiputados := 500, camaras.maxDiputados := 100 } }).toString
 #eval IO.print (comprobar vigente Enmiendas.art14Protegido).toString
 #eval IO.print (comprobar vigente Enmiendas.tribunalTrece).toString
@@ -371,3 +371,33 @@ open Lean Elab Command in
 ```
 
 </details>
+
+## Contexto
+
+The [47-hour example][late] assumes a starting state. The proof checks the arithmetic from there. Establishing reachability would require a sequence of permitted steps from the initial state. For Articles 99.5 and 116.5, [López Basaguren (2021)][lopez] reviews the earlier debate, including Cruz Villalón (1984) and Bar Cendón (1989). The models let us compare assumptions about when dissolution must happen.
+
+El [ejemplo de las 47 horas][late] parte de un estado supuesto. Para demostrar que se puede llegar a él habría que construir una secuencia de actuaciones válidas desde el estado inicial. Sobre los artículos 99.5 y 116.5, [López Basaguren (2021)][lopez] recoge el debate entre las lecturas de Cruz Villalón (1984) y Bar Cendón (1989). Los modelos permiten comparar distintos supuestos sobre el momento de la disolución.
+
+<details>
+<summary>Model assumptions and diagrams · Supuestos y diagramas</summary>
+
+[Article 99][art99] and [Article 116][art116] · [Calendar example][dated] · [Immediate dissolution][now] · [Deferred dissolution][later]
+
+[Plazo de investidura][clock] · [Revisión durante un estado excepcional][emergency] · [Artículo 115.3](https://www.boe.es/buscar/act.php?id=BOE-A-1978-31229#a115) y [plazo de un año][year] · [Votos de bloqueo][threshold] · [Cómputo de mayorías][pooled]
+
+[Timeline in English](assets/results/deadline.png) · [Dissolution in English](assets/results/dissolution.png) · [Plazo en español](assets/results/plazo.png) · [Disolución en español](assets/results/disolucion.png)
+
+</details>
+
+[lopez]: https://legal.legebiltzarra.eus/es/article/download/4104/4586
+[art99]: https://www.boe.es/buscar/act.php?id=BOE-A-1978-31229#a99
+[art116]: https://www.boe.es/buscar/act.php?id=BOE-A-1978-31229#a116
+[late]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Contrastes.lean#L201
+[dated]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/d3a1feca4e1716ff761f7f348f2b4ef2d68fa7e7/CE78/Gobierno.lean#L2795
+[now]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Disolucion.lean#L65
+[later]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Disolucion.lean#L76
+[clock]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/f3abe61de3ea25caed2a169400e94a37cb18a17c/CE78/Hallazgos/Pruebas.lean#L139
+[emergency]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Disolucion.lean#L116
+[year]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Disolucion.lean#L130
+[threshold]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Tensiones.lean#L50
+[pooled]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/6c9b16d5ca4126f95e20ea67158cae5c5a54958d/CE78/Coherencia.lean#L587
