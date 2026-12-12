@@ -2,38 +2,38 @@
 
 [English](README.md) · [Hallazgos y pruebas](RESULTS.md) · [Cinco implementaciones](#cinco-implementaciones) · [Reproducir los resultados](#reproducir-los-resultados)
 
-**¿Qué pasa si la segunda votación debe celebrarse 48 horas después de la primera y solo quedan 47 horas de plazo?**
+**¿Qué pasa si el Congreso debe esperar 48 horas para volver a votar y solo quedan 47 de plazo?**
 
-Formalizamos en Lean, un asistente de demostración, reglas de la [Constitución española de 1978](https://www.boe.es/buscar/act.php?id=BOE-A-1978-31229). Queríamos encontrar casos en los que un plazo, una excepción o una obligación de un artículo condiciona el cumplimiento de otro. Las cinco implementaciones partieron del mismo [texto consolidado del BOE](source/README.md) y del mismo [proyecto de Lean][base].
+Hemos formalizado reglas de la [Constitución española de 1978](https://www.boe.es/buscar/act.php?id=BOE-A-1978-31229) en Lean 4, un asistente de demostración. Queríamos saber en qué casos cumplir un artículo puede impedir que se cumpla otro. Cinco modelos de IA partieron del mismo [texto consolidado del BOE](source/README.md) y del mismo [proyecto inicial de Lean][base].
 
 ## Dos preguntas sobre un mismo plazo
 
 <p align="center">
-  <a href="assets/results/plazo.png"><img src="assets/results/plazo.png" width="390" alt="Un nuevo candidato pierde su primera votación cuando quedan 47 horas. La segunda tocaría una hora después de vencer el plazo."></a>
-  <a href="assets/results/disolucion.png"><img src="assets/results/disolucion.png" width="390" alt="Si hay que disolver las Cortes de inmediato durante la alarma, las dos reglas chocan. Si se puede esperar, es posible cumplir ambas."></a>
+  <a href="assets/results/plazo.png"><img src="assets/results/plazo.png" width="390" alt="Un nuevo candidato no logra la mayoría absoluta cuando quedan 47 horas del plazo de dos meses. La segunda votación debe celebrarse 48 horas después, una hora fuera de plazo."></a>
+  <a href="assets/results/disolucion.png"><img src="assets/results/disolucion.png" width="390" alt="Si el plazo de dos meses vence durante un estado de alarma y hay que disolver las Cortes de inmediato, el artículo 99.5 choca con el 116.5. Si la disolución puede esperar a que acabe la alarma, se cumplen ambos artículos."></a>
 </p>
 
-**¿Se puede convocar tan tarde la primera votación de otro candidato?** El [artículo 99][art99] cuenta los dos meses desde la primera votación de investidura. Si un candidato posterior no logra la mayoría absoluta en su primer intento, comienza otra espera de 48 horas. Si solo quedan 47, [la segunda votación llega tarde incluso por unanimidad][late]. La prueba establece qué ocurre con los plazos. La admisibilidad de ese calendario es una cuestión jurídica aparte.
+**¿Se puede convocar una votación tan tarde?** Según el [artículo 99][art99], el plazo de dos meses empieza con la primera votación de investidura. El plazo no vuelve a empezar cuando cambia el candidato. Supongamos que el siguiente candidato no logra la mayoría absoluta en su primera votación y solo quedan 47 horas. El artículo 99.3 exige volver a votar 48 horas después. [La segunda votación llegaría una hora tarde aunque todos votaran a favor][late]. Otra cuestión es si el Congreso puede convocar la primera votación de ese candidato tan cerca del límite.
 
-**¿Puede esperar la disolución?** Si transcurren dos meses sin que ningún candidato obtenga la confianza del Congreso, el artículo 99.5 manda disolver ambas Cámaras. El [116.5][art116] prohíbe disolver el Congreso durante el estado de alarma. Un [ejemplo con fechas concretas][dated] hace coincidir ambos supuestos. Si se exige [actuar al vencer el plazo][now], ninguna opción satisface las dos reglas. Si se permite [esperar al fin de la alarma][later], desaparece el conflicto.
+**¿Puede esperar la disolución?** Si pasan dos meses sin que ningún candidato obtenga la confianza del Congreso, el artículo 99.5 obliga al rey a disolver ambas Cámaras y convocar elecciones. El [artículo 116.5][art116] prohíbe disolver el Congreso durante un estado de alarma. En [este ejemplo][dated], el plazo vence en pleno estado de alarma. Si el rey [debe actuar de inmediato][now], no puede cumplir ambos preceptos. Si [puede esperar a que termine la alarma][later], el conflicto desaparece.
 
-Lean comprueba qué se deduce de las reglas y los supuestos que se han formalizado. Si hay litigio, la interpretación jurídica corresponde a los tribunales. Una excepción omitida, un error al pasar el texto a código o una norma ajena al [alcance del proyecto](SCOPE.md) pueden cambiar el resultado.
+Lean comprueba qué se deduce de las reglas y los supuestos del modelo. Una excepción omitida, un error de programación o una norma ajena al [alcance del proyecto](SCOPE.md) pueden cambiar el resultado. Los tribunales resuelven las disputas sobre la interpretación de la Constitución.
 
 ## Otros resultados
 
 | Preceptos | Resultado y alcance |
 |---|---|
-| 99.5 | [Sin primera votación][clock] no empieza el cómputo de los dos meses. Por sí solo, ese plazo no limita la espera desde las elecciones. |
-| 116.5, 168.1 y 169 | El artículo 169 prohíbe iniciar una reforma durante un estado excepcional. Si una revisión total ya está en marcha y se puede aprobar su principio durante ese estado, [la disolución inmediata choca con la prohibición][emergency]. |
-| 115.3 y 168.1 | [El límite de un año][year] plantea un conflicto si se aplica a la revisión constitucional. Si solo afecta a la disolución a propuesta del presidente del Gobierno, el conflicto desaparece. |
-| 122.3 y 159.1 | En una Cámara de 350 miembros, si el resto vota a favor, [141 pueden impedir que una propuesta de nombramiento alcance los tres quintos y 140 no][threshold]. La prueba determina el umbral de bloqueo. |
-| 168.2 | [Computar los dos tercios por separado o conjuntamente][pooled] puede cambiar el resultado. La prueba usa dos Cámaras hipotéticas para distinguir las lecturas. |
+| 99.5 | [Sin primera votación][clock] no empieza el plazo de dos meses. Por sí solo, ese plazo no limita la espera tras las elecciones. |
+| 116.5, 168.1 y 169 | El artículo 169 prohíbe iniciar una reforma durante un estado de alarma, excepción o sitio. Supongamos que la revisión total ya está en marcha y que las Cámaras pueden aprobar el principio de revisión durante ese estado. Entonces [la disolución inmediata del artículo 168.1][emergency] choca con la prohibición del 116.5. |
+| 115.3 y 168.1 | El [artículo 115.3](https://www.boe.es/buscar/act.php?id=BOE-A-1978-31229#a115) exige que pase un año entre disoluciones, salvo en el supuesto del artículo 99.5. Si ese plazo también se aplica a la revisión constitucional, [puede chocar con el artículo 168.1][year]. Si solo afecta a la disolución a propuesta del presidente del Gobierno, el conflicto desaparece. |
+| 122.3 y 159.1 | Para alcanzar los tres quintos en un Congreso de 350 diputados hacen falta 210 votos. Aunque el resto vote a favor, [141 diputados pueden bloquear un nombramiento y 140 no][threshold]. |
+| 168.2 | [Calcular los dos tercios en cada Cámara por separado o sumando ambas][pooled] puede cambiar el resultado. La prueba usa dos Cámaras de ejemplo para distinguir las dos lecturas. |
 
-**Una aplicación para quien redacta normas.** Se incorpora una disposición al modelo y se repiten las comprobaciones. ¿Sigue dando tiempo a completar todos los trámites? ¿Puede un artículo obligar a hacer algo que otro prohíbe? Un ejemplo concreto permite revisar la interacción incluso cuando las dos reglas están muy alejadas en el texto. Para ello hay que traducir la disposición a Lean y cotejar esa traducción con el texto original.
+**¿Cómo puede ayudar a quien redacta una norma?** Se añade el borrador al modelo, se coteja el código con el texto y se repiten las pruebas. ¿Puede el Congreso cumplir todos los plazos? ¿Prohíbe otro artículo un trámite que la nueva norma exige? Un calendario como el del ejemplo puede revelar un conflicto que pasa inadvertido al revisar cada disposición por separado.
 
 ## Cinco implementaciones
 
-Las cinco revisiones compilaron con Lean 4.36.0 y [superaron la auditoría de axiomas](RESULTS.md#verification). El nombre de cada modelo enlaza al código exacto que se comprobó. El [índice de resultados](RESULTS.md) permite consultar los hallazgos, los controles y las pruebas.
+Las cinco revisiones compilaron con Lean 4.36.0 y [superaron la auditoría de axiomas](RESULTS.md#verification). El nombre de cada modelo abre el código exacto que se comprobó. El [índice de resultados](RESULTS.md) reúne los hallazgos, los controles y las pruebas.
 
 | Modelo | Resultados | Entradas marcadas como formalizadas | Invariantes | Reformas de prueba |
 |---|---|---:|---:|---:|
@@ -43,12 +43,12 @@ Las cinco revisiones compilaron con Lean 4.36.0 y [superaron la auditoría de ax
 | [Savant 1.4][savant] · [#3][p3] | [Lecturas alternativas y comprobaciones aritméticas](RESULTS.md#savant) en 13 secciones | 356 / 551 | 17 | 9 |
 | [DeepSeek V4.1 Flash 1017][deepseek] · [#5][p5] | [22 controles entre artículos](RESULTS.md#deepseek), todos superados en el modelo vigente | 414 / 570 | 28 | 7 |
 
-Cada proyecto divide el texto de forma distinta. Una entrada formalizada puede remitir al régimen general de un derecho o implementar un procedimiento entero. Un invariante puede agrupar varios controles. Los hallazgos se solapan y verificar la literalidad de una cita no determina sus efectos jurídicos. También variaron la ayuda y las rondas de revisión, por lo que no se puede aislar el efecto del tamaño de la ventana de contexto.
+Cada proyecto dividió el texto de forma distinta, así que las cifras no permiten clasificar los modelos. Una entrada "formalizada" puede clasificar un derecho o describir un procedimiento completo. Un solo invariante puede agrupar varias comprobaciones. Los hallazgos se solapan y verificar una cita no aclara su alcance jurídico. Como también variaron la ayuda recibida y el número de revisiones, no sabemos si una ventana de contexto mayor supuso una ventaja.
 
 <details>
 <summary>Pruebas comunes de los programas</summary>
 
-Son datos ficticios para probar el software. Los cinco programas detectaron que no se puede exigir un mínimo de 500 diputados y un máximo de 100. Cambiar de 12 a 13 el número de magistrados del Tribunal Constitucional sin adaptar el reparto puso de manifiesto diferencias entre los controles.
+Usamos cambios ficticios para poner a prueba los programas. Los cinco detectaron que el Congreso no puede tener un mínimo de 500 escaños y un máximo de 100. Al subir de 12 a 13 el número de magistrados del Tribunal Constitucional sin ajustar el reparto de plazas, los programas detectaron entre uno y tres problemas distintos.
 
 | Modelo | Problemas detectados en el TC | Etiqueta incorrecta en el art. 57 | Etiqueta incorrecta en el art. 17.2 |
 |---|---:|---|---|
@@ -58,13 +58,13 @@ Son datos ficticios para probar el software. Los cinco programas detectaron que 
 | Savant 1.4 | 1 | [Deduce el artículo del cambio][typed] | Sin campo equivalente |
 | DeepSeek V4.1 Flash 1017 | 2 | Sin aviso | Sin campo equivalente |
 
-Las entradas de prueba suprimían una preferencia sucesoria (art. 57) o cambiaban un plazo de detención de 72 a 96 horas (art. 17.2). En cada par solo se sustituyó el artículo declarado por el 69, cuando la interfaz lo permitió. «Sin aviso» indica que el programa pasó a la vía ordinaria sin advertir del error. En el caso del Tribunal Constitucional se agrupan los avisos sobre un mismo problema. [Ver las pruebas en Lean y el recuento de declaraciones](RESULTS.md#verification).
+Las dos pruebas de etiqueta suprimían la preferencia sucesoria del artículo 57 o subían de 72 a 96 horas el plazo de detención del artículo 17.2. El cambio de fondo era idéntico en cada par. Donde la interfaz lo permitía, solo se cambió el artículo declarado al 69. "Sin aviso" indica que el programa pasó a la vía ordinaria sin advertir del fallo. En el Tribunal Constitucional se agrupan los avisos sobre un mismo problema. [Ver las pruebas en Lean y el recuento de declaraciones](RESULTS.md#verification).
 
 </details>
 
 ## Reproducir los resultados
 
-La rama `main` contiene el [modelo inicial de los artículos 167 y 168](CE78/Reforma.lean), la fuente y esta comparación. Cada implementación tiene su propia interfaz. Estos comandos se ejecutan desde un clon completo con [la versión fijada de Lean](lean-toolchain) y Lake disponibles. Ejecuta `nix-shell` para entrar en el [entorno Nix](shell.nix).
+La rama `main` guarda el [modelo inicial de los artículos 167 y 168](CE78/Reforma.lean), el texto fuente del BOE y esta comparación. Cada una de las cinco implementaciones define su propia interfaz en Lean. Ejecuta estos comandos desde un clon completo con [la versión fijada de Lean](lean-toolchain) y Lake disponibles, o entra en el [entorno Nix](shell.nix) con `nix-shell`.
 
 ```sh
 lake build
@@ -84,7 +84,7 @@ git archive a269dfd | tar -x -C "$run"
 | `6c9b16d` · Savant | `lake env lean CE78/Coherencia.lean` |
 | `00eedc4` · DeepSeek | `lake exe ce78 consistencia` |
 
-Los comandos `lake env lean` verifican los archivos y pueden terminar sin imprimir nada. Para compilar en remoto, ejecuta [`scripts/boat`](scripts/boat) desde la revisión que quieras comprobar.
+Los comandos `lake env lean` verifican los archivos indicados y pueden terminar sin mostrar ningún mensaje. Para compilar en remoto, ejecuta [`scripts/boat`](scripts/boat) desde la revisión que quieras comprobar.
 
 [base]: https://github.com/Aureliusf/leanformalization-constitution-78/tree/fb1cffba6ff56b86224af5a21fdf80690e09a45b
 [art99]: https://www.boe.es/buscar/act.php?id=BOE-A-1978-31229#a99
