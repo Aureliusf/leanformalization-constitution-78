@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Genera el índice Lean del texto vigente. Con --check sólo comprueba."""
+import argparse
+from collections import Counter, defaultdict
+import json
+from pathlib import Path
+import re
+import subprocess
+
+RAIZ = Path(__file__).resolve().parents[1]
+DESTINO = RAIZ / "CE78" / "Texto"
+TITULOS = [(9, "Preliminar"), (55, "I"), (65, "II"), (96, "III"), (107, "IV"),
+           (116, "V"), (127, "VI"), (136, "VII"), (158, "VIII"), (165, "IX"), (169, "X")]
+CABECERA = "-- Generado por scripts/generar desde scripts/texto. No editar.\n"
+
+
+def texto(*args):
+    return subprocess.check_output([RAIZ / "scripts/texto", *args], encoding="utf-8")
+
+
+def bloques():
+    claves = ["preambulo", *(str(i) for i in range(1, 170)),
+              *(f"da{i}" for i in range(1, 5)), *(f"dt{i}" for i in range(1, 10)), "dd", "df"]
+    ids = [linea.split("\t")[0] for linea in texto("--lista").splitlines()]
+    partes = re.split(r"^== ", texto(*claves), flags=re.M)[1:]
+    for clave, bloque, esperado in zip(claves, partes, ids, strict=True):
+        titulo, *lineas = bloque.strip().splitlines()
+        nombre, fuente = titulo.rsplit("  [", 1)
+        if fuente.split(",")[0] != esperado:
+            raise ValueError(f"Precepto inesperado: {titulo}")
+        apartados = defaultdict(list)
+        base = actual = clave
+        for linea in lineas:
+            if not linea or linea.startswith("[nota BOE]"):
+                continue
+            if m := re.match(r"^(\d+)\.\s", linea):
+                base = actual = f"{clave}.{m[1]}"
+            elif m := re.match(r"^([a-z])\)\s|^(\d+)\.[ªº]\s", linea):
+                actual = f"{base}.{m[1] or m[2]}"
+            apartados[actual].append(linea)
+        if not apartados:
+            raise ValueError(f"Sin texto: {clave}")
+        if clave.isdigit():
+            modulo = "Titulo" + next(t for fin, t in TITULOS if int(clave) <= fin)
+        else:
+            modulo = "Preambulo" if clave == "preambulo" else "Disposiciones"
+        for ref, parrafos in apartados.items():
+            cita = f"Art. {ref}" if clave.isdigit() else nombre + ref[len(clave):]
+            yield modulo, clave, ref, cita, "\n".join(parrafos), fuente[:-1]
+
+
+def mapa():
+    filas = {"preambulo": ("D", "Preámbulo y fórmula de promulgación, fuera del modelo normativo.")}
+    for ruta in sorted((RAIZ / "scripts").glob("cobertura-*.tsv")):
+        espacio = ruta.stem.split("-")[1].capitalize()
+        for linea in ruta.read_text().splitlines():
+            if not linea or linea.startswith("#"):
+                continue
+            ref, tipo, detalle = linea.split("\t")
+            if ref in filas or tipo not in ("F", "D") or not detalle.strip():
+                raise ValueError(f"Fila no válida o duplicada: {linea}")
+            if tipo == "F":
+                nombres = [s.strip() for s in detalle.split(",")]
+                detalle = ", ".join("``" + (n if n.startswith("CE78.") else f"CE78.{espacio}.{n}")
+                                    for n in nombres)
+            filas[ref] = (tipo, detalle)
+    return filas
+
+
+def generar():
+    filas, usadas, estado = mapa(), set(), Counter()
+    modulos = defaultdict(list)
+    claves = set()
+    for modulo, bloque, ref, cita, parrafos, fuente in bloques():
+        if ref in claves:
+            raise ValueError(f"Clave duplicada: {ref}")
+        claves.add(ref)
+        padre = ref
+        while padre not in filas and "." in padre:
+            padre = padre.rsplit(".", 1)[0]
+        if padre not in filas:
+            raise ValueError(f"Falta clasificación: {ref}")
+        usadas.add(padre)
+        tipo, detalle = filas[padre]
+        estado[tipo] += 1
+        if tipo == "F":
+            valor = f".formalizado [{detalle}]"
+        else:
+            valor = ".declarativo " + json.dumps(detalle, ensure_ascii=False)
+        nombre = ("a" if bloque.isdigit() else "") + ref.replace(".", "_")
+        modulos[modulo].append((nombre,
+            f"/-- {cita} [{fuente}]\n\n{parrafos} -/\n"
+            f'def {nombre} : Apartado := ⟨"{bloque}", "{ref}", {valor}⟩\n'))
+    if sobrantes := filas.keys() - usadas:
+        raise ValueError(f"Clasificaciones sin texto: {sorted(sobrantes)}")
+    for modulo, contenido in modulos.items():
+        inicio = f"namespace CE78.Texto.{modulo}"
+        cuerpo = "\n".join(entrada for _, entrada in contenido)
+        nombres = [n for n, _ in contenido]
+        lista = ",\n   ".join(", ".join(nombres[i:i+9]) for i in range(0, len(nombres), 9))
+        yield DESTINO / f"{modulo}.lean", (
+            CABECERA + "import CE78.Modelo\n\n" + inicio + "\n\n" + cuerpo +
+            f"\ndef apartados : List Apartado :=\n  [{lista}]\n\nend CE78.Texto.{modulo}\n")
+    imports = "".join(f"import CE78.Texto.{m}\n" for m in modulos)
+    lista = " ++\n  ".join(m + ".apartados" for m in modulos)
+    yield RAIZ / "CE78/Texto.lean", (
+        CABECERA + imports + "\nnamespace CE78.Texto\n\ndef vigente : List Apartado :=\n  " +
+        lista + "\n\nend CE78.Texto\n")
+    print(f"{len(claves)} entradas: {estado['F']} formalizadas, {estado['D']} declarativas")
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--check", action="store_true")
+    args = cli.parse_args()
+    archivos = dict(generar())
+    if args.check:
+        distintos = [p for p, s in archivos.items() if not p.exists() or p.read_text() != s]
+        distintos += list(set(DESTINO.glob("*.lean")) - archivos.keys())
+        if distintos:
+            raise SystemExit(f"Índice desactualizado: {distintos}")
+    else:
+        DESTINO.mkdir(exist_ok=True)
+        for ruta, contenido in archivos.items():
+            ruta.write_text(contenido)
+
+
+if __name__ == "__main__":
+    main()

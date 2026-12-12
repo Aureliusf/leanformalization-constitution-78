@@ -1,0 +1,138 @@
+66.1	F	Camara, titular
+66.2	F	titular
+66.3	F	Reglas.inviolabilidadCortes
+67.1	F	mandatoValido
+67.2	F	mandatoValido
+67.3	F	quorum, Garantias.reunion
+68.1	F	congresoValido, sufragio
+68.2	F	repartoCongreso
+68.3	F	repartoCongreso
+68.4	F	mandatoTerminado
+68.5	F	elector, Garantias.votoExterior
+68.6	F	calendarioCongreso
+69.1	F	titular
+69.2	F	senado, sufragio, Reglas.reserva
+69.3	F	senadoresIsla, senado
+69.4	F	senado
+69.5	F	senadoresAutonomicos, designacion, senado
+69.6	F	mandatoTerminado
+70.1	F	incompatible, mandatoValido
+70.1.a	F	Cargo.tribunalConstitucional, incompatible, mandatoValido
+70.1.b	F	Cargo.altoCargoDeterminado, incompatible, mandatoValido
+70.1.c	F	Cargo.defensorPueblo, incompatible, mandatoValido
+70.1.d	F	Cargo.magistradoJuezFiscal, incompatible, mandatoValido
+70.1.e	F	Cargo.militarProfesionalOSeguridad, incompatible, mandatoValido
+70.1.f	F	Cargo.juntaElectoral, incompatible, mandatoValido
+70.2	F	titular
+71.1	F	permitido71
+71.2	F	permitido71
+71.3	F	titular
+71.4	F	titular
+72.1	F	titular, votacionFinal
+72.2	F	titular, reglamentoConjunto
+72.3	F	titular
+73.1	F	sesionPermitida
+73.2	F	sesionPermitida
+74.1	F	titular, Garantias.sesionConjunta
+74.2	F	decisionAprobada
+75.1	F	enComisionPermanente
+75.2	F	enComisionPermanente
+75.3	F	enComisionPermanente
+76.1	F	investigacion
+76.2	F	investigacion, Reglas.reserva
+77.1	F	peticion
+77.2	F	peticion
+78.1	F	permanenteValida
+78.2	F	titular, sesionPermitida, sustitucion, Garantias.custodiaPermanente
+78.3	F	sustitucion
+78.4	F	permanenteValida
+79.1	F	quorum
+79.2	F	acuerdo
+79.3	F	quorum
+80	F	plenoPublico
+81.1	F	reservaOrganica
+81.2	F	votacionFinal
+82.1	F	puedeDictarDecretoLegislativo
+82.2	F	Delegacion, puedeDictarDecretoLegislativo
+82.3	F	puedeDictarDecretoLegislativo
+82.4	F	puedeDictarDecretoLegislativo
+82.5	F	puedeDictarDecretoLegislativo
+82.6	F	puedeDictarDecretoLegislativo
+83	F	puedeDictarDecretoLegislativo
+84	F	oposicionDelegacion
+85	F	titular, puedeDictarDecretoLegislativo
+86.1	F	cabeDecretoLey
+86.2	F	controlDecretoLey
+86.3	F	proyectoUrgente
+87.1	F	iniciativaInstitucional
+87.2	F	iniciativaInstitucional
+87.3	F	iniciativaLegislativa, Reglas.reserva
+88	F	titular, tramite
+89.1	F	tramite
+89.2	F	tramite
+90.1	F	titular, paraSancion
+90.2	F	enPlazoSenado, levantaVeto, paraSancion
+90.3	F	enPlazoSenado
+91	F	titular, sancion
+92.1	F	consulta
+92.2	F	titular, consulta
+92.3	F	Reglas.reserva
+93	F	celebrarTratado, intervencionTratado, Reglas.reserva
+94.1	F	viaTratado, decisionAprobada
+94.1.a	F	Tratado.politico, viaTratado, decisionAprobada
+94.1.b	F	Tratado.militar, viaTratado, decisionAprobada
+94.1.c	F	Tratado.integridadTerritorial, Tratado.derechosDeberesTituloI, viaTratado, decisionAprobada
+94.1.d	F	Tratado.obligacionesFinancieras, viaTratado, decisionAprobada
+94.1.e	F	Tratado.alteraLey, Tratado.requiereLegislacion, viaTratado, decisionAprobada
+94.2	F	viaTratado
+95.1	F	celebrarTratado
+95.2	F	intervencionTratado, titular
+96.1	F	incorporado, cambioTratado
+96.2	F	viaTratado
+97	F	titular
+98.1	F	composicionGobierno
+98.2	F	titular
+98.3	F	actividadCompatible
+98.4	F	Reglas.reserva
+99.1	F	titular, candidatura
+99.2	F	candidatura
+99.3	F	investidura, titular
+99.4	F	investidura, procesoInvestidura
+99.5	F	resolverInvestidura, puedeDisolver, titular, procesoInvestidura
+100	F	cambioMinistro, titular
+101.1	F	enFunciones
+101.2	F	enFunciones
+102.1	F	causaGobierno, titular
+102.2	F	causaGobierno
+102.3	F	causaGobierno
+103.1	D	Principios de actuación administrativa sin procedimiento o umbral determinado.
+103.2	F	Reglas.reserva
+103.3	F	accesoFuncionPublica, Reglas.reserva
+104.1	F	titular
+104.2	F	Reglas.reserva
+105	F	audiencia, accesoArchivos, Reglas.reserva
+106.1	F	titular
+106.2	F	indemnizacion
+107	F	titular, Reglas.reserva
+108	F	titular
+109	F	controlParlamentario
+110.1	F	controlParlamentario
+110.2	F	intervencionGobierno
+111.1	F	debateControl
+111.2	F	debateControl
+112	F	titular, cuestionConfianza
+113.1	F	censura
+113.2	F	censura
+113.3	F	censura, cabeAlternativa
+113.4	F	censura
+114.1	F	cuestionConfianza
+114.2	F	censura, titular
+115.1	F	titular, puedeDisolver
+115.2	F	puedeDisolver
+115.3	F	puedeDisolver
+116.1	F	Reglas.reserva
+116.2	F	declaracionValida, prorroga, titular
+116.3	F	declaracionValida, prorroga, titular
+116.4	F	declaracionValida, titular
+116.5	F	sustitucion, puedeDisolver, continuidadEstado
+116.6	F	continuidadEstado

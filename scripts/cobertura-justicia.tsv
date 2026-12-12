@@ -1,0 +1,38 @@
+117.1	F	administraJusticia, PoderJudicial.estatuto
+117.2	F	medidaPermitida
+117.3	F	autorizada
+117.4	F	autorizada
+117.5	F	autorizada
+117.6	F	autorizada
+118	F	garantias
+119	F	garantias
+120.1	F	garantias
+120.2	D	La oralidad predominante no se cuantifica en el texto.
+120.3	F	garantias
+121	F	garantias
+122.1	F	reserva, PoderJudicial.cuerpoUnico
+122.2	F	PoderJudicial.gobierno, reserva
+122.3	F	Reglas.consejo, Reglas.presidenteConsejoEsPresidenteTS, vocalElegible, propuesta, completa, composicionValida
+123.1	F	superior
+123.2	F	nombramiento
+124.1	F	actuacionFiscal, PoderJudicial.misiones
+124.2	F	actuacionFiscal, PoderJudicial.exigeOrganosPropios
+124.3	F	reserva
+124.4	F	nombramiento
+125	F	participa, reserva
+126	F	PoderJudicial.policiaJudicial
+127	F	incompatible, reserva
+159.1	F	Reglas.tribunal, propuesta, completa, composicionValida
+159.2	F	elegibleTC
+159.3	F	renovacion
+159.4	F	incompatibleTC
+159.5	F	Reglas.estatutoTC
+160	F	nombramiento, Reglas.presidenciaTC
+161.1	F	competencia, admite
+161.1.a	F	competencia, efectosSentencia
+161.2	F	efecto, Reglas.plazoSuspension
+162	F	legitimado, admite
+162.2	F	reserva, legitimado
+163	F	efecto, reserva
+164	F	efectosSentencia
+165	F	reserva

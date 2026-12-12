@@ -26,9 +26,8 @@ proofs. It does three things:
 
 ## Architecture
 
-Comparing amendments forces one design choice: **the constitution is data, not
-a set of hard-coded definitions.** The seed module hard-codes `protegido` as a
-function; an amendment to art. 168 could not change it. Instead:
+The checker represents **the constitution as data**. The reform procedure
+reads the protection list from the constitution being evaluated.
 
 - `Constitucion` is a Lean structure holding every formalized rule as a value
   (Congress size range, protected parts under art. 168, majority thresholds,
@@ -73,13 +72,17 @@ TC case law, earlier wordings, the preamble's values.
 
 ## Phases
 
+The implementation covers F0 through F6. See [README.md](README.md) for
+commands, coverage units and interpretation boundaries. The checked index
+also includes the preliminary title, Title VII and all closing provisions.
+
 - **F0, done.** Lean 4.36.0 via Nix and elan, Lake project `CE78`, BOE text
   vendored, seed module `CE78/Reforma.lean` (arts. 167–168), Boat CI and
   remote builds.
 - **F1. Data model and skeleton.** Generator from the BOE XML to one Lean
   module per Título, each apartado with its text as a docstring and a status
   (`formalizado`, `declarativo`, `pendiente`). Define `Constitucion`,
-  `Enmienda` and the invariant type. Move the seed module onto them.
+  `Enmienda` and the invariant type. The seed queries now use the amendable rules.
 - **F2. Checker MVP.** `lake exe ce78 comprobar` on Título X. Test amendments:
   add art. 14 to the art. 168 list (ordinary procedure, flips
   `art14_ordinario`); amend art. 168 itself (ordinary procedure, flags the
