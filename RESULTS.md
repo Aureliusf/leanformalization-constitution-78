@@ -2,15 +2,15 @@
 
 [English overview](README.md) · [Resumen en español](README.es.md)
 
-The entries below use the Spanish terminology of each run. Links open the exact revision tested. The same question can appear in multiple runs. A checked quotation, a counterexample and a proof about all valid inputs support different claims.
+The entries below keep each run's Spanish terminology and open the exact revision tested. The same legal question can show up in several runs. A checked quotation, a concrete counterexample and a proof over all valid inputs support different claims, and none of them settles what courts would decide.
 
-Cada enlace apunta a la revisión analizada. Una cita verificada acredita la presencia de unas palabras en el texto. Un contraejemplo muestra un caso concreto. Un teorema general establece qué se sigue de sus hipótesis. Las listas se solapan y no deben sumarse como si fueran defectos jurídicos independientes.
+Cada enlace abre la revisión exacta analizada. Una cita verificada acredita que unas palabras figuran en el texto. Un contraejemplo muestra un caso concreto. Un teorema general demuestra qué se sigue de sus hipótesis. Las listas se solapan y no deben sumarse como defectos jurídicos independientes ni leerse como una clasificación de modelos.
 
 [GPT-6.3-Astra](#astra) · [Fable 5.2](#fable) · [Savant 1.4](#savant) · [Kimi K3.1 Pro](#kimi) · [DeepSeek V4.1 Flash 1017](#deepseek)
 
 ## Astra
 
-Los 15 resultados de `lake exe ce78 tensiones` tienen un enunciado y una prueba. La tabla resume la condición que interesa revisar en cada caso.
+Cada uno de los 15 resultados de `lake exe ce78 tensiones` incluye un enunciado y una demostración. La tabla resume en qué condiciones se cumple cada uno.
 
 | Artículos | Resultado del modelo | Prueba |
 |---|---|---|
@@ -18,7 +18,7 @@ Los 15 resultados de `lake exe ce78 tensiones` tienen un enunciado y una prueba.
 | 116.5, 168.1 y 169 | Si se admite aprobar el principio de revisión durante un estado declarado tras la iniciativa, no cabe cumplir simultáneamente el mandato y la prohibición de disolver. | [`conflicto168`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Disolucion.lean#L116) |
 | 115.3 y 168.1 | Sin estado excepcional, la disolución antes del año plantea un conflicto si la limitación anual se aplica también a la revisión constitucional. | [`conflicto_anual_iff`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Disolucion.lean#L130) |
 | 99.1 a 99.5 | El plazo que comienza con la primera votación no limita por sí solo la espera desde la renovación del Congreso. | [`sin_cota_desde_renovacion`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Contrastes.lean#L190) |
-| 99.3 a 99.5 | Con 47 horas de margen, ningún resultado de la segunda votación permite completar la investidura a tiempo. | [`ultimas_horas`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Contrastes.lean#L201) |
+| 99.3 a 99.5 | Si el plazo de dos meses ya corre y un candidato posterior pierde su primera votación con 47 horas de margen, ningún resultado en la segunda votación completa la investidura a tiempo. | [`ultimas_horas`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Contrastes.lean#L201) |
 | 116.2 y 116.3 | Si la prórroga autorizada de la alarma no hereda el límite inicial, el modelo admite prórrogas de duración arbitraria. | [`alarma_sin_cota`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Contrastes.lean#L216) |
 | 68.1, 122.3 y 159.1 | Si todos los demás votan a favor, un bloque superior a dos quintos impide alcanzar los tres quintos para las propuestas judiciales. | [`bloqueo_judicial_iff`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Contrastes.lean#L94) |
 | 69.2 y 69.3 | Los 17 escaños insulares no son un múltiplo de cuatro. El problema surge al exigir que el reparto insular conserve la cuota provincial. | [`islas_no_reparten_cupo`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Contrastes.lean#L21) |
@@ -30,11 +30,11 @@ Los 15 resultados de `lake exe ce78 tensiones` tienen un enunciado y una prueba.
 | 5, 167 y 168 | En el supuesto de prueba, dos pasos ordinarios permiten un cambio que exigiría la vía agravada si se tramitase de una vez. | [`dos_etapas`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Contrastes.lean#L154) |
 | 167 y 168.1 | Si solo se considera la afección directa, retirar la lista de protección abre la vía ordinaria para cada artículo antes protegido. La revisión total sigue la vía agravada. | [`alcance_doble_reforma`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Contrastes.lean#L164) |
 
-El [recuento de escenarios](https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Tensiones.lean#L44) cruza cuatro situaciones (normalidad, alarma, excepción y sitio), tres intervalos desde la última disolución y dos lecturas del art. 115.3. En 19 de las 24 combinaciones no hay una acción compatible con ambas reglas. Es un recuento de casos definidos por el modelo, sin valor probabilístico.
+El [recuento de escenarios](https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Tensiones.lean#L44) cruza normalidad, alarma, excepción y sitio con tres intervalos desde la última disolución y dos lecturas del artículo 115.3. En 19 de las 24 combinaciones ninguna acción cumple ambas reglas. Ese recuento solo enumera casos del modelo y no mide probabilidades.
 
 ## Fable
 
-El catálogo reúne 63 observaciones y verifica la literalidad de 207 citas. En 44 casos la conclusión se etiqueta como **lectura**. De los 19 marcados como Lean, 10 se apoyan en la comprobación de las **citas** y 9 remiten a **teoremas** adicionales. Los títulos reflejan la valoración de la rama. Cada enlace permite leer la objeción a esa interpretación. Estas observaciones se presentan para su revisión jurídica. Para consultar una ficha se puede ejecutar `lake exe ce78 hallazgos <nombre>`.
+El catálogo reúne 63 observaciones y comprueba la literalidad de 207 citas. En 44 casos el apoyo figura como "lectura". De los 19 marcados como Lean, 10 se apoyan en "citas" y 9 remiten a "teoremas" adicionales. Los títulos conservan la redacción de la rama, y cada enlace abre la objeción contra esa lectura. Son notas para revisión jurídica. Para consultar una ficha concreta, ejecuta `lake exe ce78 hallazgos <nombre>`.
 
 ### Contradicción
 
@@ -136,7 +136,7 @@ El catálogo reúne 63 observaciones y verifica la literalidad de 207 citas. En 
 
 ## Savant
 
-El archivo de coherencia contiene 108 declaraciones de teoremas en 13 secciones. Incluye consecuencias aritméticas, ejemplos y casos en que la tensión se resuelve. Los enlaces llevan a cada sección completa.
+El archivo de coherencia reúne 108 declaraciones de teoremas en 13 secciones, con consecuencias aritméticas, ejemplos y casos donde la tensión se resuelve. Cada enlace abre la sección completa.
 
 | Sección | Teoremas | Ejemplo de lo que se comprueba |
 |---|---:|---|
@@ -156,7 +156,7 @@ El archivo de coherencia contiene 108 declaraciones de teoremas en 13 secciones.
 
 ## Kimi
 
-Las dos tensiones sobre disolución se tratan de forma distinta. En un caso se evalúan fechas y votaciones. En el otro se toma como hipótesis que el estado excepcional sobreviene después de la iniciativa. Se incluyen también las pruebas que permiten revisar los supuestos de los procedimientos.
+Para el artículo 99.5, Kimi evalúa fechas y votaciones concretas. Para el 168.1, parte del supuesto de que el estado excepcional comienza después de iniciarse la reforma. La tabla incluye también las pruebas sobre los requisitos de cada procedimiento.
 
 | Resultado | Prueba |
 |---|---|
@@ -169,26 +169,26 @@ Las dos tensiones sobre disolución se tratan de forma distinta. En un caso se e
 | El modelo detecta una votación indebida. | [`investiduraEn_votacion_indebida`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/d3a1feca4e1716ff761f7f348f2b4ef2d68fa7e7/CE78/Gobierno.lean#L1312) |
 | El Gobierno continúa en funciones en el supuesto del art. 101.2. | [`continuidad_gobierno`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/d3a1feca4e1716ff761f7f348f2b4ef2d68fa7e7/CE78/Gobierno.lean#L1374) |
 | La censura constructiva garantiza un candidato. | [`censura_constructiva`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/d3a1feca4e1716ff761f7f348f2b4ef2d68fa7e7/CE78/Gobierno.lean#L1882) |
-| Se comprueba el plazo de presentación de mociones alternativas. | [`alternativa_tardia`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/d3a1feca4e1716ff761f7f348f2b4ef2d68fa7e7/CE78/Gobierno.lean#L1863) |
-| Se comprueba el intervalo entre disoluciones a propuesta del presidente. | [`disoluciones_separadas`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/d3a1feca4e1716ff761f7f348f2b4ef2d68fa7e7/CE78/Gobierno.lean#L2049) |
-| Se acota la duración del estado de excepción. | [`excepcion_vigente_acotada`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/d3a1feca4e1716ff761f7f348f2b4ef2d68fa7e7/CE78/Gobierno.lean#L2515) |
-| Se comprueba la autorización para prorrogar la alarma. | [`alarma_prorroga_autorizada`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/d3a1feca4e1716ff761f7f348f2b4ef2d68fa7e7/CE78/Gobierno.lean#L2524) |
-| Se comprueban los requisitos del estado de sitio. | [`sitio_vigente`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/d3a1feca4e1716ff761f7f348f2b4ef2d68fa7e7/CE78/Gobierno.lean#L2540) |
+| Comprueba el plazo de presentación de mociones alternativas. | [`alternativa_tardia`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/d3a1feca4e1716ff761f7f348f2b4ef2d68fa7e7/CE78/Gobierno.lean#L1863) |
+| Comprueba el intervalo entre disoluciones a propuesta del presidente. | [`disoluciones_separadas`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/d3a1feca4e1716ff761f7f348f2b4ef2d68fa7e7/CE78/Gobierno.lean#L2049) |
+| Acota la duración del estado de excepción. | [`excepcion_vigente_acotada`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/d3a1feca4e1716ff761f7f348f2b4ef2d68fa7e7/CE78/Gobierno.lean#L2515) |
+| Comprueba la autorización para prorrogar la alarma. | [`alarma_prorroga_autorizada`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/d3a1feca4e1716ff761f7f348f2b4ef2d68fa7e7/CE78/Gobierno.lean#L2524) |
+| Comprueba los requisitos del estado de sitio. | [`sitio_vigente`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/d3a1feca4e1716ff761f7f348f2b4ef2d68fa7e7/CE78/Gobierno.lean#L2540) |
 
 ## DeepSeek
 
-Los 22 controles registrados pasan sobre el texto modelado. La [prueba conjunta](https://github.com/Aureliusf/leanformalization-constitution-78/blob/00eedc43acf276d0b6824c6ad7cf2a4a9e63defa/CE78/Consistencia.lean#L206) se limita a esos controles. Por ejemplo, comprobar las mayorías de investidura no determina si se puede ejecutar la disolución durante una alarma.
+Los 22 controles registrados pasan sobre el texto modelado. La [prueba conjunta](https://github.com/Aureliusf/leanformalization-constitution-78/blob/00eedc43acf276d0b6824c6ad7cf2a4a9e63defa/CE78/Consistencia.lean#L206) cubre solo esos controles. Comprobar las mayorías de investidura, por ejemplo, no determina si cabe disolver el Congreso durante un estado de alarma.
 
 | Control | Propiedad comprobada |
 |---|---|
 | [`suspension_55_excepcion`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/00eedc43acf276d0b6824c6ad7cf2a4a9e63defa/CE78/Consistencia.lean#L131) | Art. 55.1 · en excepción solo se suspenden los artículos enumerados. |
 | [`suspension_55_sitio`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/00eedc43acf276d0b6824c6ad7cf2a4a9e63defa/CE78/Consistencia.lean#L134) | Art. 55.1 · en sitio solo se suspenden los artículos enumerados. |
 | [`suspension_55_alarma`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/00eedc43acf276d0b6824c6ad7cf2a4a9e63defa/CE78/Consistencia.lean#L137) | Art. 55.1 · la alarma no suspende ningún derecho. |
-| [`seccion_primera_amparo`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/00eedc43acf276d0b6824c6ad7cf2a4a9e63defa/CE78/Consistencia.lean#L140) | Arts. 15–29 y 53.2 · todos los derechos de la Sección 1.ª tienen amparo. |
-| [`principios_sin_amparo`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/00eedc43acf276d0b6824c6ad7cf2a4a9e63defa/CE78/Consistencia.lean#L143) | Arts. 39–52 y 53.3 · los principios rectores no abren amparo. |
+| [`seccion_primera_amparo`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/00eedc43acf276d0b6824c6ad7cf2a4a9e63defa/CE78/Consistencia.lean#L140) | Arts. 15 a 29 y 53.2 · todos los derechos de la Sección 1.ª tienen amparo. |
+| [`principios_sin_amparo`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/00eedc43acf276d0b6824c6ad7cf2a4a9e63defa/CE78/Consistencia.lean#L143) | Arts. 39 a 52 y 53.3 · los principios rectores no abren amparo. |
 | [`amparo_solo_fundamentales`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/00eedc43acf276d0b6824c6ad7cf2a4a9e63defa/CE78/Consistencia.lean#L146) | Art. 53.2 · el amparo se limita a los fundamentales y al art. 30. |
 | [`reserva_organica`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/00eedc43acf276d0b6824c6ad7cf2a4a9e63defa/CE78/Consistencia.lean#L149) | Art. 81.1 · la reserva de ley orgánica coincide con los fundamentales. |
-| [`proteccion_168`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/00eedc43acf276d0b6824c6ad7cf2a4a9e63defa/CE78/Consistencia.lean#L152) | Art. 168.1 · las partes protegidas son exactamente 1–9, 15–29 y 56–65. |
+| [`proteccion_168`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/00eedc43acf276d0b6824c6ad7cf2a4a9e63defa/CE78/Consistencia.lean#L152) | Art. 168.1 · las partes protegidas son exactamente 1 a 9, 15 a 29 y 56 a 65. |
 | [`edades`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/00eedc43acf276d0b6824c6ad7cf2a4a9e63defa/CE78/Consistencia.lean#L155) | Arts. 12 y 68.5 · mayoría de edad y edad de voto coinciden. |
 | [`tc_compone`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/00eedc43acf276d0b6824c6ad7cf2a4a9e63defa/CE78/Consistencia.lean#L158) | Art. 159.1 · los cupos del Tribunal Constitucional suman sus miembros. |
 | [`cgpj_compone`](https://github.com/Aureliusf/leanformalization-constitution-78/blob/00eedc43acf276d0b6824c6ad7cf2a4a9e63defa/CE78/Consistencia.lean#L161) | Art. 122.3 · los cupos del CGPJ suman sus vocales. |
@@ -208,9 +208,9 @@ Los 22 controles registrados pasan sobre el texto modelado. La [prueba conjunta]
 
 [English comparison](README.md#five-implementations) · [Comparación en español](README.es.md#cinco-implementaciones)
 
-The test inputs below exercise the software. They carry no policy recommendation. Run each block against its own revision after `lake build`. Save the block as `Probe.lean` in that checkout and run `lake env lean Probe.lean`. To reproduce the last column, append the shared axiom audit to the same file.
+These synthetic edits test the checkers and propose no constitutional change. Run each block against its own revision after `lake build`. Save the block as `Probe.lean` in that checkout and run `lake env lean Probe.lean`. To reproduce the last column, append the shared axiom audit to the same file.
 
-Estas pruebas evalúan el programa con datos ficticios. Tras compilar la revisión indicada, guarda su bloque en `Probe.lean` y ejecuta `lake env lean Probe.lean`. Para reproducir la última columna, añade al mismo archivo la auditoría de axiomas que figura al final.
+Estas pruebas usan datos ficticios para evaluar los programas y no proponen ningún cambio constitucional. Tras compilar la revisión indicada, guarda su bloque en `Probe.lean` y ejecuta `lake env lean Probe.lean`. Para reproducir la última columna, añade al mismo archivo la auditoría común de axiomas que figura al final.
 
 | Run | Named theorems · Teoremas | Examples · Ejemplos | Audited declarations · Declaraciones auditadas |
 |---|---:|---:|---:|
@@ -220,9 +220,9 @@ Estas pruebas evalúan el programa con datos ficticios. Tras compilar la revisi�
 | Savant 1.4 | 422 | 1 | 823 |
 | DeepSeek V4.1 Flash 1017 | 237 | 0 | 1,027 |
 
-The source count covers `theorem` declarations (including private helpers) and `example` blocks in `CE78/` outside `Texto*`. The audit checks non-internal theorem declarations in the imported `CE78` namespace, including compiler-generated results. Every dependency found was among `propext`, `Quot.sound` and `Classical.choice`. These counts do not measure legal completeness.
+The source count covers `theorem` declarations, including private helpers, and `example` blocks in `CE78/` outside `Texto*`. The audit checks every non-internal theorem declaration in the imported `CE78` namespace, including compiler-generated results. Every dependency stayed within `propext`, `Quot.sound` and `Classical.choice`. These counts do not measure legal completeness.
 
-El recuento de código incluye teoremas privados y ejemplos de `CE78/`, salvo los módulos `Texto*`. La auditoría abarca las declaraciones de teoremas no internas del espacio de nombres `CE78` importado, incluidas las que genera el compilador. Ninguna necesitó axiomas fuera de los tres indicados. Las cifras no miden la exhaustividad jurídica.
+El recuento de código incluye los teoremas, también los privados, y los ejemplos de `CE78/` salvo los módulos `Texto*`. La auditoría revisa todas las declaraciones de teoremas no internas del espacio de nombres `CE78` importado, incluidas las que genera el compilador. Ninguna necesitó axiomas fuera de `propext`, `Quot.sound` y `Classical.choice`. Estas cifras no miden la exhaustividad jurídica.
 
 <details>
 <summary>Astra · a269dfd</summary>

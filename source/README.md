@@ -10,11 +10,12 @@ curl -H 'Accept: application/xml' \
 
 sha256 `f4cf08f1255614b88bcb848ad72faf41e3a10c0b7cbd4dcb98a8198cb2e9048a`
 
-Contents: preamble, 169 articles, 4 additional, 9 transitional, 1 derogating
-and 1 final provision (184 `precepto` blocks under 24 headings).
+The file holds the preamble, 169 articles, 4 additional, 9 transitional, 1
+derogating and 1 final provision, organized into 184 `precepto` blocks under
+24 headings.
 
 Each `<bloque>` holds one `<version>` per wording in force over time. Four
-reformed articles carry two versions:
+reformed articles carry two versions.
 
 | Article | Reform | In force from |
 |---|---|---|
@@ -23,5 +24,5 @@ reformed articles carry two versions:
 | 49 | BOE-A-2024-3099 | 2024-02-17 |
 | 69 | BOE-A-2026-10881 | 2026-05-20 |
 
-Official legal texts are excluded from copyright under art. 13 of the Ley de
-Propiedad Intelectual.
+Article 13 of the Ley de Propiedad Intelectual excludes official legal texts
+from copyright.
