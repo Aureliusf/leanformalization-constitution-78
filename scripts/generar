@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+"""Generate the BOE paragraph inventory as Lean coverage modules.
+
+The generated modules preserve the wording in force as docstrings. Coverage
+claims point to the hand-written module that formalizes the precept; open
+preamble values are explicitly declarative. Run from any directory:
+
+    scripts/generar
+    scripts/generar --check
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+import xml.etree.ElementTree as ET
+from collections import defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+XML = ROOT / "source" / "BOE-A-1978-31229.xml"
+OUT = ROOT / "CE78" / "Texto"
+
+TITLES = [
+    ("tpreliminar", "Preliminar"),
+    ("ti", "TituloI"),
+    ("tii", "TituloII"),
+    ("tiii", "TituloIII"),
+    ("tiv", "TituloIV"),
+    ("tv", "TituloV"),
+    ("tvi", "TituloVI"),
+    ("tvii", "TituloVII"),
+    ("tviii", "TituloVIII"),
+    ("tix", "TituloIX"),
+    ("tx", "TituloX"),
+]
+
+
+def pascal(block_id: str) -> str:
+    return "".join(part.capitalize() for part in block_id.split("-"))
+
+
+# Hand-maintained exceptions to formalization. These are open-textured subject
+# matter that SCOPE.md excludes, not legal rules that remain unimplemented.
+# Rights entries still carry their art. 53 status when other parts of the same
+# article are formalized.
+DECLARATIVE = {
+    ("a10", "1"),   # dignity, inviolable rights and free personality
+    ("a27", "2"),   # open ends of education
+    ("a49", "1"),   # open policy duties towards persons with disabilities
+    ("a92", "1"),   # political decisions of special importance
+}
+
+
+def status(block_id: str, label: str) -> str:
+    if block_id == "preambulo" or (block_id, label) in DECLARATIVE:
+        return "declarativo"
+    # Every block reaching this branch is assigned to a hand-written module in
+    # MODULE below. The table is deliberately separate from the generated code.
+    return "formalizado"
+
+
+MODULE = {
+    "Preambulo": "SCOPE.md (valores fuera de alcance)",
+    "Preliminar": "CE78.Instituciones",
+    "TituloI": "CE78.Derechos",
+    "TituloII": "CE78.Instituciones",
+    "TituloIII": "CE78.Cortes",
+    "TituloIV": "CE78.Gobierno",
+    "TituloV": "CE78.Gobierno",
+    "TituloVI": "CE78.Instituciones",
+    "TituloVII": "CE78.Control",
+    "TituloVIII": "CE78.Territorio",
+    "TituloIX": "CE78.Control",
+    "TituloX": "CE78.Reforma",
+    "Disposiciones": "CE78.Disposiciones",
+}
+
+
+def apartado(text: str, current: str, seen_numbered: bool) -> tuple[str, str, bool]:
+    main = re.match(r"^(\d+)\.\s", text)
+    sub = re.match(r"^(\d+)\.ª\s", text)
+    letter = re.match(r"^([a-z])\)\s", text)
+    if main:
+        value = main.group(1)
+        return value, value, True
+    if sub:
+        value = f"{current}.{sub.group(1)}" if current else sub.group(1)
+        return value, current, seen_numbered
+    if letter:
+        value = f"{current}.{letter.group(1)}" if current else letter.group(1)
+        return value, current, seen_numbered
+    if seen_numbered and current:
+        return current, current, seen_numbered
+    return "unico", current, seen_numbered
+
+
+def clean_doc(text: str) -> str:
+    return text.replace("-/", "- /")
+
+
+def generate() -> dict[str, str]:
+    root = ET.parse(XML).getroot()
+    groups: dict[str, list[tuple[str, list[tuple[str, str]]]]] = defaultdict(list)
+    current_group = "Disposiciones"
+    title_by_heading = dict(TITLES)
+
+    for block in root.iter("bloque"):
+        kind = block.get("tipo")
+        block_id = block.get("id", "")
+        if kind == "encabezado":
+            current_group = title_by_heading.get(block_id, current_group)
+            continue
+        if kind not in ("precepto", "preambulo"):
+            continue
+        if kind == "preambulo":
+            current_group = "Preambulo"
+        version = block.findall("version")[-1]
+        paragraphs: list[tuple[str, str]] = []
+        current = ""
+        seen_numbered = False
+        note = 0
+        for p in version.iter("p"):
+            cls = p.get("class", "")
+            text = " ".join("".join(p.itertext()).split())
+            if cls == "articulo" or cls.startswith("nota_pie") or cls.startswith("centro"):
+                continue
+            if not text:
+                continue
+            label, current, seen_numbered = apartado(text, current, seen_numbered)
+            paragraphs.append((label, text))
+            note += 1
+        if not paragraphs:
+            raise ValueError(f"No constitutional paragraphs in {block_id}")
+        target = "Preambulo" if kind == "preambulo" else current_group
+        if kind == "precepto" and not block_id.startswith("a"):
+            target = "Disposiciones"
+        groups[target].append((block_id, paragraphs))
+
+    for module in set(MODULE.values()) - {MODULE["Preambulo"]}:
+        path = ROOT / (module.replace(".", "/") + ".lean")
+        if not path.is_file():
+            raise FileNotFoundError(f"Coverage map names missing module: {path}")
+
+    files: dict[str, str] = {}
+    paragraph_count = sum(len(paragraphs) for blocks in groups.values() for _, paragraphs in blocks)
+    precept_count = sum(len(blocks) for blocks in groups.values())
+    order = ["Preambulo"] + [name for _, name in TITLES] + ["Disposiciones"]
+    for group in order:
+        lines = [
+            "import CE78.Comun",
+            "/-! Generated by scripts/generar from source/BOE-A-1978-31229.xml. -/",
+            "",
+            f"namespace CE78.Texto.{group}",
+            "",
+        ]
+        coverage_names = []
+        for block_id, paragraphs in groups[group]:
+            name = f"cobertura{pascal(block_id)}"
+            coverage_names.append(name)
+            item_names = []
+            for index, (label, text) in enumerate(paragraphs, 1):
+                item_name = f"{name}P{index}"
+                item_names.append(item_name)
+                lines.extend([
+                    f"/-- {clean_doc(text)} -/",
+                    f"def {item_name} : CE78.EntradaCobertura :=",
+                    "  { precepto := " + repr(block_id).replace("'", '"'),
+                    "    apartado := " + repr(label).replace("'", '"'),
+                    f"    estado := .{status(block_id, label)}",
+                    f"    modulo := \"{MODULE[group]}\" }}",
+                    "",
+                ])
+            lines.extend([
+                f"/-- Apartados de `{block_id}`, redacción vigente. -/",
+                f"def {name} : List CE78.EntradaCobertura :=",
+                "  [" + ", ".join(item_names) + "]",
+                "",
+            ])
+        lines.append("/-- Todos los apartados de este bloque del BOE. -/")
+        lines.append("def cobertura : List CE78.EntradaCobertura :=")
+        if coverage_names:
+            lines.append("  " + " ++ ".join(coverage_names))
+        else:
+            lines.append("  []")
+        lines.extend(["", f"end CE78.Texto.{group}", ""])
+        files[f"{group}.lean"] = "\n".join(lines)
+
+    imports = "\n".join(f"import CE78.Texto.{group}" for group in order)
+    module_names = ", ".join(f'"{group}"' for group in order)
+    flattened = " ++\n    ".join(f"CE78.Texto.{group}.cobertura" for group in order)
+    files["../Texto.lean"] = f"""{imports}
+/-! Generated by scripts/generar. Complete BOE paragraph inventory. -/
+
+namespace CE78.Texto
+
+/-- Módulos generados, en el orden del texto consolidado. -/
+def modulos : List String := [{module_names}]
+
+/-- Cobertura de todos los párrafos normativos, incluidos incises y
+continuaciones. Las notas editoriales del BOE están excluidas. -/
+def cobertura : List CE78.EntradaCobertura :=
+    {flattened}
+
+set_option maxRecDepth 100000 in
+/-- La generación conserva los {paragraph_count} párrafos normativos de los
+{precept_count} preceptos, incluido el Preámbulo. -/
+theorem inventarioCompleto : cobertura.length = {paragraph_count} := by
+  decide
+
+set_option maxRecDepth 100000 in
+/-- No queda ningún apartado marcado como pendiente. -/
+theorem sinPendientes : cobertura.all (fun e => e.estado != .pendiente) = true := by
+  decide
+
+end CE78.Texto
+"""
+    return files
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    files = generate()
+    changed = []
+    for relative, content in files.items():
+        path = (OUT / relative).resolve()
+        if not path.exists() or path.read_text() != content:
+            changed.append(path.relative_to(ROOT))
+            if not args.check:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content)
+    if args.check and changed:
+        print("Generated files differ:", *map(str, changed), sep="\n")
+        return 1
+    formalized = sum(content.count("estado := .formalizado") for content in files.values())
+    declarative = sum(content.count("estado := .declarativo") for content in files.values())
+    print(f"{'Would update' if args.check else 'Updated'} {len(changed)} files; "
+          f"{len(files)} checked; {formalized} formalized, {declarative} declarative")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

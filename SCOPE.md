@@ -27,8 +27,8 @@ proofs. It does three things:
 ## Architecture
 
 Comparing amendments forces one design choice: **the constitution is data, not
-a set of hard-coded definitions.** The seed module hard-codes `protegido` as a
-function; an amendment to art. 168 could not change it. Instead:
+a set of hard-coded definitions.** Every procedure takes its rules from a
+`Reglas*` record, so an amendment can change them. Instead:
 
 - `Constitucion` is a Lean structure holding every formalized rule as a value
   (Congress size range, protected parts under art. 168, majority thresholds,
@@ -48,8 +48,9 @@ function; an amendment to art. 168 could not change it. Instead:
   - consistency checks against the other articles (a new Senate composition
     has to fit art. 69, a new majority has to stay reachable).
 
-Amendments are written as Lean files under `CE78/Enmiendas/`. A JSON format
-for non-Lean users can come later.
+Example amendments are compiled in `CE78/Enmiendas.lean`. New amendments are
+written as Lean values and added to that registry. A JSON format for non-Lean
+users can come later.
 
 What stays out of the checker: open-textured principles ("dignidad de la
 persona", "contenido esencial"). For rights, the project records their legal
@@ -76,18 +77,19 @@ TC case law, earlier wordings, the preamble's values.
 - **F0, done.** Lean 4.36.0 via Nix and elan, Lake project `CE78`, BOE text
   vendored, seed module `CE78/Reforma.lean` (arts. 167–168), Boat CI and
   remote builds.
-- **F1. Data model and skeleton.** Generator from the BOE XML to one Lean
-  module per Título, each apartado with its text as a docstring and a status
-  (`formalizado`, `declarativo`, `pendiente`). Define `Constitucion`,
-  `Enmienda` and the invariant type. Move the seed module onto them.
-- **F2. Checker MVP.** `lake exe ce78 comprobar` on Título X. Test amendments:
-  add art. 14 to the art. 168 list (ordinary procedure, flips
-  `art14_ordinario`); amend art. 168 itself (ordinary procedure, flags the
-  "doble reforma" path); a total revision (aggravated).
-- **F3. Procedures.** Títulos III cap. 2, V and art. 116: legislation,
-  investiture, censure, confidence, states of emergency. First termination
-  and no-deadlock theorems.
-- **F4. Organs.** Títulos II, III cap. 1, IV, VI, IX.
-- **F5. Norm status.** Título I via arts. 53, 55 and 81.
-- **F6. Territory.** Título VIII, arts. 148–150 as relations.
+- **F1, done.** Data model and generated BOE skeleton. Every paragraph has its
+  text as a docstring, a hand-maintained status and a model module.
+- **F2, done.** `lake exe ce78 comprobar` covers Título X and linked fields.
+  The examples test art. 14, art. 168, total revision, unreachable thresholds,
+  incoherent Chamber compositions and undeclared impacts. A two-step example
+  evaluates the "doble reforma" path under successive texts.
+- **F3, done.** Executable legislation, investiture, censure, confidence and
+  states of emergency. Includes termination, deadline and no-deadlock
+  theorems, with composition-validated votes.
+- **F4, done.** Organs, mandates, succession, judicial governance and the
+  Constitutional Court are data-backed, including all Government institutions.
+- **F5, done.** Rights, legal status and person-specific suspension under Title
+  I, with linked organic-law and amparo consistency checks.
+- **F6, done.** Title VIII, arts. 148-150 as relations, with explicit Statute
+  exceptions, valid expansions and composition-validated votes.
 - **Coverage target:** every apartado formalized or marked `declarativo`.

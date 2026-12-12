@@ -1,0 +1,36 @@
+import CE78
+
+#print axioms CE78.Reforma.art1_agravado
+#print axioms CE78.Reforma.art14_ordinario
+#print axioms CE78.Reforma.art168_ordinario
+#print axioms CE78.Reforma.total_agravada
+#print axioms CE78.Reforma.agravado_mono
+#print axioms CE78.Reforma.aprobada167_of_dosTercios
+#print axioms CE78.Disposiciones.fechaLimiteLiteral
+#print axioms CE78.Texto.inventarioCompleto
+#print axioms CE78.Texto.sinPendientes
+#print axioms CE78.identidad_sin_cambios
+#print axioms CE78.identidad_sin_contradicciones
+#print axioms CE78.invariantes_vigentes
+#print axioms CE78.Enmiendas.doble_reforma_ordinaria
+#print axioms CE78.proveenCortes_iff
+#print axioms CE78.regente_por_minoria_apto
+#print axioms CE78.regencia_del_heredero
+#print axioms CE78.sin_refrendo_invalido
+#print axioms CE78.solo_casa_sin_refrendo
+#print axioms CE78.Votacion.tresQuintos_of_dosTercios
+#print axioms CE78.Derechos.Vigente.peticion_militar
+#print axioms CE78.Derechos.Vigente.no_suspendibles
+#print axioms CE78.Derechos.Vigente.detencion_plazo
+#print axioms CE78.Control.superacion_exige_congreso
+#print axioms CE78.Cortes.vigente_invariantes
+#print axioms CE78.Cortes.senado_remite_al_congreso
+#print axioms CE78.Cortes.fecha_imposible_rechazada
+#print axioms CE78.conflictoReformaEstado_descripcion
+#print axioms CE78.tension_art168_1_art116_5
+#print axioms CE78.Reforma.referendum_cero_invalido
+#print axioms CE78.Cortes.decretoLey_convalidacion_diputacion
+#print axioms CE78.medidas155_procede
+#print axioms CE78.ambito_exige_iniciativa
+#print axioms CE78.competencia_reforma_invalida
+#print axioms CE78.Enmiendas.cambio_material_agravado
