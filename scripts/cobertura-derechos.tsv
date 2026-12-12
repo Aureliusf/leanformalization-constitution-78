@@ -1,0 +1,144 @@
+1.1	D	Valores y caracterización del Estado sin presupuesto institucional cuantificable.
+1.2	F	Estado.soberania
+1.3	F	Estado.monarquiaParlamentaria
+2	D	Unidad, autonomía y solidaridad como principios. La organización territorial se concreta en el Título VIII.
+3.1	F	Estado.lenguaOficial, Estado.deberConocimiento, Estado.derechoUso, oficial
+3.2	F	oficial
+3.3	D	El respeto y la protección del patrimonio lingüístico son mandatos abiertos.
+4.1	F	Estado.banderaHorizontal
+4.2	F	exigeAmbasBanderas
+5	F	Estado.capital
+6	F	cumpleDemocracia
+7	F	cumpleDemocracia
+8.1	F	Estado.fuerzasArmadas
+8.2	F	Estado.basesMilitaresOrganicas
+9.1	D	Sujeción general al ordenamiento sin procedimiento específico.
+9.2	D	Mandato de promoción de la igualdad, libertad y participación.
+9.3	F	prohibeRetroactividad
+10.1	D	Fundamento del orden político y la paz social. La dignidad carece aquí de una métrica de decisión.
+10.2	F	Remisiones.internacional
+11.1	F	Remisiones.ley, cabePrivacion
+11.2	F	cabePrivacion
+11.3	F	paisDobleNacionalidad, Remisiones.internacional
+12	F	mayor
+13.1	F	Remisiones.internacional, Remisiones.ley
+13.2	F	titular23
+13.3	F	cabeExtradicion
+13.4	F	Remisiones.ley
+14	F	regimen
+15	F	regimen, excepcionAbolicion, Remisiones.ley
+16	F	regimen
+16.1	F	regimen, Remisiones.ley
+17	F	regimen, suspensionGeneral, Remisiones.ley
+17.2	F	regimen, detencionEnPlazo, suspensionGeneral, suspensionIndividual
+17.3	F	regimen, suspensionGeneral, Remisiones.ley
+18	F	regimen
+18.2	F	regimen, suspensionGeneral, suspensionIndividual, cumpleControlJudicial
+18.3	F	regimen, suspensionGeneral, suspensionIndividual, cumpleControlJudicial
+18.4	F	regimen, Remisiones.ley
+19	F	regimen, suspensionGeneral, Remisiones.ley
+20	F	regimen
+20.1	F	regimen, suspensionGeneral, Remisiones.ley
+20.3	F	regimen, Remisiones.ley
+20.4	F	regimen, Remisiones.ley
+20.5	F	regimen, suspensionGeneral, cumpleControlJudicial
+21	F	regimen, suspensionGeneral
+21.2	F	regimen, suspensionGeneral, exigeComunicacion
+22	F	regimen
+22.2	F	regimen, aplicableAFundaciones
+22.4	F	regimen, aplicableAFundaciones, cumpleControlJudicial
+23	F	regimen, titular23
+24	F	regimen
+24.2	F	regimen, Remisiones.ley
+25	F	regimen
+25.1	F	regimen, Remisiones.ley
+25.2	F	regimen, Remisiones.ley
+26	F	regimen
+27	F	regimen
+27.7	F	regimen, Remisiones.ley
+27.9	F	regimen, Remisiones.ley
+27.10	F	regimen, Remisiones.ley
+28	F	regimen, Remisiones.ley
+28.2	F	regimen, suspensionGeneral, Remisiones.ley
+29	F	regimen, formaPeticion, Remisiones.ley
+30	F	regimen
+30.2	F	regimen, objecion, Remisiones.ley
+30.3	F	cabeServicioCivil
+30.4	F	regimen, Remisiones.ley
+31.1	D	Principios de contribución y justicia tributaria sin tipo ni umbral numérico.
+31.2	D	Criterios de equidad, eficiencia y economía del gasto sin baremo constitucional.
+31.3	F	Remisiones.ley
+32	F	regimen
+32.2	F	regimen, Remisiones.ley
+33	F	regimen
+33.2	F	regimen, Remisiones.ley
+33.3	F	regimen, Remisiones.ley
+34.1	F	regimen, Remisiones.ley
+34.2	F	regimen, aplicableAFundaciones, cumpleControlJudicial
+35	F	regimen
+35.2	F	Remisiones.ley
+36	F	cumpleDemocracia, Remisiones.ley
+37	F	regimen, Remisiones.ley
+37.2	F	regimen, suspensionGeneral, Remisiones.ley
+38	F	regimen
+39	F	regimen, alegableComoPrincipio
+39.2	F	regimen, Remisiones.ley
+39.3	F	regimen, asistenciaExigible
+39.4	F	regimen, Remisiones.internacional
+40	F	regimen, alegableComoPrincipio
+41	F	regimen, alegableComoPrincipio
+42	F	regimen, alegableComoPrincipio
+43	F	regimen, alegableComoPrincipio
+43.2	F	regimen, Remisiones.ley
+44	F	regimen, alegableComoPrincipio
+45	F	regimen, alegableComoPrincipio
+45.3	F	regimen, Remisiones.ley
+46	F	regimen, Remisiones.ley
+47	F	regimen, alegableComoPrincipio
+48	F	regimen, alegableComoPrincipio
+49.1	F	regimen, Remisiones.ley
+49.2	F	regimen, atencionParticular, Remisiones.ley
+50	F	regimen, alegableComoPrincipio
+51	F	regimen, alegableComoPrincipio
+51.2	F	regimen, Remisiones.ley
+51.3	F	regimen, Remisiones.ley
+52	F	regimen, cumpleDemocracia, Remisiones.ley
+53.1	F	regimen, cumpleReserva
+53.2	F	regimen, objecion
+53.3	F	regimen, alegableComoPrincipio
+54	F	supervisionDefensor, Remisiones.leyOrganica
+55.1	F	suspensionGeneral
+55.2	F	suspensionIndividual, responsabilidadPenal, Remisiones.leyOrganica
+56.1	F	Corona.jefeEstado, Corona.atribuciones
+56.2	F	Corona.titulo
+56.3	F	Corona.inviolable, refrendoValido
+57.1	F	Corona.dinastia, precede, sucesion
+57.2	F	dignidadHeredero
+57.3	F	sucesion
+57.4	F	excluido, sucesion
+57.5	F	Corona.abdicacionRenunciaDudasOrganica, sucesion
+58	F	funcionConsorte
+59.1	F	regencia
+59.2	F	regencia
+59.3	F	regencia, colegioValido
+59.4	F	puedeRegir
+59.5	F	Corona.regenciaEnNombreDelRey, colegioValido
+60.1	F	tutela, tutelaCompatible
+60.2	F	tutelaCompatible
+61	F	juramentoSuficiente
+62	F	Corona.atribuciones, actoValido
+62.a	F	Acto.sancionPromulgacion, Corona.atribuciones, actoValido
+62.b	F	Acto.convocatoriaCortes, Acto.disolucionOrdinaria, Acto.disolucion99, Acto.elecciones, Corona.atribuciones, actoValido
+62.c	F	Acto.referendum, Corona.atribuciones, actoValido
+62.d	F	Acto.propuestaPresidente, Acto.nombramientoPresidente, Acto.cesePresidente, Corona.atribuciones, actoValido
+62.e	F	Acto.nombramientoMinistro, Acto.separacionMinistro, Corona.atribuciones, actoValido
+62.f	F	Acto.decretos, Acto.empleos, Acto.honores, Corona.atribuciones, actoValido
+62.g	F	Acto.informacion, Acto.presidenciaConsejo, Corona.atribuciones, actoValido
+62.h	F	Acto.mandoSupremo, Corona.atribuciones, actoValido
+62.i	F	Acto.gracia, Corona.atribuciones, actoValido
+62.j	F	Acto.patronazgo, Corona.atribuciones, actoValido
+63	F	Corona.atribuciones, actoValido
+64.1	F	refrendoValido
+64.2	F	responsable
+65.1	F	Corona.asignacionGlobal, refrendoValido
+65.2	F	actoValido, refrendoValido

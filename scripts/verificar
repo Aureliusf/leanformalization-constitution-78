@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""Comprueba el índice, las pruebas Lean, los axiomas y el ejecutable."""
+from pathlib import Path
+import subprocess
+
+RAIZ = Path(__file__).resolve().parents[1]
+
+
+def ejecutar(*orden, codigo=0):
+    p = subprocess.run(orden, cwd=RAIZ, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8")
+    if p.returncode != codigo:
+        raise SystemExit(f"Falló {orden!r} ({p.returncode})\n{p.stdout}")
+    return p.stdout
+
+
+def probar(*args, contiene, codigo=0):
+    salida = ejecutar(RAIZ / ".lake/build/bin/ce78", *args, codigo=codigo)
+    for esperado in contiene:
+        if esperado not in salida:
+            raise SystemExit(f"Falta {esperado!r} en {args!r}\n{salida}")
+    return salida
+
+
+def main():
+    print(ejecutar("scripts/generar", "--check").strip())
+    subprocess.run(["lake", "build"], cwd=RAIZ, check=True)
+    auditoria = ejecutar("lake", "env", "lean", "scripts/axiomas.lean")
+    print(auditoria.splitlines()[-1])
+    print(probar("comprobar", contiene=["0 fallos", "0 pendientes"]).strip())
+    probar("cobertura", "69.3", contiene=["senadoresIsla"])
+    probar("cobertura", "149.1.32", contiene=["Materia.autorizacionReferendum"])
+    probar("cobertura", "dt9", contiene=["renovacionInicial"])
+    probar("cobertura", "10.1", contiene=["Declarativo"])
+    probar("procedimiento", "14", contiene=["ordinario"])
+    probar("procedimiento", "14", "15", contiene=["agravado"])
+    probar("procedimiento", "170", contiene=["fuera del intervalo"], codigo=2)
+    probar("comprobar", "proteger14", "total", contiene=[
+        "proteger14 · procedimiento ordinario", "Pierde art14_ordinario",
+        "total · procedimiento agravado", "Gana art14_ordinario", "Contradicciones detectadas 0"])
+    probar("comprobar", "dobleReforma", contiene=[
+        "Aviso de doble reforma", "segunda reforma [1]", "Pierde art1_agravado"])
+    for nombre, cita in [
+        ("congresoReducido", "68.1, 162.1.a"), ("sinFormentera", "69.2 a 69.5"),
+        ("justiciaAutonomica", "148.1, 149.1"), ("umbralImposible", "167, 168"),
+        ("tribunalIncompleto", "159.3 y DT 9ª"),
+    ]:
+        informe = probar("comprobar", nombre, contiene=["Pierde "])
+        if cita not in informe.split("Contradicciones detectadas")[-1]:
+            raise SystemExit(f"Falta la contradicción {cita} en {nombre}")
+    print("Pruebas del comprobador superadas.")
+
+
+if __name__ == "__main__":
+    main()
