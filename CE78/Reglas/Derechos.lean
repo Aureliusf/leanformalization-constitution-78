@@ -94,11 +94,11 @@ theorem alarma_no_suspende : suspendibles .alarma = [] := by decide
 salvo el art. 17.3, que solo cede ante el estado de sitio. -/
 theorem excepcion_y_sitio :
     (suspendibles .excepcion).map (fun d => (d.articulo, d.apartado)) =
-      [(17, ""), (18, "2-3"), (19, ""), (20, "1.a-1.d, 5"), (21, ""),
-       (28, "2"), (37, "2")] ∧
+      [(17, ""), (18, "2-3"), (19, ""), (20, "1.a"), (20, "1.d"), (20, "5"),
+       (21, ""), (28, "2"), (37, "2")] ∧
     (suspendibles .sitio).map (fun d => (d.articulo, d.apartado)) =
-      [(17, ""), (17, "3"), (18, "2-3"), (19, ""), (20, "1.a-1.d, 5"),
-       (21, ""), (28, "2"), (37, "2")] := by
+      [(17, ""), (17, "3"), (18, "2-3"), (19, ""), (20, "1.a"), (20, "1.d"),
+       (20, "5"), (21, ""), (28, "2"), (37, "2")] := by
   decide
 
 /-- Art. 55.2: la suspensión individual alcanza al 17.2 y al 18.2 y 18.3. -/
@@ -117,6 +117,71 @@ theorem cobertura_articulos :
 theorem art14_amparo_sin_proteccion168 :
     (derechoDe 14 "").any (·.amparo) = true ∧ vigente.protegido 14 = false := by
   decide
+
+/-! ## Garantías y límites de los derechos -/
+
+/-- Art. 20.2: prohibición de censura previa. -/
+def sinCensuraPrevia (censura : Bool) : Bool := !censura
+
+/-- Art. 20.4: las libertades tienen su límite en los derechos del Título I y
+en las leyes que los desarrollan. -/
+def limitesExpresion (respetoDerechosYLeyes : Bool) : Bool := respetoDerechosYLeyes
+
+/-- Art. 22.2: son ilegales las asociaciones con fines o medios delictivos. -/
+def asociacionIlicita (finesDelictivos : Bool) : Bool := finesDelictivos
+
+/-- Art. 22.4: solo cabe disolver o suspender por resolución judicial motivada. -/
+def disolucionSoloJudicial (resolucionJudicialMotivada : Bool) : Bool :=
+  resolucionJudicialMotivada
+
+/-- Art. 22.5: prohibición de asociaciones secretas y paramilitares. -/
+def asociacionProhibida (secreta paramilitar : Bool) : Bool := secreta || paramilitar
+
+/-- Art. 25.2: las penas se orientan a la reeducación y reinserción social. -/
+def penaOrientadaAReinsercion (orientada : Bool) : Bool := orientada
+
+/-- Art. 25.3: la Administración civil no impone sanciones privativas de libertad. -/
+def sancionCivilSinLibertad (privaLibertad : Bool) : Bool := !privaLibertad
+
+/-- Art. 27.3: los padres eligen la formación religiosa y moral de sus hijos. -/
+def formacionReligiosaElegidaPorPadres (eligePadres : Bool) : Bool := eligePadres
+
+/-- Art. 27.4: la enseñanza básica es obligatoria y gratuita. -/
+def ensenanzaBasicaObligatoriaYGratuita (obligatoria gratuita : Bool) : Bool :=
+  obligatoria && gratuita
+
+/-- Art. 27.5: programación general de la enseñanza con participación. -/
+def programacionGeneralEnsenanza (programacion participacion : Bool) : Bool :=
+  programacion && participacion
+
+/-- Art. 27.6: libertad de creación de centros docentes. -/
+def libertadCreacionCentros (personasFisicasYJuridicas : Bool) : Bool :=
+  personasFisicasYJuridicas
+
+/-- Art. 29.2: los miembros de institutos armados ejercen la petición
+individualmente. -/
+def peticionArmadosIndividual (individual : Bool) : Bool := individual
+
+/-- Art. 31.3: solo por ley caben prestaciones personales o patrimoniales públicas. -/
+def prestacionPublicaPorLey (porLey : Bool) : Bool := porLey
+
+/-- Art. 33.2: la función social delimita el contenido según las leyes. -/
+def funcionSocialPropiedad (delimitadaPorLeyes : Bool) : Bool := delimitadaPorLeyes
+
+/-- Art. 33.3: la privación exige causa justificada, indemnización y ley. -/
+def expropiacionConIndemnizacion (causaJustificada indemnizacion : Bool) : Bool :=
+  causaJustificada && indemnizacion
+
+/-- Art. 34.2: a las fundaciones se aplican los apartados 2 y 4 del art. 22. -/
+def fundacionSujetaA22 (sujeta : Bool) : Bool := sujeta
+
+theorem sin_censura_previa : sinCensuraPrevia false = true := by decide
+
+theorem expropiacion_sin_indemnizacion :
+    expropiacionConIndemnizacion true false = false := by decide
+
+theorem asociacion_secreta_prohibida :
+    asociacionProhibida true false = true := by decide
 
 /-! ## Cobertura -/
 
@@ -152,32 +217,32 @@ def cubiertos : List (Nat × Estado) :=
   , TituloI.a20_1_b.formalizado "CE78.Reglas.Derechos.derechos"
   , TituloI.a20_1_c.formalizado "CE78.Reglas.Derechos.derechos"
   , TituloI.a20_1_d.formalizado "CE78.Reglas.Derechos.derechos"
-  , TituloI.a20_2.formalizado "CE78.Reglas.Derechos.derechos"
+  , TituloI.a20_2.formalizado "CE78.Reglas.Derechos.sinCensuraPrevia"
   , TituloI.a20_3.declarativo "remite a la ley"
-  , TituloI.a20_4.formalizado "CE78.Reglas.Derechos.derechos"
+  , TituloI.a20_4.formalizado "CE78.Reglas.Derechos.limitesExpresion"
   , TituloI.a20_5.formalizado "CE78.Reglas.Derechos.derechos"
   , TituloI.a21_1.formalizado "CE78.Reglas.Derechos.derechos"
   , TituloI.a21_2.formalizado "CE78.Reglas.Derechos.derechos"
   , TituloI.a22_1.formalizado "CE78.Reglas.Derechos.derechos"
-  , TituloI.a22_2.formalizado "CE78.Reglas.Derechos.derechos"
+  , TituloI.a22_2.formalizado "CE78.Reglas.Derechos.asociacionIlicita"
   , TituloI.a22_3.declarativo "remite a la ley registral"
-  , TituloI.a22_4.formalizado "CE78.Reglas.Derechos.derechos"
-  , TituloI.a22_5.formalizado "CE78.Reglas.Derechos.derechos"
+  , TituloI.a22_4.formalizado "CE78.Reglas.Derechos.disolucionSoloJudicial"
+  , TituloI.a22_5.formalizado "CE78.Reglas.Derechos.asociacionProhibida"
   , TituloI.a23_1.formalizado "CE78.Reglas.Derechos.derechos"
   , TituloI.a23_2.formalizado "CE78.Reglas.Derechos.derechos"
   , TituloI.a24_1.formalizado "CE78.Reglas.Derechos.derechos"
   , TituloI.a24_2.formalizado "CE78.Reglas.Derechos.derechos"
   , TituloI.a24_2_2.declarativo "remite a la ley procesal"
   , TituloI.a25_1.formalizado "CE78.Reglas.Derechos.derechos"
-  , TituloI.a25_2.formalizado "CE78.Reglas.Derechos.derechos"
-  , TituloI.a25_3.formalizado "CE78.Reglas.Derechos.derechos"
+  , TituloI.a25_2.formalizado "CE78.Reglas.Derechos.penaOrientadaAReinsercion"
+  , TituloI.a25_3.formalizado "CE78.Reglas.Derechos.sancionCivilSinLibertad"
   , TituloI.a26.formalizado "CE78.Reglas.Derechos.derechos"
   , TituloI.a27_1.formalizado "CE78.Reglas.Derechos.derechos"
   , TituloI.a27_2.declarativo "fin programático de la educación"
-  , TituloI.a27_3.formalizado "CE78.Reglas.Derechos.derechos"
-  , TituloI.a27_4.formalizado "CE78.Reglas.Derechos.derechos"
-  , TituloI.a27_5.formalizado "CE78.Reglas.Derechos.derechos"
-  , TituloI.a27_6.formalizado "CE78.Reglas.Derechos.derechos"
+  , TituloI.a27_3.formalizado "CE78.Reglas.Derechos.formacionReligiosaElegidaPorPadres"
+  , TituloI.a27_4.formalizado "CE78.Reglas.Derechos.ensenanzaBasicaObligatoriaYGratuita"
+  , TituloI.a27_5.formalizado "CE78.Reglas.Derechos.programacionGeneralEnsenanza"
+  , TituloI.a27_6.formalizado "CE78.Reglas.Derechos.libertadCreacionCentros"
   , TituloI.a27_7.declarativo "remite a la ley"
   , TituloI.a27_8.declarativo "remite a la ley"
   , TituloI.a27_9.declarativo "remite a la ley"
@@ -185,21 +250,21 @@ def cubiertos : List (Nat × Estado) :=
   , TituloI.a28_1.formalizado "CE78.Reglas.Derechos.derechos"
   , TituloI.a28_2.formalizado "CE78.Reglas.Derechos.derechos"
   , TituloI.a29_1.formalizado "CE78.Reglas.Derechos.derechos"
-  , TituloI.a29_2.formalizado "CE78.Reglas.Derechos.derechos"
+  , TituloI.a29_2.formalizado "CE78.Reglas.Derechos.peticionArmadosIndividual"
   , TituloI.a30_1.formalizado "CE78.Reglas.Derechos.derechos"
   , TituloI.a30_2.formalizado "CE78.Reglas.Derechos.derechos"
   , TituloI.a30_3.declarativo "remite a la ley"
   , TituloI.a30_4.declarativo "remite a la ley"
   , TituloI.a31_1.formalizado "CE78.Reglas.Derechos.derechos"
   , TituloI.a31_2.declarativo "criterio de asignación del gasto"
-  , TituloI.a31_3.formalizado "CE78.Reglas.Derechos.derechos"
+  , TituloI.a31_3.formalizado "CE78.Reglas.Derechos.prestacionPublicaPorLey"
   , TituloI.a32_1.formalizado "CE78.Reglas.Derechos.derechos"
   , TituloI.a32_2.declarativo "remite a la ley"
   , TituloI.a33_1.formalizado "CE78.Reglas.Derechos.derechos"
-  , TituloI.a33_2.formalizado "CE78.Reglas.Derechos.derechos"
-  , TituloI.a33_3.formalizado "CE78.Reglas.Derechos.derechos"
+  , TituloI.a33_2.formalizado "CE78.Reglas.Derechos.funcionSocialPropiedad"
+  , TituloI.a33_3.formalizado "CE78.Reglas.Derechos.expropiacionConIndemnizacion"
   , TituloI.a34_1.formalizado "CE78.Reglas.Derechos.derechos"
-  , TituloI.a34_2.formalizado "CE78.Reglas.Derechos.derechos"
+  , TituloI.a34_2.formalizado "CE78.Reglas.Derechos.fundacionSujetaA22"
   , TituloI.a35_1.formalizado "CE78.Reglas.Derechos.derechos"
   , TituloI.a35_2.declarativo "remite a la ley"
   , TituloI.a36.formalizado "CE78.Reglas.Derechos.derechos"

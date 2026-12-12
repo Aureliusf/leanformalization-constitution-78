@@ -17,5 +17,6 @@ import CE78.Reglas.TribunalConstitucional
 import CE78.Reglas.Reforma
 import CE78.Reglas.Disposiciones
 import CE78.Invariantes
+import CE78.Consistencia
 import CE78.Checker
 import CE78.Cobertura

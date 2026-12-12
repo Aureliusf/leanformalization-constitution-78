@@ -12,7 +12,8 @@ the institutional rules. See [SCOPE.md](SCOPE.md) for the architecture and
 - **Text coverage.** The 169 articles, the preamble and the 15 disposiciones
   (184 precepto blocks) are in the catalogue: 570 apartados, each one either
   modelled by a Lean definition or theorem, or explicitly marked as declarative
-  with a reason. `lake exe ce78 cobertura` proves that nothing is missing.
+  with a reason. `lake exe ce78 cobertura` proves that nothing is missing and
+  `lake exe ce78 consistencia` runs 22 cross-article checks.
 - **Constitution as data.** Compositions, majorities, deadlines, protected
   parts and the rights table live in `CE78.Constitucion.vigente`, so an
   amendment is a value edit rather than a code change.
@@ -49,6 +50,7 @@ CI runs on Boat (`runs-on: boat`).
 | `CE78/Reglas/` | One module per Título: rules, theorems, coverage |
 | `CE78/Reforma.lean` | Amendment type and arts. 167–168 procedures |
 | `CE78/Invariantes.lean` | Decidable invariants and their proof for `vigente` |
+| `CE78/Consistencia.lean` | Cross-article checks, proved for `vigente` |
 | `CE78/Checker.lean` | Amendment report |
 | `CE78/Enmiendas/` | Example amendments |
 | `source/BOE-A-1978-31229.xml` | Consolidated text from the BOE open data API |

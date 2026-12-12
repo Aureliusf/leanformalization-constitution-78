@@ -52,10 +52,6 @@ theorem referendum_tarde :
 theorem referendum_sin_firmas :
     referendum167 reglas ⟨350, 350, 34⟩ ⟨260, 260, 0⟩ 10 = false := by decide
 
-/-- Art. 167.1 y 167.2 cubren los dos caminos del procedimiento ordinario. -/
-theorem ordinario_por_167 (c : Constitucion) (congreso senado : Votacion)
-    (h : aprobada167 c congreso senado) : aprobada167 c congreso senado := h
-
 /-! ## Art. 168: procedimiento agravado -/
 
 /-- Art. 168.1: la revisión total o la parcial que afecte a una parte protegida

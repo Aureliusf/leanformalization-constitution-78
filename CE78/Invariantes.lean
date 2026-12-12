@@ -134,7 +134,10 @@ def invariantes : List Invariante :=
       descripcion := "Art. 99.3: la segunda votación no exige más que la primera."
       propiedad := fun c =>
           c.gobierno.mayoriaInvestiduraSegunda.fuerza ≤
-            c.gobierno.mayoriaInvestidura.fuerza } ]
+            c.gobierno.mayoriaInvestidura.fuerza }
+  , { nombre := "excepcion_prorroga_igual"
+      descripcion := "Art. 116.3: la prórroga del estado de excepción iguala el plazo inicial."
+      propiedad := fun c => c.gobierno.excepcionProrrogaDias = c.gobierno.excepcionDias } ]
 
 /-- Invariantes que cumple `c`. -/
 def invariantesDe (c : Constitucion) : List Invariante :=

@@ -518,7 +518,7 @@ def cubiertos : List (Nat × Estado) :=
   , TituloIII.a70_1_d.formalizado "CE78.Reglas.Cortes.esCausaInelegibilidad"
   , TituloIII.a70_1_e.formalizado "CE78.Reglas.Cortes.esCausaInelegibilidad"
   , TituloIII.a70_1_f.formalizado "CE78.Reglas.Cortes.esCausaInelegibilidad"
-  , TituloIII.a70_2.formalizado "CE78.Reglas.Cortes.controlJudicialActas"
+  , TituloIII.a70_2.declarativo "control judicial de actas: remite a la ley electoral"
   , TituloIII.a71_1.formalizado "CE78.Reglas.Cortes.inviolable"
   , TituloIII.a71_2.formalizado "CE78.Reglas.Cortes.puedeDetenerse"
   , TituloIII.a71_3.declarativo "competencia del Tribunal Supremo: organización judicial"

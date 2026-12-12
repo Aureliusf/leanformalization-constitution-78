@@ -174,7 +174,7 @@ def cubiertos : List (Nat × Estado) :=
   , TituloIV.a103_1.formalizado "CE78.Reglas.Gobierno.principiosAdministracion"
   , TituloIV.a103_2.declarativo "creación de órganos: remite a la ley"
   , TituloIV.a103_3.declarativo "estatuto de funcionarios: remite a la ley"
-  , TituloIV.a104_1.formalizado "CE78.Reglas.Gobierno.seguridadDependeDelGobierno"
+  , TituloIV.a104_1.declarativo "dependencia y misión de las Fuerzas y Cuerpos de seguridad: regla institucional"
   , TituloIV.a104_2.declarativo "ley orgánica de las Fuerzas y Cuerpos de seguridad"
   , TituloIV.a105.declarativo "audiencia, archivos y procedimiento: remite a la ley"
   , TituloIV.a105_a.declarativo "audiencia de los ciudadanos: remite a la ley"
@@ -182,6 +182,6 @@ def cubiertos : List (Nat × Estado) :=
   , TituloIV.a105_c.declarativo "procedimiento administrativo: remite a la ley"
   , TituloIV.a106_1.declarativo "control judicial de la Administración: función jurisdiccional"
   , TituloIV.a106_2.formalizado "CE78.Reglas.Gobierno.derechoIndemnizacion"
-  , TituloIV.a107.formalizado "CE78.Reglas.Gobierno.consejoDeEstado" ]
+  , TituloIV.a107.declarativo "composición y competencia del Consejo de Estado: remite a ley orgánica" ]
 
 end CE78.Reglas.Gobierno

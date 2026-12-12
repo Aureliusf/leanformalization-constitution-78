@@ -37,7 +37,8 @@ a set of hard-coded definitions.**
 - An amendment, `Enmienda`, is a named edit `Constitucion → Constitucion` plus
   the list of articles it touches.
 - **Invariants** are decidable properties `Constitucion → Bool` with a proof
-  that `vigente` satisfies them. They check internal coherence (compositions
+  that `vigente` satisfies them. `CE78.Consistencia` adds cross-article checks
+  (arts. 53/55/81 against the rights table, compositions, majority order). They check internal coherence (compositions
   sum, majority order, valid fractions, no duplicate rights), not the content
   of the rule being amended.
 - The checker, `lake exe ce78 comprobar <Enmienda>`, reports:

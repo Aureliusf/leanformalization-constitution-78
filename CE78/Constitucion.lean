@@ -460,8 +460,21 @@ def vigente : Constitucion where
     { articulo := 19, apartado := "", nombre := "residencia y circulación"
       nivel := .fundamental, amparo := true, reservaLeyOrganica := true
       suspension := [.excepcion, .sitio], suspensionIndividual := false },
-    -- Art. 20: libertades de expresión e información.
-    { articulo := 20, apartado := "1.a-1.d, 5", nombre := "expresión e información"
+    -- Art. 20: libertades de expresión e información. El art. 55.1 suspende
+    -- los apartados 1.a), 1.d) y 5, no la creación artística ni la cátedra.
+    { articulo := 20, apartado := "1.a", nombre := "libertad de expresión"
+      nivel := .fundamental, amparo := true, reservaLeyOrganica := true
+      suspension := [.excepcion, .sitio], suspensionIndividual := false },
+    { articulo := 20, apartado := "1.b", nombre := "creación literaria y artística"
+      nivel := .fundamental, amparo := true, reservaLeyOrganica := true
+      suspension := [], suspensionIndividual := false },
+    { articulo := 20, apartado := "1.c", nombre := "libertad de cátedra"
+      nivel := .fundamental, amparo := true, reservaLeyOrganica := true
+      suspension := [], suspensionIndividual := false },
+    { articulo := 20, apartado := "1.d", nombre := "libertad de información"
+      nivel := .fundamental, amparo := true, reservaLeyOrganica := true
+      suspension := [.excepcion, .sitio], suspensionIndividual := false },
+    { articulo := 20, apartado := "5", nombre := "secuestro judicial de publicaciones"
       nivel := .fundamental, amparo := true, reservaLeyOrganica := true
       suspension := [.excepcion, .sitio], suspensionIndividual := false },
     -- Art. 21: reunión y manifestación.

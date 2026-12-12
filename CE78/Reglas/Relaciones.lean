@@ -197,12 +197,12 @@ theorem sin_estado_hay_disolucion : disolucionPermitida none = true := by decide
 
 /-- Estado de cada apartado de este título. -/
 def cubiertos : List (Nat × Estado) :=
-  [ TituloV.a108.formalizado "CE78.Reglas.Relaciones.respondeAnteElCongreso"
-  , TituloV.a109.formalizado "CE78.Reglas.Relaciones.puedeRecabarInformacion"
+  [ TituloV.a108.declarativo "responsabilidad política solidaria: regla institucional"
+  , TituloV.a109.declarativo "deber de información: regla institucional"
   , TituloV.a110_1.declarativo "presencia de miembros del Gobierno: remite al Reglamento"
   , TituloV.a110_2.declarativo "acceso a las sesiones: remite al Reglamento"
-  , TituloV.a111_1.formalizado "CE78.Reglas.Relaciones.tiempoMinimoSemanal"
-  , TituloV.a111_2.formalizado "CE78.Reglas.Relaciones.interpelacionPuedeDarMocion"
+  , TituloV.a111_1.declarativo "tiempo mínimo semanal: remite a los Reglamentos"
+  , TituloV.a111_2.declarativo "moción de posición: potestad de la Cámara"
   , TituloV.a112.formalizado "CE78.Reglas.Relaciones.cuestionDeConfianzaOtorgada"
   , TituloV.a113_1.formalizado "CE78.Reglas.Relaciones.MocionCensura.aprobada"
   , TituloV.a113_2.formalizado "CE78.Reglas.Relaciones.MocionCensura.proponentesSuficientes"
