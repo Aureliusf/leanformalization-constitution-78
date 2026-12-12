@@ -1,2 +1,21 @@
 -- Raíz de la biblioteca CE78: formalización de la Constitución Española de 1978.
+import CE78.Basico
+import CE78.Constitucion
+import CE78.Texto
 import CE78.Reforma
+import CE78.Reglas.Preambulo
+import CE78.Reglas.Preliminar
+import CE78.Reglas.Derechos
+import CE78.Reglas.Corona
+import CE78.Reglas.Cortes
+import CE78.Reglas.Gobierno
+import CE78.Reglas.Relaciones
+import CE78.Reglas.Justicia
+import CE78.Reglas.Hacienda
+import CE78.Reglas.Territorio
+import CE78.Reglas.TribunalConstitucional
+import CE78.Reglas.Reforma
+import CE78.Reglas.Disposiciones
+import CE78.Invariantes
+import CE78.Checker
+import CE78.Cobertura
