@@ -233,11 +233,24 @@ theorem acuerdo_exige_quorum {v : Votacion} (h : acuerdoValido v) : quorum v := 
 /-- Art. 79.3: el voto es personal e indelegable. -/
 def votoDelegable : Bool := false
 
-/-- Art. 80: las sesiones plenarias son públicas salvo acuerdo en contra por
-mayoría absoluta. -/
-def sesionPublica (acuerdoContrario : Bool) : Bool := !acuerdoContrario
+/-- Art. 80: las sesiones plenarias son públicas salvo acuerdo en contra
+adoptado por la mayoría del art. 80 (absoluta en el texto en vigor).
 
-theorem sesion_publica_por_defecto : sesionPublica false = true := by decide
+INTERPRETACIÓN: el acuerdo en contra se modela como una votación; no basta
+con que exista, tiene que alcanzar la mayoría exigida. Se rechaza leer el
+art. 80 como «salvo que la Cámara acuerde lo contrario por cualquier
+mayoría». -/
+def sesionPublica (c : Constitucion) (acuerdoContrario : Votacion) : Bool :=
+  !decide (c.cortes.mayoriaSesionPublica.cumple acuerdoContrario)
+
+theorem sesion_publica_por_defecto :
+    sesionPublica reglas ⟨350, 350, 0⟩ = true := by decide
+
+theorem sesion_publica_con_absoluta :
+    sesionPublica reglas ⟨350, 350, 176⟩ = false := by decide
+
+theorem sesion_publica_sin_mayoria :
+    sesionPublica reglas ⟨350, 350, 175⟩ = true := by decide
 
 /-! ## Las leyes (arts. 81–91) -/
 

@@ -120,6 +120,8 @@ structure ReglasCortes where
   mayoriaReglamentos : Mayoria
   /-- Art. 72.2: mayoría para el Reglamento de sesiones conjuntas. -/
   mayoriaSesionConjunta : Mayoria
+  /-- Art. 80: mayoría para acordar que una sesión plenaria no sea pública. -/
+  mayoriaSesionPublica : Mayoria
   /-- Art. 79.2 y 81.2: mayoría de la ley orgánica. -/
   mayoriaLeyOrganica : Mayoria
   /-- Art. 90.2: mayoría del veto del Senado. -/
@@ -353,6 +355,7 @@ def vigente : Constitucion where
       edadVoto := 18
       mayoriaReglamentos := .absoluta
       mayoriaSesionConjunta := .absoluta
+      mayoriaSesionPublica := .absoluta
       mayoriaLeyOrganica := .absoluta
       mayoriaVetoSenado := .absoluta
       mayoriaRatificacionVeto := .absoluta

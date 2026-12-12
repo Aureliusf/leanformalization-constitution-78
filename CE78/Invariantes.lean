@@ -126,7 +126,15 @@ def invariantes : List Invariante :=
       propiedad := fun c => 0 < c.cortes.firmasIniciativaPopular }
   , { nombre := "edad_voto"
       descripcion := "Art. 12: la mayoría de edad es positiva."
-      propiedad := fun c => 0 < c.cortes.edadVoto } ]
+      propiedad := fun c => 0 < c.cortes.edadVoto }
+  , { nombre := "edades_coherentes"
+      descripcion := "Arts. 12 y 68.5: mayoría de edad y edad de voto coinciden."
+      propiedad := fun c => c.corona.mayoriaEdad = c.cortes.edadVoto }
+  , { nombre := "investidura_mayorias"
+      descripcion := "Art. 99.3: la segunda votación no exige más que la primera."
+      propiedad := fun c =>
+          c.gobierno.mayoriaInvestiduraSegunda.fuerza ≤
+            c.gobierno.mayoriaInvestidura.fuerza } ]
 
 /-- Invariantes que cumple `c`. -/
 def invariantesDe (c : Constitucion) : List Invariante :=

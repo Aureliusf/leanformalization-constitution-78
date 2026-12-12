@@ -151,10 +151,14 @@ theorem disolucion_art99_5_procede :
 /-! ## Estados excepcionales (art. 116) -/
 
 /-- Art. 116.2: el estado de alarma dura como máximo quince días y solo se
-prorroga con autorización del Congreso. -/
+prorroga con autorización del Congreso.
+
+INTERPRETACIÓN: el texto no fija la duración de la prórroga, solo exige la
+autorización del Congreso. Se modela cualquier duración autorizada, sin
+imponer un segundo plazo de quince días. Se rechaza leer la prórroga como
+necesariamente igual al plazo inicial. -/
 def alarmaValida (c : Constitucion) (dias : Plazo) (prorrogaAutorizada : Bool) : Bool :=
-  decide (dias ≤ c.gobierno.alarmaDias) ||
-  (prorrogaAutorizada && decide (dias ≤ 2 * c.gobierno.alarmaDias))
+  decide (dias ≤ c.gobierno.alarmaDias) || prorrogaAutorizada
 
 /-- Art. 116.3: el estado de excepción dura como máximo treinta días,
 prorrogables por otro plazo igual con los mismos requisitos. -/
@@ -171,6 +175,7 @@ def sitioValido (c : Constitucion) (v : Votacion) : Bool :=
 theorem alarma_quince_dias : alarmaValida reglas 15 false = true := by decide
 theorem alarma_sin_prorroga_dieci6 : alarmaValida reglas 16 false = false := by decide
 theorem alarma_prorrogada_treinta : alarmaValida reglas 30 true = true := by decide
+theorem alarma_prorrogada_larga : alarmaValida reglas 90 true = true := by decide
 theorem excepcion_treinta : excepcionValida reglas 30 false = true := by decide
 theorem excepcion_prorrogada_sesenta : excepcionValida reglas 60 true = true := by decide
 theorem excepcion_sesenta_sin_prorroga : excepcionValida reglas 60 false = false := by decide
