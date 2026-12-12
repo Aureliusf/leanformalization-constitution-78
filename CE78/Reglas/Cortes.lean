@@ -136,6 +136,12 @@ def esCausaInelegibilidad (m : CausaInelegibilidad) : Bool :=
 theorem todas_las_causas_valen :
     causasInelegibilidad.all esCausaInelegibilidad = true := by decide
 
+/-- Art. 70.1.b: la causa de alto cargo no alcanza a los miembros del Gobierno. -/
+def altoCargoInelegible (esMiembroDelGobierno : Bool) : Bool := !esMiembroDelGobierno
+
+theorem ministro_no_inelegible_por_alto_cargo :
+    altoCargoInelegible true = false := by decide
+
 /-- Art. 70.2: la validez de las actas está sometida a control judicial. -/
 def controlJudicialActas : Bool := true
 
@@ -294,12 +300,19 @@ structure Delegacion where
   subdelegada : Bool
   /-- Ya usada por el Gobierno. -/
   ejercida : Bool
+  /-- Materia reservada a ley orgánica. -/
+  materiaOrganica : Bool := false
 
 def Delegacion.valida (d : Delegacion) : Bool :=
-  d.expresa && d.materiaConcreta && d.plazoFijado && !d.subdelegada && !d.ejercida
+  d.expresa && d.materiaConcreta && d.plazoFijado && !d.subdelegada &&
+  !d.ejercida && !d.materiaOrganica
 
 theorem delegacion_implicita_invalida :
     (Delegacion.valida { expresa := false, materiaConcreta := true, plazoFijado := true, subdelegada := false, ejercida := false }) = false := by
+  decide
+
+theorem delegacion_organica_invalida :
+    (Delegacion.valida { expresa := true, materiaConcreta := true, plazoFijado := true, subdelegada := false, ejercida := false, materiaOrganica := true }) = false := by
   decide
 
 theorem delegacion_agotada :
@@ -477,6 +490,11 @@ theorem tratado_politico_requiere : requiereAutorizacionPrevia .politico = true 
 theorem tratado_ordinario_solo_informa : requiereAutorizacionPrevia .otro = false := by
   decide
 
+/-- Art. 94.2: los demás tratados se comunican inmediatamente a las Cámaras. -/
+def debeInformar : TipoTratado → Bool := fun _ => true
+
+theorem tratado_ordinario_informa : debeInformar .otro = true := by decide
+
 /-- Art. 95.1: un tratado contrario a la Constitución exige revisión previa. -/
 def exigeRevisionPrevia (contrario : Bool) : Bool := contrario
 
@@ -513,7 +531,7 @@ def cubiertos : List (Nat × Estado) :=
   , TituloIII.a69_6.formalizado "CE78.Reglas.Cortes.mandatoSenado"
   , TituloIII.a70_1.formalizado "CE78.Reglas.Cortes.causasInelegibilidad"
   , TituloIII.a70_1_a.formalizado "CE78.Reglas.Cortes.esCausaInelegibilidad"
-  , TituloIII.a70_1_b.formalizado "CE78.Reglas.Cortes.esCausaInelegibilidad"
+  , TituloIII.a70_1_b.formalizado "CE78.Reglas.Cortes.altoCargoInelegible"
   , TituloIII.a70_1_c.formalizado "CE78.Reglas.Cortes.esCausaInelegibilidad"
   , TituloIII.a70_1_d.formalizado "CE78.Reglas.Cortes.esCausaInelegibilidad"
   , TituloIII.a70_1_e.formalizado "CE78.Reglas.Cortes.esCausaInelegibilidad"
@@ -581,7 +599,7 @@ def cubiertos : List (Nat × Estado) :=
   , TituloIII.a94_1_c.formalizado "CE78.Reglas.Cortes.requiereAutorizacionPrevia"
   , TituloIII.a94_1_d.formalizado "CE78.Reglas.Cortes.requiereAutorizacionPrevia"
   , TituloIII.a94_1_e.formalizado "CE78.Reglas.Cortes.requiereAutorizacionPrevia"
-  , TituloIII.a94_2.formalizado "CE78.Reglas.Cortes.requiereAutorizacionPrevia"
+  , TituloIII.a94_2.formalizado "CE78.Reglas.Cortes.debeInformar"
   , TituloIII.a95_1.formalizado "CE78.Reglas.Cortes.exigeRevisionPrevia"
   , TituloIII.a95_2.declarativo "requerimiento al Tribunal Constitucional: legitimación"
   , TituloIII.a96_1.formalizado "CE78.Reglas.Cortes.parteDelOrdenamiento"

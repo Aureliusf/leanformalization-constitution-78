@@ -169,8 +169,8 @@ def excepcionValida (c : Constitucion) (dias : Plazo) (prorrogaAutorizada : Bool
 
 /-- Art. 116.4: el estado de sitio lo declara el Congreso por mayoría absoluta
 a propuesta del Gobierno; el Congreso fija su duración. -/
-def sitioValido (c : Constitucion) (v : Votacion) : Bool :=
-  decide (c.cortes.mayoriaEstadoSitio.cumple v)
+def sitioValido (c : Constitucion) (v : Votacion) (propuestaGobierno : Bool) : Bool :=
+  propuestaGobierno && decide (c.cortes.mayoriaEstadoSitio.cumple v)
 
 theorem alarma_quince_dias : alarmaValida reglas 15 false = true := by decide
 theorem alarma_sin_prorroga_dieci6 : alarmaValida reglas 16 false = false := by decide
@@ -181,7 +181,10 @@ theorem excepcion_prorrogada_sesenta : excepcionValida reglas 60 true = true := 
 theorem excepcion_sesenta_sin_prorroga : excepcionValida reglas 60 false = false := by decide
 
 theorem sitio_absoluta :
-    sitioValido reglas ⟨350, 350, 176⟩ = true := by decide
+    sitioValido reglas ⟨350, 350, 176⟩ true = true := by decide
+
+theorem sitio_sin_propuesta :
+    sitioValido reglas ⟨350, 350, 176⟩ false = false := by decide
 
 /-- Art. 116.5: mientras esté declarado un estado excepcional no puede
 disolverse el Congreso. -/
