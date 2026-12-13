@@ -302,9 +302,15 @@ def sucesionPrueba (n : Nat) : Enmienda where
 #eval comprobarVigente (sucesionPrueba 69) campos invariantes
 #eval comprobarVigente {Enmiendas.congresoContradictorio with alcance := .parcial [69]} campos invariantes
 #eval comprobarVigente {Enmiendas.congresoContradictorio with aplicar := fun c => {c with cortes.diputadosMinimo := 500, cortes.diputadosMaximo := 100}} campos invariantes
-#eval comprobarVigente {Enmiendas.congresoContradictorio with alcance := .parcial [159], aplicar := fun c => {c with tribunalConstitucional.miembros := 13}} campos invariantes
-def cambioPlazo (n : Nat) : Enmienda :=
-  { Enmiendas.congresoContradictorio with nombre := "plazo", alcance := .parcial [n], aplicar := fun c => { c with derechos.plazoDetencion.horas := 96 }}
+def cambioTribunal : Enmienda where
+  nombre := "tribunal-13"
+  alcance := .parcial [159]
+  aplicar c := {c with tribunalConstitucional.miembros := 13}
+#eval comprobarVigente cambioTribunal campos invariantes
+def cambioPlazo (n : Nat) : Enmienda where
+  nombre := "plazo"
+  alcance := .parcial [n]
+  aplicar c := {c with derechos.plazoDetencion.horas := 96}
 #eval comprobarVigente (cambioPlazo 17) campos invariantes
 #eval comprobarVigente (cambioPlazo 69) campos invariantes
 #eval (vigente.derechos.plazoDetencion.horas, ((cambioPlazo 69).aplicar vigente).derechos.plazoDetencion.horas)

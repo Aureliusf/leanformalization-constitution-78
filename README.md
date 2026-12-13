@@ -22,41 +22,45 @@ Our test switched off the preference for male heirs in Article 57. Four APIs let
 
 **What would we reuse?** [Savant maps each kind of edit to its source articles][typed]. For a fixed set of edits, that removes a second input that could disagree with the first. [Kimi compares the before and after values][diff] of [registered fields][registry]. That design accepts arbitrary edit functions. Its coverage depends on which fields the checker tracks.
 
-**Did Kimi catch every mismatch?** We raised the detention limit in Article 17.2 from 72 to 96 hours and changed the label from 17 to 69. Astra, Fable and Kimi all switched to the ordinary procedure. Only Astra flagged the new limit. We found no equivalent editable field in the other two APIs.
+**Did Kimi catch every mismatch?** No. Its [Article 17 field list][kimi-fields] omits the detention limit. We raised it from 72 to 96 hours and changed the label from 17 to 69. Astra, Fable and Kimi all switched to the ordinary procedure. Only Astra flagged the new limit. We found no equivalent editable field in the other two APIs.
 
 ## Invariants and contradictions
 
-**Every invariant in each checker's main list held before we made any edits. Four models also showed a scenario where two duties conflict.** None established that the Constitution is inconsistent under every interpretation.
+**Every invariant in each checker's main list held before any edits. Four models flagged a potential conflict between duties.** None proved that the conflict persists under every interpretation.
 
 An **invariant** is a property we expect an edit to preserve. For example, the seats allocated to the appointing bodies should add up to the size of the Constitutional Court. We changed only the total, from 12 to 13.
 
 | Checker | Passed before edit | Broken invariants | What the checker flagged |
 |---|---:|---:|---|
-| GPT-6.3-Astra | 59 / 59 | 2 | Seat allocation and renewal by thirds. A separate check flagged a mismatch with the initial draw. |
+| GPT-6.3-Astra | 59 / 59 | 2 | Seat allocation and renewal by thirds. Its 15 separate consistency checks flagged both issues and a third involving the initial draw. |
 | Fable 5.2 | 324 / 324 | 3 | Seat allocation, renewal by thirds and the initial draw. |
 | Kimi K3.1 Pro | 19 / 19 | 1 | The court no longer had exactly 12 members. |
 | Savant 1.4 | 17 / 17 | 1 | The allocated seats still added up to 12. |
 | DeepSeek V4.1 Flash 1017 | 28 / 28 | 2 | Seat allocation and renewal by thirds. |
 
-The extra seat had no appointing body. With 13 seats, the court could no longer renew one third at a time or match the initial draw to equal groups. Astra and Fable caught all three effects. In a separate test, all five caught a minimum of 500 seats and a maximum of 100 for Congress. [Run the five tests](RESULTS.md#verification).
+The counts measure different things. [Kimi checks for exactly 12 seats][kimi-size], so any change in size triggers that test, even if every seat has an appointing body. [Savant checks whether the allocations add up to the total][savant-sum]. One invariant can also bundle several checks.
 
-**How can all checks pass and two duties still conflict?** The invariants test properties of the text. A separate test asks whether any action satisfies two rules at once.
+The extra seat had no appointing body. With 13 seats, the court could no longer form three equal groups for renewal or match the initial draw to those groups. Astra and Fable caught all three effects. In a separate test, all five caught a minimum of 500 seats and a maximum of 100 for Congress. [Run the five tests](RESULTS.md#verification).
 
-Suppose a constitutional revision starts before an emergency and the chambers approve the principle of revision while the emergency is in force. Astra, Fable, Kimi and Savant all model the same conflict. Article 168.1 requires immediate dissolution of both chambers while Article 116.5 bars dissolving Congress. If approval must wait, the conflict disappears. Whether the vote can legally take place then remains open.
+**How can all invariants hold while two duties conflict?** The invariant lists cover selected properties. The models examine conflicting duties separately.
+
+Suppose a constitutional revision starts before an emergency and the chambers approve the principle of revision during it. Article 168.1 requires immediate dissolution of both chambers while Article 116.5 bars dissolving Congress. If approval must wait, this conflict disappears. Whether the vote can legally take place then remains open.
 
 ## Five implementations
 
-All five revisions built with Lean 4.36.0 and [passed the axiom audit](RESULTS.md#verification). The model names link to the tested revisions. The [results index](RESULTS.md) gives the full evidence and objections.
+Astra and Fable each proved that neither dissolving nor waiting satisfies both rules in their scenario. Kimi and Savant showed that the two duties apply together, without testing both actions. DeepSeek checked when a revision can start.
 
 | Run | How it handled conflicts | Recorded as formalized | Test edits |
 |---|---|---:|---:|
-| [GPT-6.3-Astra][astra] · [#7][p7] | [3 conditional conflicts in 15 results](RESULTS.md#astra). It [ruled out both dissolving and waiting][astra-conflict] in this scenario and tested two readings of the one-year limit. | 526 / 543 | 8 |
-| [Fable 5.2][fable] · [#4][p4] | [7 of 63 observations](RESULTS.md#fable) are labelled "contradiction". Three cite Lean theorems, including [this case][fable-conflict]. Four are interpretive. It also verified 207 quotations. | 343 / 426 | 20 |
-| [Kimi K3.1 Pro][kimi] · [#6][p6] | [2 dissolution cases](RESULTS.md#kimi). It used a concrete date for failed investiture and [assumed the emergency began after the revision started][kimi-conflict]. | 554 / 568 | 12 |
-| [Savant 1.4][savant] · [#3][p3] | [13 sections](RESULTS.md#savant) compare incompatible duties and apparent conflicts that exceptions resolve. It [takes approval and the emergency as inputs][savant-conflict]. | 356 / 551 | 9 |
-| [DeepSeek V4.1 Flash 1017][deepseek] · [#5][p5] | [All 22 cross-article checks passed](RESULTS.md#deepseek). It [tested whether a revision can start][deepseek-checks] during an emergency. The suite omits emergencies that start later. | 414 / 570 | 7 |
+| [GPT-6.3-Astra][astra] · [#7][p7] | [3 conditional conflicts in 15 results](RESULTS.md#astra). It [tested both actions against its rules][astra-conflict] for every emergency state and both readings of the one-year limit. | 526 / 543 | 8 |
+| [Fable 5.2][fable] · [#4][p4] | [7 of 63 observations](RESULTS.md#fable) are labelled "contradiction". Three cite theorems and four are interpretations. Its [dissolution proof][fable-conflict] uses a separate model with four Boolean flags and assumes approval during an emergency. | 343 / 426 | 20 |
+| [Kimi K3.1 Pro][kimi] · [#6][p6] | [2 dissolution cases](RESULTS.md#kimi). One uses a concrete date for failed investiture. In the other, [the caller supplies a flag][kimi-conflict] saying the emergency began after the revision started. | 554 / 568 | 12 |
+| [Savant 1.4][savant] · [#3][p3] | [13 sections](RESULTS.md#savant) cover conflicts and exceptions. [Two Boolean inputs][savant-conflict] activate opposing duties. The proof leaves the order of events unspecified. | 356 / 551 | 9 |
+| [DeepSeek V4.1 Flash 1017][deepseek] · [#5][p5] | [All 22 cross-article checks](RESULTS.md#deepseek) pass on the unedited model. They do not run on amendments. The [start check][deepseek-checks] omits emergencies that begin later. | 414 / 570 | 7 |
 
-The findings overlap across models. Each split the text differently, and one invariant can bundle several checks. A "formalized" entry might classify a right or implement an entire procedure. Assistance and review rounds varied, so we can't isolate the effect of context size.
+All five revisions built with Lean 4.36.0 and [passed the axiom audit](RESULTS.md#verification). Model names link to the tested revisions. The [results index](RESULTS.md) includes proofs, objections and Fable's 207 verified quotations.
+
+Findings overlap across models. Each split the text differently. A "formalized" entry might classify a right or implement an entire procedure. Assistance and review rounds varied, so we can't isolate the effect of context size.
 
 These edits are test inputs. A reviewer could encode a draft, rerun the tests and check which cases the [model](SCOPE.md) leaves out. Courts resolve disputes over interpretation.
 
@@ -126,4 +130,7 @@ The `lake env lean` commands check the linked files and may finish without print
 [fable-conflict]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/f3abe61de3ea25caed2a169400e94a37cb18a17c/CE78/Hallazgos/Pruebas.lean#L73
 [kimi-conflict]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/d3a1feca4e1716ff761f7f348f2b4ef2d68fa7e7/CE78/Conflictos.lean#L40
 [savant-conflict]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/6c9b16d5ca4126f95e20ea67158cae5c5a54958d/CE78/Coherencia.lean#L188
-[deepseek-checks]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/00eedc43acf276d0b6824c6ad7cf2a4a9e63defa/CE78/Consistencia.lean#L130
+[deepseek-checks]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/00eedc43acf276d0b6824c6ad7cf2a4a9e63defa/CE78/Consistencia.lean#L124
+[kimi-size]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/d3a1feca4e1716ff761f7f348f2b4ef2d68fa7e7/CE78/Invariantes.lean#L45
+[kimi-fields]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/d3a1feca4e1716ff761f7f348f2b4ef2d68fa7e7/CE78/Invariantes.lean#L219
+[savant-sum]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/6c9b16d5ca4126f95e20ea67158cae5c5a54958d/CE78/Constitucion.lean#L103
