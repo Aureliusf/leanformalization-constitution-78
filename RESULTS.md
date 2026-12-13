@@ -208,9 +208,9 @@ Los 22 controles registrados pasan sobre el texto modelado. La [prueba conjunta]
 
 [English comparison](README.md#five-implementations) · [Comparación en español](README.es.md#cinco-implementaciones)
 
-These synthetic edits test the checkers and propose no constitutional change. Run each block against its own revision after `lake build`. Save the block as `Probe.lean` in that checkout and run `lake env lean Probe.lean`. To reproduce the last column, append the shared axiom audit to the same file.
+The first pair in each output gives the number of invariants that hold on the unedited model (`vigente`) and the size of its top-level invariant list. These synthetic edits test the checkers and propose no constitutional change. Run each block against its own revision after `lake build`. Save the block as `Probe.lean` in that checkout and run `lake env lean Probe.lean`. To reproduce the last column, append the shared axiom audit to the same file.
 
-Estas pruebas usan datos ficticios para evaluar los programas y no proponen ningún cambio constitucional. Tras compilar la revisión indicada, guarda su bloque en `Probe.lean` y ejecuta `lake env lean Probe.lean`. Para reproducir la última columna, añade al mismo archivo la auditoría común de axiomas que figura al final.
+El primer par de cada salida indica cuántos invariantes se cumplen en el modelo sin cambios (`vigente`) y cuántos contiene la lista principal. Estas pruebas usan datos ficticios para evaluar los programas y no proponen ningún cambio constitucional. Tras compilar la revisión indicada, guarda su bloque en `Probe.lean` y ejecuta `lake env lean Probe.lean`. Para reproducir la última columna, añade al mismo archivo la auditoría común de axiomas que figura al final.
 
 | Run | Named theorems · Teoremas | Examples · Ejemplos | Audited declarations · Declaraciones auditadas |
 |---|---:|---:|---:|
@@ -232,6 +232,8 @@ import CE78
 import Lean
 
 open CE78
+
+#eval ((invariantes.filter (fun i => i.cumple vigente)).length, invariantes.length)
 
 def sucesion (n : Nat) : Enmienda :=
   ⟨"sucesion", .parcial [n], fun c => { c with derechos.corona.preferenciaVaron := false }⟩
@@ -256,6 +258,8 @@ import Lean
 import CE78
 
 open CE78
+
+#eval ((invariantes.filter (fun i => i.vale vigente)).length, invariantes.length)
 
 def prueba (nombre : String) (n : Nat) : Enmienda :=
   { Enmiendas.sucesionSinPreferencia with nombre, alcance := .parcial [.art n] }
@@ -286,7 +290,8 @@ import CE78.Enmiendas
 
 open CE78
 
-#eval invariantes.length
+#eval ((invariantes.filter (fun i => i.evaluar vigente)).length, invariantes.length)
+
 #eval campos.length
 #eval Enmiendas.registradas.length
 def sucesionPrueba (n : Nat) : Enmienda where
@@ -316,7 +321,8 @@ import CE78
 
 open CE78
 
-#eval invariantes.length
+#eval ((invariantes.filter (fun i => i.cumple vigente)).length, invariantes.length)
+
 #eval enmiendas.length
 #eval (Enmienda.mk "sucesion" [.varonPreferido false]).informe
 #eval (Enmienda.mk "congreso" [.congresoMinimo 500, .congresoMaximo 100]).informe
@@ -334,6 +340,8 @@ import CE78
 import CE78.Enmiendas
 
 open CE78
+
+#eval ((invariantes.filter (fun i => i.cumple vigente)).length, invariantes.length)
 
 def sucesionPrueba (n : Nat) : Reforma.Enmienda where
   nombre := "sucesion"

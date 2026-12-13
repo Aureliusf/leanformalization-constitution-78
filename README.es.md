@@ -1,6 +1,6 @@
 # Cinco verificadores de la Constitución española en Lean 4
 
-[English](README.md) · [Ejecutar la prueba](#reproducir-los-resultados) · [Cinco implementaciones](#cinco-implementaciones) · [Código y demostraciones](RESULTS.md#verification)
+[English](README.md) · [Invariantes y contradicciones](#invariantes-y-contradicciones) · [Ejecutar la prueba](#reproducir-los-resultados) · [Cinco implementaciones](#cinco-implementaciones) · [Código y demostraciones](RESULTS.md#verification)
 
 **Cuatro verificadores nos dejaron asignar otro número de artículo al mismo cambio. Tres eligieron otro procedimiento sin avisar.**
 
@@ -22,27 +22,43 @@ En la prueba eliminamos la preferencia del varón en la sucesión a la Corona de
 
 **¿Qué diseño reutilizaríamos?** [Savant asocia cada tipo de cambio con sus artículos de origen][typed]. Si el catálogo de cambios es fijo, pedir también el número de artículo introduce una posible discrepancia. [Kimi compara los valores antes y después del cambio][diff] en los [campos registrados][registry]. Este diseño admite funciones de modificación arbitrarias, pero conviene probar que el verificador detecta los cambios en cada campo nuevo.
 
-## Qué detectaron las demás pruebas
+**¿Detectó Kimi todos los errores de este tipo?** Repetimos la prueba con el plazo de detención del artículo 17.2. Lo ampliamos de 72 a 96 horas e indicamos primero el artículo 17 y luego el 69. Astra, Fable y Kimi pasaron a la vía ordinaria. Solo Astra avisó del nuevo plazo. En las otras dos interfaces no encontramos un campo equivalente que pudiéramos modificar.
 
-Repetimos la prueba del artículo equivocado con el plazo de detención del artículo 17.2. Lo ampliamos de 72 a 96 horas e indicamos primero el artículo 17 y luego el 69. Astra, Fable y Kimi pasaron a la vía ordinaria. Solo Astra avisó del nuevo plazo. En las otras dos interfaces no encontramos un campo equivalente que pudiéramos modificar.
+## Invariantes y contradicciones
 
-Los cinco programas detectaron que el Congreso no puede tener un mínimo de 500 escaños y un máximo de 100. Al aumentar de 12 a 13 el número de magistrados del Tribunal Constitucional sin ajustar el reparto de plazas, Astra y Fable detectaron tres problemas cada uno, DeepSeek dos y Kimi y Savant uno cada uno. Agrupamos los avisos sobre un mismo problema. [Ejecutar las pruebas de los cinco programas](RESULTS.md#verification).
+**En los cinco modelos, el texto sin modificar cumplía todos los invariantes de la lista principal. Cuatro también mostraron un caso en el que dos obligaciones chocan.** Ninguno demostró que la Constitución sea incoherente bajo cualquier interpretación.
 
-Estos cambios ficticios sirven para probar el software. Quien revisa un borrador puede incorporarlo al modelo, cotejar el código con el texto y repetir las pruebas para detectar conflictos entre disposiciones alejadas entre sí. Lean verifica las propiedades que hemos definido. Queda por revisar qué casos excluye el [modelo](SCOPE.md). Los tribunales resuelven las disputas sobre la interpretación de la norma.
+Un **invariante** es una propiedad que esperamos conservar al introducir un cambio. Por ejemplo, las plazas asignadas a los órganos que proponen magistrados deben sumar el total de miembros del Tribunal Constitucional. Solo cambiamos el total, de 12 a 13.
+
+| Verificador | Se cumplían antes | Invariantes incumplidos | Qué detectó |
+|---|---:|---:|---|
+| GPT-6.3-Astra | 59 / 59 | 2 | El reparto de plazas y la renovación por tercios. Un control aparte detectó además el problema del sorteo inicial. |
+| Fable 5.2 | 324 / 324 | 3 | El reparto de plazas, la renovación por tercios y el sorteo inicial. |
+| Kimi K3.1 Pro | 19 / 19 | 1 | El Tribunal ya no tenía exactamente 12 miembros. |
+| Savant 1.4 | 17 / 17 | 1 | Las plazas asignadas seguían sumando 12. |
+| DeepSeek V4.1 Flash 1017 | 28 / 28 | 2 | El reparto de plazas y la renovación por tercios. |
+
+Quedaba una plaza sin asignar, era imposible formar tres grupos iguales y los turnos de renovación ya no encajaban con el sorteo inicial. Astra y Fable detectaron los tres efectos. En otra prueba, los cinco detectaron que el Congreso no puede tener un mínimo de 500 escaños y un máximo de 100. [Ejecutar las cinco pruebas](RESULTS.md#verification).
+
+**¿Cómo pueden cumplirse todos los invariantes y aun así surgir una contradicción?** Los invariantes comprueban propiedades del texto. Otra prueba pregunta si hay alguna actuación que cumpla dos reglas a la vez.
+
+Supongamos que una revisión constitucional empieza antes de un estado excepcional y las Cámaras aprueban el principio de revisión mientras dura ese estado. Astra, Fable, Kimi y Savant reproducen el mismo conflicto. El artículo 168.1 exige disolver las Cortes de inmediato y el 116.5 prohíbe disolver el Congreso. Si la aprobación debe esperar, el conflicto desaparece. Queda abierta la cuestión jurídica de si cabe votar en ese momento.
 
 ## Cinco implementaciones
 
-Las cinco revisiones compilaron con Lean 4.36.0 y [superaron la auditoría de axiomas](RESULTS.md#verification). El nombre de cada modelo abre el código exacto que se comprobó. El [índice de resultados](RESULTS.md) reúne los hallazgos, los controles y las pruebas.
+Las cinco revisiones compilaron con Lean 4.36.0 y [superaron la auditoría de axiomas](RESULTS.md#verification). El nombre de cada modelo enlaza a la revisión analizada. El [índice de resultados](RESULTS.md) reúne las pruebas y las objeciones.
 
-| Modelo | Resultados | Entradas marcadas como formalizadas | Invariantes | Reformas de prueba |
-|---|---|---:|---:|---:|
-| [GPT-6.3-Astra][astra] · [#7][p7] | [15 casos con demostraciones verificadas en Lean](RESULTS.md#astra) | 526 / 543 | 59 | 8 |
-| [Fable 5.2][fable] · [#4][p4] | [63 observaciones](RESULTS.md#fable), objeciones y 207 citas verificadas | 343 / 426 | 324 | 20 |
-| [Kimi K3.1 Pro][kimi] · [#6][p6] | [Cálculo de plazos y comparación de campos](RESULTS.md#kimi) | 554 / 568 | 19 | 12 |
-| [Savant 1.4][savant] · [#3][p3] | [Lecturas alternativas y comprobaciones aritméticas](RESULTS.md#savant) en 13 secciones | 356 / 551 | 17 | 9 |
-| [DeepSeek V4.1 Flash 1017][deepseek] · [#5][p5] | [22 controles entre artículos](RESULTS.md#deepseek), todos superados en el modelo vigente | 414 / 570 | 28 | 7 |
+| Modelo | Cómo trató los conflictos | Entradas formalizadas según el modelo | Cambios de prueba |
+|---|---|---:|---:|
+| [GPT-6.3-Astra][astra] · [#7][p7] | [3 conflictos condicionales entre 15 resultados](RESULTS.md#astra). [Demostró que ninguna de las dos opciones cumple ambas reglas][astra-conflict] y comparó dos lecturas del plazo de un año. | 526 / 543 | 8 |
+| [Fable 5.2][fable] · [#4][p4] | Clasificó [7 de sus 63 observaciones](RESULTS.md#fable) como contradicciones. Tres se apoyan en teoremas de Lean, como [el de la disolución][fable-conflict]. Las otras cuatro son interpretativas. También verificó 207 citas. | 343 / 426 | 20 |
+| [Kimi K3.1 Pro][kimi] · [#6][p6] | [2 casos de disolución](RESULTS.md#kimi). Usó una fecha concreta para la investidura fallida y [supuso que el estado excepcional comenzaba después de iniciarse la revisión][kimi-conflict]. | 554 / 568 | 12 |
+| [Savant 1.4][savant] · [#3][p3] | En [13 secciones](RESULTS.md#savant) estudió deberes incompatibles y conflictos aparentes que se resuelven al aplicar excepciones. [Da por supuestos la aprobación y el estado excepcional][savant-conflict]. | 356 / 551 | 9 |
+| [DeepSeek V4.1 Flash 1017][deepseek] · [#5][p5] | [Superó los 22 controles entre artículos](RESULTS.md#deepseek). [Comprueba][deepseek-checks] si se puede iniciar una reforma durante un estado excepcional. Queda fuera el caso en que el estado empieza después. | 414 / 570 | 7 |
 
-Cada proyecto dividió el texto de forma distinta, así que las cifras no permiten clasificar los modelos. Una entrada "formalizada" puede clasificar un derecho o describir un procedimiento completo. Un solo invariante puede agrupar varias comprobaciones. Los hallazgos se solapan y verificar una cita no aclara su alcance jurídico. Como también variaron la ayuda recibida y el número de revisiones, no sabemos si una ventana de contexto mayor supuso una ventaja.
+Los hallazgos se solapan. Cada modelo dividió el texto de forma distinta y un invariante puede agrupar varias comprobaciones. Una entrada "formalizada" puede clasificar un derecho o describir un procedimiento completo. Como variaron la ayuda recibida y las revisiones, no podemos aislar el efecto del tamaño de la ventana de contexto.
+
+Estos cambios ficticios sirven para probar el software. Quien revisa un borrador puede formalizarlo, repetir las pruebas y comprobar qué casos excluye el [modelo](SCOPE.md). Los tribunales resuelven las disputas sobre la interpretación de la norma.
 
 ## Reproducir los resultados
 
@@ -105,3 +121,9 @@ Los comandos `lake env lean` verifican los archivos indicados y pueden terminar 
 [proof]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/f3abe61de3ea25caed2a169400e94a37cb18a17c/CE78/Comprobador.lean#L58
 [diff]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/d3a1feca4e1716ff761f7f348f2b4ef2d68fa7e7/CE78/Enmienda.lean#L57
 [registry]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/d3a1feca4e1716ff761f7f348f2b4ef2d68fa7e7/CE78/Invariantes.lean#L237
+
+[astra-conflict]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Disolucion.lean#L116
+[fable-conflict]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/f3abe61de3ea25caed2a169400e94a37cb18a17c/CE78/Hallazgos/Pruebas.lean#L73
+[kimi-conflict]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/d3a1feca4e1716ff761f7f348f2b4ef2d68fa7e7/CE78/Conflictos.lean#L40
+[savant-conflict]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/6c9b16d5ca4126f95e20ea67158cae5c5a54958d/CE78/Coherencia.lean#L188
+[deepseek-checks]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/00eedc43acf276d0b6824c6ad7cf2a4a9e63defa/CE78/Consistencia.lean#L130
