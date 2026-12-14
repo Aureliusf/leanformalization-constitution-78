@@ -1,6 +1,6 @@
 # Testing five Lean 4 checkers for the Spanish Constitution
 
-[Español](README.es.md) · [Run the test](#reproduce-the-results) · [Five implementations](#five-implementations) · [Code and proofs](RESULTS.md#verification)
+[Español](README.es.md) · [Invariants and contradictions](#invariants-and-contradictions) · [Run the test](#reproduce-the-results) · [Five implementations](#five-implementations) · [Code and proofs](RESULTS.md#verification)
 
 **Four checkers let us label the same edit with a different article number. Three silently switched procedures.**
 
@@ -22,27 +22,47 @@ Our test switched off the preference for male heirs in Article 57. Four APIs let
 
 **What would we reuse?** [Savant maps each kind of edit to its source articles][typed]. For a fixed set of edits, that removes a second input that could disagree with the first. [Kimi compares the before and after values][diff] of [registered fields][registry]. That design accepts arbitrary edit functions. Its coverage depends on which fields the checker tracks.
 
-## What the other tests caught
+**Did Kimi catch every mismatch?** No. Its [Article 17 field list][kimi-fields] omits the detention limit. We raised it from 72 to 96 hours and changed the label from 17 to 69. Astra, Fable and Kimi all switched to the ordinary procedure. Only Astra flagged the new limit. We found no equivalent editable field in the other two APIs.
 
-We raised the detention limit in Article 17.2 from 72 to 96 hours. We labelled the same edit first as 17 and then as 69. Astra, Fable and Kimi all switched to the ordinary procedure. Only Astra flagged the new limit. We found no equivalent editable field in the other two APIs.
+## Invariants and contradictions
 
-All five caught an impossible range of 500 seats minimum and 100 maximum for Congress. When we changed the Constitutional Court's size from 12 to 13 without updating the seat allocation, Astra and Fable each flagged three distinct problems, DeepSeek two, and Kimi and Savant one each. We grouped duplicate alerts about the same problem. [Run all five sets of tests](RESULTS.md#verification).
+**Every invariant in each checker's main list held before any edits. Four models flagged a potential conflict between duties.** None proved that the conflict persists under every interpretation.
 
-These fictional edits test the software. A reviewer could encode a draft, check the translation against the text and rerun the same tests to catch interactions between distant clauses. Lean verifies the properties someone wrote down. A reviewer still has to ask which cases the [model](SCOPE.md) leaves out. Courts resolve disputes over interpretation.
+An **invariant** is a property we expect an edit to preserve. For example, the seats allocated to the appointing bodies should add up to the size of the Constitutional Court. We changed only the total, from 12 to 13.
+
+| Checker | Passed before edit | Broken invariants | What the checker flagged |
+|---|---:|---:|---|
+| GPT-6.3-Astra | 59 / 59 | 2 | Seat allocation and renewal by thirds. Its 15 separate consistency checks flagged both issues and a third involving the initial draw. |
+| Fable 5.2 | 324 / 324 | 3 | Seat allocation, renewal by thirds and the initial draw. |
+| Kimi K3.1 Pro | 19 / 19 | 1 | The court no longer had exactly 12 members. |
+| Savant 1.4 | 17 / 17 | 1 | The allocated seats still added up to 12. |
+| DeepSeek V4.1 Flash 1017 | 28 / 28 | 2 | Seat allocation and renewal by thirds. |
+
+The counts measure different things. [Kimi checks for exactly 12 seats][kimi-size], so any change in size triggers that test, even if every seat has an appointing body. [Savant checks whether the allocations add up to the total][savant-sum]. One invariant can also bundle several checks.
+
+The extra seat had no appointing body. With 13 seats, the court could no longer form three equal groups for renewal or match the initial draw to those groups. Astra and Fable caught all three effects. In a separate test, all five caught a minimum of 500 seats and a maximum of 100 for Congress. [Run the five tests](RESULTS.md#verification).
+
+**How can all invariants hold while two duties conflict?** The invariant lists cover selected properties. The models examine conflicting duties separately.
+
+Suppose a constitutional revision starts before an emergency and the chambers approve the principle of revision during it. Article 168.1 requires immediate dissolution of both chambers while Article 116.5 bars dissolving Congress. If approval must wait, this conflict disappears. Whether the vote can legally take place then remains open.
 
 ## Five implementations
 
-All five revisions built with Lean 4.36.0 and [passed the axiom audit](RESULTS.md#verification). Each model name opens the exact revision tested. The [results index](RESULTS.md) collects the findings, checks and proofs in Spanish.
+Astra and Fable each proved that neither dissolving nor waiting satisfies both rules in their scenario. Kimi and Savant showed that the two duties apply together, without testing both actions. DeepSeek checked when a revision can start.
 
-| Run | What to inspect | Recorded as formalized | Invariants | Test edits |
-|---|---|---:|---:|---:|
-| [GPT-6.3-Astra][astra] · [#7][p7] | [15 cases with machine-checked proofs](RESULTS.md#astra) | 526 / 543 | 59 | 8 |
-| [Fable 5.2][fable] · [#4][p4] | [63 observations](RESULTS.md#fable), objections and 207 checked quotations | 343 / 426 | 324 | 20 |
-| [Kimi K3.1 Pro][kimi] · [#6][p6] | [Calendar calculations and field comparisons](RESULTS.md#kimi) | 554 / 568 | 19 | 12 |
-| [Savant 1.4][savant] · [#3][p3] | [Alternative readings and arithmetic checks](RESULTS.md#savant) across 13 sections | 356 / 551 | 17 | 9 |
-| [DeepSeek V4.1 Flash 1017][deepseek] · [#5][p5] | [22 cross-article checks](RESULTS.md#deepseek), all passing on the encoded text | 414 / 570 | 28 | 7 |
+| Run | How it handled conflicts | Recorded as formalized | Test edits |
+|---|---|---:|---:|
+| [GPT-6.3-Astra][astra] · [#7][p7] | [3 conditional conflicts in 15 results](RESULTS.md#astra). It [tested both actions against its rules][astra-conflict] for every emergency state and both readings of the one-year limit. | 526 / 543 | 8 |
+| [Fable 5.2][fable] · [#4][p4] | [7 of 63 observations](RESULTS.md#fable) are labelled "contradiction". Three cite theorems and four are interpretations. Its [dissolution proof][fable-conflict] uses a separate model with four Boolean flags and assumes approval during an emergency. | 343 / 426 | 20 |
+| [Kimi K3.1 Pro][kimi] · [#6][p6] | [2 dissolution cases](RESULTS.md#kimi). One uses a concrete date for failed investiture. In the other, [the caller supplies a flag][kimi-conflict] saying the emergency began after the revision started. | 554 / 568 | 12 |
+| [Savant 1.4][savant] · [#3][p3] | [13 sections](RESULTS.md#savant) cover conflicts and exceptions. [Two Boolean inputs][savant-conflict] activate opposing duties. The proof leaves the order of events unspecified. | 356 / 551 | 9 |
+| [DeepSeek V4.1 Flash 1017][deepseek] · [#5][p5] | [All 22 cross-article checks](RESULTS.md#deepseek) pass on the unedited model. They do not run on amendments. The [start check][deepseek-checks] omits emergencies that begin later. | 414 / 570 | 7 |
 
-Each run divided the text differently, so the counts can't rank the models. A "formalized" entry might classify a right or implement an entire procedure. One invariant can bundle several checks. Findings overlap, and verifying a quotation tells us nothing about its legal effect. The runs also varied in assistance and review rounds, so we can't tell whether a larger context window helped.
+All five revisions built with Lean 4.36.0 and [passed the axiom audit](RESULTS.md#verification). Model names link to the tested revisions. The [results index](RESULTS.md) includes proofs, objections and Fable's 207 verified quotations.
+
+Findings overlap across models. Each split the text differently. A "formalized" entry might classify a right or implement an entire procedure. Assistance and review rounds varied, so we can't isolate the effect of context size.
+
+These edits are test inputs. A reviewer could encode a draft, rerun the tests and check which cases the [model](SCOPE.md) leaves out. Courts resolve disputes over interpretation.
 
 ## Reproduce the results
 
@@ -105,3 +125,12 @@ The `lake env lean` commands check the linked files and may finish without print
 [proof]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/f3abe61de3ea25caed2a169400e94a37cb18a17c/CE78/Comprobador.lean#L58
 [diff]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/d3a1feca4e1716ff761f7f348f2b4ef2d68fa7e7/CE78/Enmienda.lean#L57
 [registry]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/d3a1feca4e1716ff761f7f348f2b4ef2d68fa7e7/CE78/Invariantes.lean#L237
+
+[astra-conflict]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/a269dfdacb91331ebb07dfaab5dfbdfd81f83705/CE78/Disolucion.lean#L116
+[fable-conflict]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/f3abe61de3ea25caed2a169400e94a37cb18a17c/CE78/Hallazgos/Pruebas.lean#L73
+[kimi-conflict]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/d3a1feca4e1716ff761f7f348f2b4ef2d68fa7e7/CE78/Conflictos.lean#L40
+[savant-conflict]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/6c9b16d5ca4126f95e20ea67158cae5c5a54958d/CE78/Coherencia.lean#L188
+[deepseek-checks]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/00eedc43acf276d0b6824c6ad7cf2a4a9e63defa/CE78/Consistencia.lean#L124
+[kimi-size]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/d3a1feca4e1716ff761f7f348f2b4ef2d68fa7e7/CE78/Invariantes.lean#L45
+[kimi-fields]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/d3a1feca4e1716ff761f7f348f2b4ef2d68fa7e7/CE78/Invariantes.lean#L219
+[savant-sum]: https://github.com/Aureliusf/leanformalization-constitution-78/blob/6c9b16d5ca4126f95e20ea67158cae5c5a54958d/CE78/Constitucion.lean#L103
